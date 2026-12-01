@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Inter, Noto_Sans, Playfair_Display, Fragment_Mono } from 'next/font/google';
-import { ClerkProvider } from '@clerk/nextjs';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import Toast from '@/components/Toast';
@@ -47,16 +46,14 @@ export default function RootLayout({
         />
       </head>
       <body className={`${inter.className} min-h-full flex flex-col bg-background text-foreground`}>
-        <ClerkProvider>
-          <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-            <ToastProvider>
-              <Navigation />
-              <main className="flex-1">{children}</main>
-              <Footer />
-              <Toast />
-            </ToastProvider>
-          </ThemeProvider>
-        </ClerkProvider>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+          <ToastProvider>
+            <Navigation />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <Toast />
+          </ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

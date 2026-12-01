@@ -5,12 +5,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import ScrollProgress from '@/components/ScrollProgress';
-import SaveToggle from '@/components/SaveToggle';
 import CodeTabs from '@/components/CodeTabs';
 import Annotation from '@/components/Annotation';
 import TableOfContents from '@/components/TableOfContents';
 import DynamicAnimation from '@/components/DynamicAnimation';
-import SpacedRepTracker from '@/components/SpacedRepTracker';
 import OptimizationLeaderboard from '@/components/OptimizationLeaderboard';
 import ProblemContentSections from '@/app/problems/[slug]/ProblemContentSections';
 import { useToast } from '@/components/ToastProvider';
@@ -119,7 +117,6 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
               <span className="inline-flex items-center rounded-md border border-hairline bg-canvas-parchment px-2.5 py-0.5 text-xs font-medium text-ink-muted-80">
                 #{problem.number}
               </span>
-              <SaveToggle problemSlug={problem.slug} />
             </div>
             <h1 className="text-3xl font-semibold text-ink tracking-tight">{problem.title}</h1>
             {problem.tags.length > 0 && (
@@ -222,7 +219,6 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
           {activeTab === 'mental-models' && <ContributeCTA />}
 
           {/* Always visible */}
-          <SpacedRepTracker problemSlug={problem.slug} />
           <OptimizationLeaderboard />
         </aside>
       </div>
