@@ -14,10 +14,14 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y nodejs caddy
 
 echo "==> Firewall (Oracle images ship an iptables REJECT rule)"
-iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+# Insert BEFORE the REJECT rule (find its line number first) and give www-data a writable HOME for npm
+REJECT_LINE=$(iptables -L INPUT --line-numbers -n | awk '/REJECT/ {print $1; exit}')
+REJECT_LINE=${REJECT_LINE:-5}
+iptables -I INPUT "$REJECT_LINE" -m state --state NEW -p tcp --dport 80 -j ACCEPT
+iptables -I INPUT "$REJECT_LINE" -m state --state NEW -p tcp --dport 443 -j ACCEPT
 apt-get install -y iptables-persistent
 netfilter-persistent save
+mkdir -p /var/www && chown www-data:www-data /var/www
 
 echo "==> App files"
 mkdir -p "$APP_DIR"
