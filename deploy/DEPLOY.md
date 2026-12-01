@@ -41,7 +41,7 @@
    CLERK_SECRET_KEY=sk_live_...
    NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
    NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-   TURSO_DATABASE_URL=libsql://intcp-db-yash200531.aws-ap-south-1.turso.io
+   TURSO_DATABASE_URL=libsql://<your-db>.turso.io   # from app.turso.tech
    TURSO_AUTH_TOKEN=<rotate the token at app.turso.tech first>
    ```
 
