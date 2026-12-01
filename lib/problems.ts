@@ -1,0 +1,1236 @@
+export interface ProblemSection {
+  id: string;
+  title: string;
+  content: string; // HTML content
+}
+
+export interface CodeSolution {
+  language: 'java' | 'cpp';
+  code: string;
+}
+
+export interface ProblemData {
+  slug: string;
+  title: string;
+  number: number;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  tags: string[];
+  description: string;
+  leetcodeUrl: string;
+  solutions: CodeSolution[];
+  sections: ProblemSection[];
+  annotationTarget?: {
+    start: string;
+    end: string;
+    explanation: string;
+  };
+}
+
+export const problems: Record<string, ProblemData> = {
+  'target-pair-match': {
+    slug: 'target-pair-match',
+    title: 'Target Pair Match',
+    number: 1,
+    difficulty: 'Easy',
+    tags: ['Array', 'Hash Table'],
+    description: 'Given an array of integers nums and an integer target, return indices of the two numbers that add up to target.',
+    leetcodeUrl: 'https://leetcode.com/problems/two-sum/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> map = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            int complement = target - nums[i];
+            if (map.containsKey(complement)) {
+                return new int[] { map.get(complement), i };
+            }
+            map.put(nums[i], i);
+        }
+        return new int[] {};
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    vector<int> twoSum(vector<int>& nums, int target) {
+        unordered_map<int, int> map;
+        for (int i = 0; i < nums.size(); i++) {
+            int complement = target - nums[i];
+            if (map.find(complement) != map.end()) {
+                return { map[complement], i };
+            }
+            map[nums[i]] = i;
+        }
+        return {};
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return indices of the two numbers that add up to <code>target</code>.</p><p>You may assume that each input has exactly one solution, and you may not use the same element twice. You can return the answer in any order.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [2,7,11,15], target = 9<br>Output: [0,1]<br>Explanation: nums[0] + nums[1] = 2 + 7 = 9.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [3,2,4], target = 6<br>Output: [1,2]</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [3,3], target = 6<br>Output: [0,1]</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>2 &lt;= nums.length &lt;= 10⁴</code></li><li><code>-10⁹ &lt;= nums[i] &lt;= 10⁹</code></li><li><code>-10⁹ &lt;= target &lt;= 10⁹</code></li><li>Only one valid answer exists.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>The brute-force way checks every pair — that's <code>O(N²)</code> and simple but slow. The key insight is that for any number <code>nums[i]</code>, its complement <code>target - nums[i]</code> must already exist somewhere in the array if a valid pair exists.</p><p>A hash map lets us store each number as we iterate, giving us <code>O(1)</code> lookups for the complement. This turns the problem into a single pass through the array: for each element, check if its complement has already been seen; if yes, return both indices; otherwise, store the current element and continue.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: One-Pass Hash Map',
+        content: `<p>We maintain a hash map that records each element's value as the key and its index as the value. As we traverse the array, we compute the complement needed to reach the target.</p><ol><li>Create an empty hash map to store <code>nums[i] → i</code> mappings.</li><li>Loop through the array with index <code>i</code> from 0 to <code>nums.length - 1</code>.</li><li>For each element, compute <code>complement = target - nums[i]</code>.</li><li>If <code>complement</code> already exists in the map, we have found the pair — return <code>[map[complement], i]</code>.</li><li>Otherwise, insert <code>nums[i]</code> with its index <code>i</code> into the map.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — The array is traversed exactly once. Each hash map lookup and insertion runs in O(1) average time.</p><p><strong>Space Complexity: O(N)</strong> — In the worst case, we store almost every element in the hash map before finding the match.</p>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>nums = [2, 7, 11, 15], target = 9</code>:</p><ol><li><strong>i=0, nums[0]=2:</strong> complement = 9 - 2 = 7. Map is empty → 7 not found. Store {2: 0}.</li><li><strong>i=1, nums[1]=7:</strong> complement = 9 - 7 = 2. Check map → 2 exists at index 0! Return <strong>[0, 1]</strong>.</li></ol><p style="margin-top:16px;">Trace on <code>nums = [3, 2, 4], target = 6</code>:</p><ol><li><strong>i=0, nums[0]=3:</strong> complement = 3. Map empty → not found. Store {3: 0}.</li><li><strong>i=1, nums[1]=2:</strong> complement = 4. Not in map. Store {3: 0, 2: 1}.</li><li><strong>i=2, nums[2]=4:</strong> complement = 2. Check map → 2 exists at index 1! Return <strong>[1, 2]</strong>.</li></ol><p style="margin-top:12px;">Notice we check <em>before</em> storing. If we stored first, element at i=0 in [3,3] with target 6 would find itself — returning [0, 0] instead of [0, 1].</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Space–Time Trade-off:</strong> Using a hash map consumes O(N) space but reduces time from O(N²) to O(N) — the most common optimisation pattern in algorithmic problem solving.</li><li><strong>Complement Thinking:</strong> Instead of checking all pairs, reframe the problem as "does my complement exist?" — a strategy that generalises to many array problems.</li><li><strong>One-Pass vs Two-Pass:</strong> Solving in a single pass avoids a separate insertion loop and elegantly handles duplicates by checking before storing the current element.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid #e0e0e0;"><th style="text-align:left;padding:12px 16px;font-weight:600;color:#1d1d1f;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;color:#1d1d1f;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;color:#1d1d1f;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;color:#1d1d1f;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid #f0f0f0;"><td style="padding:12px 16px;font-weight:500;color:#1d1d1f;">Brute Force</td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f5f5f7;padding:2px 8px;border-radius:4px;color:#1d1d1f;">O(N²)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f5f5f7;padding:2px 8px;border-radius:4px;color:#1d1d1f;">O(1)</span></td><td style="padding:12px 16px;color:#333;font-size:13px;">Nested loops check every possible pair.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fafafa;"><td style="padding:12px 16px;font-weight:500;color:#1d1d1f;">Two-Pass Hash Map</td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f5f5f7;padding:2px 8px;border-radius:4px;color:#1d1d1f;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f5f5f7;padding:2px 8px;border-radius:4px;color:#1d1d1f;">O(N)</span></td><td style="padding:12px 16px;color:#333;font-size:13px;">Trades space for speed by mapping values to indices first.</td></tr><tr><td style="padding:12px 16px;font-weight:500;color:#1d1d1f;">One-Pass Hash Map</td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:rgba(0,102,204,0.06);padding:2px 8px;border-radius:4px;color:#0066cc;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:rgba(0,102,204,0.06);padding:2px 8px;border-radius:4px;color:#0066cc;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;color:#0066cc;font-size:13px;font-weight:500;">Optimal. Checks for the complement while building the map simultaneously.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'int complement',
+      end: 'map.put(nums[i], i);',
+      explanation: 'The core insight: check before you store. Instead of checking all pairs (O(N²)), the hash map lets each element ask: "Has my complement already been seen?" The order matters — you first check if the complement exists, then store the current element to avoid matching an element with itself.',
+    },
+  },
+
+  'symmetrical-integer-check': {
+    slug: 'symmetrical-integer-check',
+    title: 'Symmetrical Integer Check',
+    number: 9,
+    difficulty: 'Easy',
+    tags: ['Math'],
+    description: 'Given an integer x, return true if x is a palindrome, and false otherwise.',
+    leetcodeUrl: 'https://leetcode.com/problems/palindrome-number/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean isPalindrome(int x) {
+        if (x < 0 || (x % 10 == 0 && x != 0)) return false;
+        int reversed = 0;
+        while (x > reversed) {
+            reversed = reversed * 10 + x % 10;
+            x /= 10;
+        }
+        return x == reversed || x == reversed / 10;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool isPalindrome(int x) {
+        if (x < 0 || (x % 10 == 0 && x != 0)) return false;
+        int reversed = 0;
+        while (x > reversed) {
+            reversed = reversed * 10 + x % 10;
+            x /= 10;
+        }
+        return x == reversed || x == reversed / 10;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given an integer <code>x</code>, return <code>true</code> if <code>x</code> is a palindrome, and <code>false</code> otherwise. An integer is a palindrome when it reads the same forward and backward.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: x = 121<br>Output: true<br>Explanation: 121 reads as 121 from left to right and from right to left.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: x = -121<br>Output: false<br>Explanation: From left to right, it reads -121. From right to left it becomes 121-.</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: x = 10<br>Output: false<br>Explanation: Reads 01 from right to left, which is not the same as 10.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>-2³¹ &lt;= x &lt;= 2³¹ - 1</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>The simplest approach converts the number to a string and checks if the string is a palindrome. This works but uses extra space proportional to the number of digits.</p><p>A more elegant way reverses only half of the digits. If the original number is a palindrome, the reversed second half will equal the first half. For example, 1221: the first half is 12 and the reversed second half is 12. This avoids potential overflow from reversing the entire number and uses constant space. Negative numbers and numbers ending in 0 (except 0 itself) can never be palindromes, so we handle those as early exits.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Reverse Half of the Number',
+        content: `<p>We extract digits from the end of the number and build a reversed half, comparing it with the remaining first half.</p><ol><li>If <code>x &lt; 0</code> or (<code>x % 10 == 0 && x != 0</code>), return <code>false</code>.</li><li>Initialise <code>reversedHalf = 0</code>.</li><li>While <code>reversedHalf &lt; x</code>, pop the last digit from <code>x</code> and push it onto <code>reversedHalf</code>.</li><li>After the loop, check if <code>x == reversedHalf</code> (even length) or <code>x == reversedHalf / 10</code> (odd length, middle digit dropped).</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Let us trace the algorithm on <code>x = 1221</code>.</p><ol><li><strong>Initial:</strong> x = 1221, reversedHalf = 0.</li><li><strong>Iteration 1:</strong> <code>reversedHalf (0) &lt; x (1221)</code>. Pop last digit: <code>pop = 1221 % 10 = 1</code>. <code>reversedHalf = 0 * 10 + 1 = 1</code>. <code>x = 1221 / 10 = 122</code>.</li><li><strong>Iteration 2:</strong> <code>reversedHalf (1) &lt; x (122)</code>. Pop: <code>pop = 122 % 10 = 2</code>. <code>reversedHalf = 1 * 10 + 2 = 12</code>. <code>x = 122 / 10 = 12</code>.</li><li><strong>Iteration 3:</strong> <code>reversedHalf (12) &lt; x (12)</code> is <strong>false</strong>. Loop exits.</li><li><strong>Check:</strong> <code>x (12) == reversedHalf (12)</code> → true. Return <strong>true</strong>.</li></ol><p style="margin-top:16px;">Now trace on <code>x = 12321</code> (odd number of digits):</p><ol><li><strong>Iteration 1:</strong> reversedHalf = 1, x = 1232.</li><li><strong>Iteration 2:</strong> reversedHalf = 12, x = 123.</li><li><strong>Iteration 3:</strong> reversedHalf = 123, x = 12. Loop exits (123 &gt; 12).</li><li><strong>Check:</strong> <code>x (12) == reversedHalf / 10 (12)</code> → true (middle digit 3 is dropped). Return <strong>true</strong>.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(log₁₀(N))</strong> — We process roughly half the digits of the number. The number of digits is proportional to log₁₀(x).</p><p><strong>Space Complexity: O(1)</strong> — Only a handful of integer variables are used regardless of input size.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Half-Reversal Trick:</strong> Reversing only half the digits avoids integer overflow and is more space-efficient than converting to a string.</li><li><strong>Edge Case Awareness:</strong> Negative numbers and numbers ending in 0 (except 0 itself) can be ruled out immediately with simple checks.</li><li><strong>Odd vs Even Length:</strong> For numbers with an odd number of digits, the middle digit ends up in reversedHalf, so we compare x with reversedHalf / 10.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'while (x > reversed)',
+      end: 'return x == reversed || x == reversed / 10;',
+      explanation: 'We only reverse half the number to avoid overflow. The loop stops when the reversed half is at least as large as the remaining half. For odd-length numbers, the middle digit ends up in reversed, so we also check x == reversed / 10.',
+    },
+  },
+
+  'valid-palindrome': {
+    slug: 'valid-palindrome',
+    title: 'Valid Palindrome',
+    number: 125,
+    difficulty: 'Easy',
+    tags: ['Two Pointers', 'String'],
+    description: 'Given a string s, return true if it is a palindrome after converting to lowercase and removing non-alphanumeric characters.',
+    leetcodeUrl: 'https://leetcode.com/problems/valid-palindrome/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean isPalindrome(String s) {
+        int left = 0, right = s.length() - 1;
+        while (left < right) {
+            while (left < right && !Character.isLetterOrDigit(s.charAt(left))) left++;
+            while (left < right && !Character.isLetterOrDigit(s.charAt(right))) right--;
+            if (Character.toLowerCase(s.charAt(left)) != Character.toLowerCase(s.charAt(right))) {
+                return false;
+            }
+            left++;
+            right--;
+        }
+        return true;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool isPalindrome(string s) {
+        int left = 0, right = s.size() - 1;
+        while (left < right) {
+            while (left < right && !isalnum(s[left])) left++;
+            while (left < right && !isalnum(s[right])) right--;
+            if (tolower(s[left]) != tolower(s[right])) return false;
+            left++;
+            right--;
+        }
+        return true;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>A phrase is a palindrome if, after converting all uppercase letters to lowercase and removing all non-alphanumeric characters, it reads the same forward and backward.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "A man, a plan, a canal: Panama"<br>Output: true<br>Explanation: "amanaplanacanalpanama" is a palindrome.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "race a car"<br>Output: false<br>Explanation: "raceacar" is not a palindrome.</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Use two pointers starting from both ends of the string. Skip non-alphanumeric characters and compare lowercase versions of the remaining characters. If all comparisons match, it's a valid palindrome.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Two Pointers',
+        content: `<p>Move left and right pointers inward, skipping non-alphanumeric characters, and compare characters case-insensitively at each step.</p><ol><li>Initialize left = 0 and right = s.length - 1.</li><li>Skip non-alphanumeric characters from both ends.</li><li>Compare lowercase characters; return false if mismatch.</li><li>Move pointers inward and repeat.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = "A man, a plan, a canal: Panama"</code>:</p><ol><li><strong>left=0 ('A'), right=29 ('a'):</strong> Both alphanumeric. Compare 'a' == 'a' → match. Move inward.</li><li><strong>left=1 (' '), right=28 ('m'):</strong> left is space, skip. left=2 ('m'). Compare 'm' == 'm' → match.</li><li><strong>left=3 ('a'), right=27 ('a'):</strong> Compare 'a' == 'a' → match.</li><li><strong>left=4 ('n'), right=26 ('n'):</strong> Compare 'n' == 'n' → match.</li><li><strong>Continue...</strong> Each pair of valid characters matches as the pointers converge toward the middle.</li><li><strong>Final:</strong> Pointers cross. All pairs matched → return <strong>true</strong>.</li></ol><p style="margin-top:16px;">Trace on <code>s = "race a car"</code>:</p><ol><li><strong>left=0 ('r'), right=9 ('r'):</strong> 'r' == 'r' → match.</li><li><strong>left=1 ('a'), right=8 ('a'):</strong> 'a' == 'a' → match.</li><li><strong>left=2 ('c'), right=7 ('c'):</strong> 'c' == 'c' → match.</li><li><strong>left=3 ('e'), right=6 (skip ' ', then 'a' at 5):</strong> 'e' != 'a' → return <strong>false</strong>.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each character is visited at most once by either pointer.</p><p><strong>Space Complexity: O(1)</strong> — Only two pointer variables used, no extra data structures.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Two-Pointer Convergence:</strong> Moving pointers from both ends toward the center is a classic pattern for palindrome checks and sorted array problems.</li><li><strong>Character Filtering In-Place:</strong> Rather than creating a cleaned string (O(N) space), skip invalid characters on the fly for O(1) space.</li><li><strong>Case-Insensitive Comparison:</strong> Always normalize before comparing — a common source of bugs in string problems.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'while (left < right && !Character.isLetterOrDigit',
+      end: 'right--;',
+      explanation: 'The inner while loops skip over non-alphanumeric characters. This means we only compare meaningful characters, ignoring spaces, punctuation, and other symbols.',
+    },
+  },
+
+  'reverse-string': {
+    slug: 'reverse-string',
+    title: 'Reverse String',
+    number: 344,
+    difficulty: 'Easy',
+    tags: ['Two Pointers', 'String'],
+    description: 'Write a function that reverses a string. The input string is given as an array of characters, and you must do it in-place with O(1) extra memory.',
+    leetcodeUrl: 'https://leetcode.com/problems/reverse-string/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public void reverseString(char[] s) {
+        int left = 0, right = s.length - 1;
+        while (left < right) {
+            char temp = s[left];
+            s[left] = s[right];
+            s[right] = temp;
+            left++;
+            right--;
+        }
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    void reverseString(vector<char>& s) {
+        int left = 0, right = s.size() - 1;
+        while (left < right) {
+            swap(s[left], s[right]);
+            left++;
+            right--;
+        }
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Write a function that reverses a string. The input string is given as an array of characters <code>s</code>. You must do this by modifying the input array in-place with O(1) extra memory.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = ["h","e","l","l","o"]<br>Output: ["o","l","l","e","h"]</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = ["H","a","n","n","a","h"]<br>Output: ["h","a","n","n","a","H"]</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Use two pointers at opposite ends of the array. Swap the characters at those positions and move inward until they meet. This reverses the string in-place without extra memory.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Two Pointers Swap',
+        content: `<p>Classic two-pointer swap pattern:</p><ol><li>Set left = 0 and right = s.length - 1.</li><li>Swap s[left] and s[right].</li><li>Move left forward and right backward.</li><li>Repeat until left >= right.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = ["h","e","l","l","o"]</code>:</p><ol><li><strong>Initial:</strong> left=0, right=4. Array: [h, e, l, l, o]</li><li><strong>Swap 1:</strong> Swap s[0]='h' ↔ s[4]='o'. Array: [<strong>o</strong>, e, l, l, <strong>h</strong>]. left=1, right=3.</li><li><strong>Swap 2:</strong> Swap s[1]='e' ↔ s[3]='l'. Array: [o, <strong>l</strong>, l, <strong>e</strong>, h]. left=2, right=2.</li><li><strong>Done:</strong> left == right (both at index 2). Pointers met — the middle element stays in place.</li><li><strong>Result:</strong> ["o","l","l","e","h"] ✓</li></ol><p style="margin-top:16px;">Each swap places two characters in their final position. After ⌊n/2⌋ swaps, the entire string is reversed.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — We perform N/2 swaps, each in O(1).</p><p><strong>Space Complexity: O(1)</strong> — Only a temporary variable for the swap; no extra array needed.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>In-Place Modification:</strong> The two-pointer swap is the canonical way to reverse a sequence without allocating extra memory.</li><li><strong>Symmetry Exploitation:</strong> Each swap fixes two elements simultaneously, halving the work compared to a naive approach.</li><li><strong>Foundation Pattern:</strong> This exact technique appears in reversing linked lists, rotating arrays, and palindrome construction.</li></ul>`,
+      },
+    ],
+  },
+
+  'binary-signal-streak': {
+    slug: 'binary-signal-streak',
+    title: 'Binary Signal Streak',
+    number: 485,
+    difficulty: 'Easy',
+    tags: ['Array'],
+    description: 'Given a binary array nums, return the maximum number of consecutive 1s in the array.',
+    leetcodeUrl: 'https://leetcode.com/problems/max-consecutive-ones/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int findMaxConsecutiveOnes(int[] nums) {
+        int maxCount = 0, count = 0;
+        for (int num : nums) {
+            if (num == 1) {
+                count++;
+                maxCount = Math.max(maxCount, count);
+            } else {
+                count = 0;
+            }
+        }
+        return maxCount;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int findMaxConsecutiveOnes(vector<int>& nums) {
+        int maxCount = 0, count = 0;
+        for (int num : nums) {
+            if (num == 1) {
+                count++;
+                maxCount = max(maxCount, count);
+            } else {
+                count = 0;
+            }
+        }
+        return maxCount;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a binary array <code>nums</code>, return the maximum number of consecutive <code>1</code>'s in the array.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [1,1,0,1,1,1]<br>Output: 3<br>Explanation: The first two digits or the last three digits are consecutive 1s. The maximum is 3.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [1,0,1,1,0,1]<br>Output: 2</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Iterate through the array, tracking the current streak of consecutive 1s. Reset the counter when a 0 is encountered, and keep a running maximum of the longest streak seen so far.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Single Pass Counter',
+        content: `<p>Maintain a count of the current consecutive 1s and update the maximum whenever count increases.</p><ol><li>Initialize maxCount = 0, count = 0.</li><li>For each element: if 1, increment count and update max; if 0, reset count.</li><li>Return maxCount.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>nums = [1, 1, 0, 1, 1, 1]</code>:</p><ol><li><strong>i=0, nums[0]=1:</strong> count=1, maxCount=1.</li><li><strong>i=1, nums[1]=1:</strong> count=2, maxCount=2.</li><li><strong>i=2, nums[2]=0:</strong> count reset to 0. maxCount stays 2.</li><li><strong>i=3, nums[3]=1:</strong> count=1, maxCount still 2.</li><li><strong>i=4, nums[4]=1:</strong> count=2, maxCount still 2.</li><li><strong>i=5, nums[5]=1:</strong> count=3, maxCount=<strong>3</strong>. New maximum!</li></ol><p><strong>Result:</strong> 3 (the last three 1s form the longest streak).</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Single pass through the array.</p><p><strong>Space Complexity: O(1)</strong> — Only two integer counters used.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Running Maximum Pattern:</strong> Track the best-so-far alongside the current state — a pattern used in max subarray, longest streak, and many greedy problems.</li><li><strong>Reset on Break:</strong> When a streak condition breaks, reset the counter immediately rather than recalculating from scratch.</li><li><strong>Simplicity Wins:</strong> Sometimes the optimal solution is a straightforward single-pass counter — no need for sliding windows or hash maps.</li></ul>`,
+      },
+    ],
+  },
+
+  'maximum-average-subarray-i': {
+    slug: 'maximum-average-subarray-i',
+    title: 'Maximum Average Subarray I',
+    number: 643,
+    difficulty: 'Easy',
+    tags: ['Array', 'Sliding Window'],
+    description: 'Given an integer array nums and an integer k, find the contiguous subarray of length k that has the maximum average value.',
+    leetcodeUrl: 'https://leetcode.com/problems/maximum-average-subarray-i/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public double findMaxAverage(int[] nums, int k) {
+        double sum = 0;
+        for (int i = 0; i < k; i++) {
+            sum += nums[i];
+        }
+        double maxSum = sum;
+        for (int i = k; i < nums.length; i++) {
+            sum += nums[i] - nums[i - k];
+            maxSum = Math.max(maxSum, sum);
+        }
+        return maxSum / k;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    double findMaxAverage(vector<int>& nums, int k) {
+        double sum = 0;
+        for (int i = 0; i < k; i++) {
+            sum += nums[i];
+        }
+        double maxSum = sum;
+        for (int i = k; i < nums.size(); i++) {
+            sum += nums[i] - nums[i - k];
+            maxSum = max(maxSum, sum);
+        }
+        return maxSum / k;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>You are given an integer array <code>nums</code> consisting of <code>n</code> elements, and an integer <code>k</code>. Find a contiguous subarray whose length is equal to <code>k</code> that has the maximum average value and return this value.</p><p><strong>Example:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [1,12,-5,-6,50,3], k = 4<br>Output: 12.75<br>Explanation: Maximum average is (12 + -5 + -6 + 50) / 4 = 51/4 = 12.75</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Instead of recalculating the sum for every window of size k (which would be O(n*k)), we use a sliding window: add the new element entering the window and subtract the one leaving. This gives O(n) time.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Fixed-Size Sliding Window',
+        content: `<p>Compute the sum of the first k elements, then slide the window one position at a time.</p><ol><li>Calculate initial sum of first k elements.</li><li>Slide the window: add nums[i], subtract nums[i-k].</li><li>Track the maximum sum across all window positions.</li><li>Return maxSum / k.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>nums = [1, 12, -5, -6, 50, 3], k = 4</code>:</p><ol><li><strong>Initial window [0..3]:</strong> sum = 1 + 12 + (-5) + (-6) = 2. maxSum = 2.</li><li><strong>Slide to [1..4]:</strong> Remove nums[0]=1, add nums[4]=50. sum = 2 - 1 + 50 = 51. maxSum = <strong>51</strong>.</li><li><strong>Slide to [2..5]:</strong> Remove nums[1]=12, add nums[5]=3. sum = 51 - 12 + 3 = 42. maxSum stays 51.</li></ol><p><strong>Result:</strong> maxSum / k = 51 / 4 = <strong>12.75</strong>.</p><p style="margin-top:12px;">Key observation: we never recompute the entire window sum. Each slide is O(1) — subtract the leaving element, add the entering element.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — One pass to build the initial window, then one pass to slide it.</p><p><strong>Space Complexity: O(1)</strong> — Only a few variables for sum and max tracking.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Fixed Sliding Window:</strong> When the window size is constant, maintain a running sum and update it incrementally — never recompute from scratch.</li><li><strong>Maximise Sum, Not Average:</strong> Since k is constant, maximising the sum is equivalent to maximising the average. Divide only at the end.</li><li><strong>Pattern Recognition:</strong> Any problem asking for "best subarray of fixed size k" is likely a fixed sliding window problem.</li></ul>`,
+      },
+    ],
+  },
+
+  'minimal-threshold-window': {
+    slug: 'minimal-threshold-window',
+    title: 'Minimal Threshold Window',
+    number: 209,
+    difficulty: 'Medium',
+    tags: ['Array', 'Sliding Window', 'Binary Search'],
+    description: 'Given an array of positive integers nums and a positive integer target, return the minimal length of a subarray whose sum is greater than or equal to target.',
+    leetcodeUrl: 'https://leetcode.com/problems/minimum-size-subarray-sum/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int minSubArrayLen(int target, int[] nums) {
+        int left = 0, sum = 0, minLen = Integer.MAX_VALUE;
+        for (int right = 0; right < nums.length; right++) {
+            sum += nums[right];
+            while (sum >= target) {
+                minLen = Math.min(minLen, right - left + 1);
+                sum -= nums[left];
+                left++;
+            }
+        }
+        return minLen == Integer.MAX_VALUE ? 0 : minLen;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int minSubArrayLen(int target, vector<int>& nums) {
+        int left = 0, sum = 0, minLen = INT_MAX;
+        for (int right = 0; right < nums.size(); right++) {
+            sum += nums[right];
+            while (sum >= target) {
+                minLen = min(minLen, right - left + 1);
+                sum -= nums[left];
+                left++;
+            }
+        }
+        return minLen == INT_MAX ? 0 : minLen;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given an array of positive integers <code>nums</code> and a positive integer <code>target</code>, return the minimal length of a subarray whose sum is greater than or equal to <code>target</code>. If there is no such subarray, return <code>0</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: target = 7, nums = [2,3,1,2,4,3]<br>Output: 2<br>Explanation: The subarray [4,3] has the minimal length under the problem constraint.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: target = 11, nums = [1,1,1,1,1,1,1,1]<br>Output: 0<br>Explanation: No subarray sums to 11 or more.</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Since all numbers are positive, we can use a variable-size sliding window. Expand the right boundary to increase the sum, and shrink the left boundary when the sum meets the target — tracking the minimum window length throughout.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Variable Sliding Window',
+        content: `<p>Use two pointers to define a window. Expand right to grow the sum; shrink left to find the smallest valid window.</p><ol><li>Initialize left = 0, sum = 0, minLen = ∞.</li><li>Expand right pointer, adding nums[right] to sum.</li><li>While sum >= target: update minLen, subtract nums[left], advance left.</li><li>Return minLen if found, else 0.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>nums = [2, 3, 1, 2, 4, 3], target = 7</code>:</p><ol><li><strong>right=0:</strong> sum=2. sum &lt; 7, continue expanding.</li><li><strong>right=1:</strong> sum=5. sum &lt; 7, continue.</li><li><strong>right=2:</strong> sum=6. sum &lt; 7, continue.</li><li><strong>right=3:</strong> sum=8. sum ≥ 7! Window [0..3], length=4, minLen=4. Shrink: sum -= nums[0]=2 → sum=6, left=1.</li><li><strong>right=4:</strong> sum=10. sum ≥ 7! Window [1..4], length=4, minLen=4. Shrink: sum -= nums[1]=3 → sum=7, left=2. Still ≥ 7! Window [2..4], length=3, minLen=3. Shrink: sum -= nums[2]=1 → sum=6, left=3.</li><li><strong>right=5:</strong> sum=9. sum ≥ 7! Window [3..5], length=3, minLen=3. Shrink: sum -= nums[3]=2 → sum=7, left=4. Still ≥ 7! Window [4..5], length=<strong>2</strong>, minLen=<strong>2</strong>. Shrink: sum -= nums[4]=4 → sum=3, left=5.</li></ol><p><strong>Result:</strong> minLen = <strong>2</strong> (subarray [4, 3]).</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each element is added and removed from the window at most once. The inner while loop does not make this O(N²) because left only moves forward.</p><p><strong>Space Complexity: O(1)</strong> — Only pointer and sum variables.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Variable Sliding Window:</strong> When the window size isn't fixed, expand to satisfy the condition, then shrink to optimise — this finds the minimum-size valid window.</li><li><strong>Amortised O(N):</strong> Even though there's a while loop inside the for loop, each element is processed at most twice (once by right, once by left), giving linear time.</li><li><strong>Positive Numbers Key:</strong> The variable window works because all elements are positive — adding always increases sum, removing always decreases it. This monotonicity is essential.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'while (sum >= target)',
+      end: 'left++;',
+      explanation: 'Once the window sum meets the target, we shrink from the left to find the minimum length. Since all values are positive, removing elements from the left always decreases the sum, so we can greedily shrink.',
+    },
+  },
+
+  'maximum-number-of-vowels-in-a-substring-of-given-length': {
+    slug: 'maximum-number-of-vowels-in-a-substring-of-given-length',
+    title: 'Maximum Number of Vowels in a Substring of Given Length',
+    number: 1456,
+    difficulty: 'Medium',
+    tags: ['String', 'Sliding Window'],
+    description: 'Given a string s and an integer k, return the maximum number of vowel letters in any substring of s with length k.',
+    leetcodeUrl: 'https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int maxVowels(String s, int k) {
+        String vowels = "aeiou";
+        int count = 0;
+        for (int i = 0; i < k; i++) {
+            if (vowels.indexOf(s.charAt(i)) != -1) count++;
+        }
+        int maxCount = count;
+        for (int i = k; i < s.length(); i++) {
+            if (vowels.indexOf(s.charAt(i)) != -1) count++;
+            if (vowels.indexOf(s.charAt(i - k)) != -1) count--;
+            maxCount = Math.max(maxCount, count);
+        }
+        return maxCount;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int maxVowels(string s, int k) {
+        auto isVowel = [](char c) {
+            return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+        };
+        int count = 0;
+        for (int i = 0; i < k; i++) {
+            if (isVowel(s[i])) count++;
+        }
+        int maxCount = count;
+        for (int i = k; i < (int)s.size(); i++) {
+            if (isVowel(s[i])) count++;
+            if (isVowel(s[i - k])) count--;
+            maxCount = max(maxCount, count);
+        }
+        return maxCount;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a string <code>s</code> and an integer <code>k</code>, return the maximum number of vowel letters in any substring of <code>s</code> with length <code>k</code>. Vowel letters are 'a', 'e', 'i', 'o', and 'u'.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "abciiidef", k = 3<br>Output: 3<br>Explanation: The substring "iii" contains 3 vowel letters.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "aeiou", k = 2<br>Output: 2<br>Explanation: Any substring of length 2 contains 2 vowels.</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>This is a fixed-size sliding window problem. Instead of recounting vowels for every substring of length k, slide the window one character at a time: add the new character's vowel status and remove the outgoing character's vowel status.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Fixed-Size Sliding Window',
+        content: `<p>Count vowels in the first k characters, then slide the window across the string.</p><ol><li>Count vowels in the initial window [0, k).</li><li>Slide the window: if new char is a vowel, increment; if outgoing char is a vowel, decrement.</li><li>Track maximum vowel count across all positions.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = "abciiidef", k = 3</code>:</p><ol><li><strong>Initial window "abc":</strong> 'a' is vowel → count=1. 'b' not → count=1. 'c' not → count=1. maxCount=1.</li><li><strong>Slide to "bci":</strong> Remove 'a' (vowel, count=0). Add 'i' (vowel, count=1). maxCount=1.</li><li><strong>Slide to "cii":</strong> Remove 'b' (not vowel). Add 'i' (vowel, count=2). maxCount=2.</li><li><strong>Slide to "iii":</strong> Remove 'c' (not vowel). Add 'i' (vowel, count=3). maxCount=<strong>3</strong>.</li><li><strong>Slide to "iid":</strong> Remove 'i' (vowel, count=2). Add 'd' (not vowel). maxCount stays 3.</li><li><strong>Slide to "ide":</strong> Remove 'i' (vowel, count=1). Add 'e' (vowel, count=2). maxCount stays 3.</li><li><strong>Slide to "def":</strong> Remove 'i' (vowel, count=1). Add 'f' (not vowel, count=1). maxCount stays 3.</li></ol><p><strong>Result:</strong> <strong>3</strong> (the window "iii" had the most vowels).</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Single pass after the initial window setup. Each character is checked exactly twice (once entering, once leaving).</p><p><strong>Space Complexity: O(1)</strong> — Only counter variables; the vowel check is a constant-time operation.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Fixed Window + Property Tracking:</strong> Instead of recounting a property for each window position, track how the property changes as one element enters and one leaves.</li><li><strong>Vowel Set Membership:</strong> Checking if a character is a vowel is O(1) with a set or string lookup — keep helper functions simple.</li><li><strong>Same Pattern, Different Property:</strong> This is the same fixed sliding window as Maximum Average Subarray, but tracking vowel count instead of sum.</li></ul>`,
+      },
+    ],
+  },
+
+  'distinct-character-span': {
+    slug: 'distinct-character-span',
+    title: 'Distinct Character Span',
+    number: 3,
+    difficulty: 'Medium',
+    tags: ['Hash Table', 'String', 'Sliding Window'],
+    description: 'Given a string s, find the length of the longest substring without repeating characters.',
+    leetcodeUrl: 'https://leetcode.com/problems/longest-substring-without-repeating-characters/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int lengthOfLongestSubstring(String s) {
+        Map<Character, Integer> map = new HashMap<>();
+        int maxLen = 0, left = 0;
+        for (int right = 0; right < s.length(); right++) {
+            char c = s.charAt(right);
+            if (map.containsKey(c) && map.get(c) >= left) {
+                left = map.get(c) + 1;
+            }
+            map.put(c, right);
+            maxLen = Math.max(maxLen, right - left + 1);
+        }
+        return maxLen;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int lengthOfLongestSubstring(string s) {
+        unordered_map<char, int> map;
+        int maxLen = 0, left = 0;
+        for (int right = 0; right < (int)s.size(); right++) {
+            char c = s[right];
+            if (map.count(c) && map[c] >= left) {
+                left = map[c] + 1;
+            }
+            map[c] = right;
+            maxLen = max(maxLen, right - left + 1);
+        }
+        return maxLen;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a string <code>s</code>, find the length of the longest substring without repeating characters.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "abcabcbb"<br>Output: 3<br>Explanation: The answer is "abc", with the length of 3.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "bbbbb"<br>Output: 1<br>Explanation: The answer is "b", with the length of 1.</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "pwwkew"<br>Output: 3<br>Explanation: The answer is "wke", with the length of 3.</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Use a sliding window with a hash map tracking the last index of each character. When a duplicate is found within the current window, jump the left pointer past the previous occurrence. This ensures the window always contains unique characters.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Sliding Window with Hash Map',
+        content: `<p>Expand the window with the right pointer and shrink from the left when duplicates are found.</p><ol><li>Maintain a map of character → last seen index.</li><li>For each character at right: if it exists in the map and its index >= left, move left past it.</li><li>Update the map with the current index.</li><li>Track the maximum window size (right - left + 1).</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = "abcabcbb"</code>:</p><ol><li><strong>right=0 'a':</strong> map={'a':0}. Window "a", length=1, maxLen=1.</li><li><strong>right=1 'b':</strong> map={'a':0,'b':1}. Window "ab", length=2, maxLen=2.</li><li><strong>right=2 'c':</strong> map={'a':0,'b':1,'c':2}. Window "abc", length=3, maxLen=<strong>3</strong>.</li><li><strong>right=3 'a':</strong> 'a' in map at index 0, which is ≥ left(0). Jump left to 0+1=1. map={'a':3,'b':1,'c':2}. Window "bca", length=3, maxLen=3.</li><li><strong>right=4 'b':</strong> 'b' in map at index 1, which is ≥ left(1). Jump left to 1+1=2. map={'a':3,'b':4,'c':2}. Window "cab", length=3, maxLen=3.</li><li><strong>right=5 'c':</strong> 'c' in map at index 2, which is ≥ left(2). Jump left to 2+1=3. map={'a':3,'b':4,'c':5}. Window "abc", length=3, maxLen=3.</li><li><strong>right=6 'b':</strong> 'b' in map at index 4, which is ≥ left(3). Jump left to 4+1=5. map={'a':3,'b':6,'c':5}. Window "cb", length=2, maxLen=3.</li><li><strong>right=7 'b':</strong> 'b' in map at index 6, which is ≥ left(5). Jump left to 6+1=7. map={'a':3,'b':7,'c':5}. Window "b", length=1, maxLen=3.</li></ol><p><strong>Result:</strong> maxLen = <strong>3</strong>.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each character is processed once by the right pointer. The left pointer only moves forward (never backward), so total work is linear.</p><p><strong>Space Complexity: O(min(N, M))</strong> — Where M is the size of the character set. The hash map stores at most M entries.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Jump, Don't Crawl:</strong> Instead of shrinking left one step at a time, jump directly past the duplicate. This is why we store indices (not just presence) in the map.</li><li><strong>The >= left Check:</strong> Critical correctness detail — only react to duplicates <em>within</em> the current window. Old entries outside the window should be ignored.</li><li><strong>Variable Window + Hash Map:</strong> This combination handles "longest valid substring" problems where validity depends on uniqueness or frequency constraints.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (map.containsKey(c) && map.get(c) >= left)',
+      end: 'map.put(c, right);',
+      explanation: 'The condition map.get(c) >= left is crucial. Without it, we might jump left backward to a position before the current window, which would be incorrect. We only care about duplicates within the current window boundaries.',
+    },
+  },
+
+  'reverse-linked-list': {
+    slug: 'reverse-linked-list',
+    title: 'Reverse Linked List',
+    number: 206,
+    difficulty: 'Easy',
+    tags: ['Linked List', 'Two Pointers'],
+    description: 'Given the head of a singly linked list, reverse the list and return the new head.',
+    leetcodeUrl: 'https://leetcode.com/problems/reverse-linked-list/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public ListNode reverseList(ListNode head) {
+        ListNode prev = null;
+        ListNode curr = head;
+        while (curr != null) {
+            ListNode nextTemp = curr.next;
+            curr.next = prev;
+            prev = curr;
+            curr = nextTemp;
+        }
+        return prev;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    ListNode* reverseList(ListNode* head) {
+        ListNode* prev = nullptr;
+        ListNode* curr = head;
+        while (curr != nullptr) {
+            ListNode* nextTemp = curr->next;
+            curr->next = prev;
+            prev = curr;
+            curr = nextTemp;
+        }
+        return prev;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>head</code> of a singly linked list, reverse the list, and return <em>the reversed list</em>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1,2,3,4,5]<br>Output: [5,4,3,2,1]</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1,2]<br>Output: [2,1]</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = []<br>Output: []</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the list is in the range <code>[0, 5000]</code>.</li><li><code>-5000 &lt;= Node.val &lt;= 5000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>A linked list is held together by one-directional <code>next</code> pointers. To reverse it, every arrow must flip — but if you flip an arrow before saving where it originally pointed, you lose the rest of the list.</p><p>The fix is three pointers walking together: <code>prev</code> (already reversed), <code>curr</code> (being processed), and <code>nextTemp</code> (saves the forward tail before we cut it). Each iteration flips one arrow and slides the window of "reversed so far" one node forward. After the loop, <code>prev</code> sits on the new head.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Iterative Three-Pointer',
+        content: `<p>Flip one pointer at a time while keeping a grip on the unvisited tail.</p><ol><li>Initialise <code>prev = null</code> and <code>curr = head</code>.</li><li>While <code>curr != null</code>: save <code>nextTemp = curr.next</code> (don't lose the tail).</li><li>Point <code>curr.next</code> backward at <code>prev</code> — the arrow flips.</li><li>Advance: <code>prev = curr</code>, then <code>curr = nextTemp</code>.</li><li>When <code>curr</code> becomes null, <code>prev</code> is the new head. Return it.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>1 → 2 → 3 → 4 → 5</code> (only the first three steps shown; the rest repeat):</p><ol><li><strong>Initial:</strong> prev = null, curr = 1. List: 1 → 2 → 3 → 4 → 5.</li><li><strong>Step 1:</strong> nextTemp = 2. Flip: 1.next = null. prev = 1, curr = 2. Reversed so far: <strong>1</strong>. Rest: 2 → 3 → 4 → 5.</li><li><strong>Step 2:</strong> nextTemp = 3. Flip: 2.next = 1. prev = 2, curr = 3. Reversed so far: <strong>2 → 1</strong>. Rest: 3 → 4 → 5.</li><li><strong>Step 3:</strong> nextTemp = 4. Flip: 3.next = 2. prev = 3, curr = 4. Reversed: <strong>3 → 2 → 1</strong>.</li><li><strong>Steps 4–5:</strong> Same flips for nodes 4 and 5. After node 5, curr = null.</li><li><strong>Result:</strong> prev = 5. Return head = <strong>5 → 4 → 3 → 2 → 1</strong>.</li></ol><p style="margin-top:12px;">The invariant: at any moment the list is split into a reversed part ending at <code>prev</code> and an untouched part starting at <code>curr</code>. Each iteration grows the reversed part by one.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each node is visited exactly once and each iteration does constant work.</p><p><strong>Space Complexity: O(1)</strong> — Only three pointer variables, regardless of list length. (A recursive version uses O(N) stack space and risks stack overflow on long lists.)</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Save Before You Cut:</strong> The single most common bug is losing the rest of the list. <code>nextTemp</code> exists purely so the forward tail survives the pointer flip.</li><li><strong>Invariant Thinking:</strong> Reversal maintains a clean invariant — "everything behind <code>prev</code> is reversed, everything from <code>curr</code> on is untouched". Invariants make pointer surgery provable.</li><li><strong>Iterative Beats Recursive Here:</strong> The recursive version is elegant but uses O(N) call-stack space and overflows on 5000-node lists in some languages.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'ListNode nextTemp = curr.next;',
+      end: 'curr = nextTemp;',
+      explanation: 'This is the heart of the algorithm: save the forward tail, flip the current arrow backward, then slide both pointers one step. Do them in exactly this order — saving nextTemp first is what prevents losing the unvisited part of the list.',
+    },
+  },
+
+  'linked-list-cycle': {
+    slug: 'linked-list-cycle',
+    title: 'Linked List Cycle',
+    number: 141,
+    difficulty: 'Easy',
+    tags: ['Linked List', 'Two Pointers'],
+    description: 'Given head of a linked list, determine if there is a cycle. Solve with O(1) memory using Floyd\'s tortoise and hare.',
+    leetcodeUrl: 'https://leetcode.com/problems/linked-list-cycle/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean hasCycle(ListNode head) {
+        ListNode slow = head;
+        ListNode fast = head;
+        while (fast != null && fast.next != null) {
+            slow = slow.next;
+            fast = fast.next.next;
+            if (slow == fast) return true;
+        }
+        return false;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool hasCycle(ListNode* head) {
+        ListNode* slow = head;
+        ListNode* fast = head;
+        while (fast != nullptr && fast->next != nullptr) {
+            slow = slow->next;
+            fast = fast->next->next;
+            if (slow == fast) return true;
+        }
+        return false;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given <code>head</code>, the head of a linked list, determine if the linked list has a cycle in it.</p><p>There is a cycle in a linked list if there is some node in the list that can be reached again by continuously following the <code>next</code> pointer. Internally, <code>pos</code> is used to identify the node that the tail's <code>next</code> pointer is connected to. Return <code>true</code> if there is a cycle in the linked list. Otherwise, return <code>false</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [3,2,0,-4], pos = 1<br>Output: true<br>Explanation: There is a cycle in the linked list, where the tail connects to the 1st node (0-indexed).</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1], pos = -1<br>Output: false</div><p><strong>Follow-up:</strong> Can you solve it using O(1) (constant) memory?</p>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>The obvious solution uses a hash set: remember every visited node, and if you ever see one twice, there's a cycle. That's O(N) extra memory.</p><p>The O(1)-memory insight is a racetrack: if two runners with different speeds run on a circular track, the faster one must eventually lap the slower one. Put a <em>slow</em> pointer (1 step) and a <em>fast</em> pointer (2 steps) on the list. If there's no cycle, fast hits null. If there is a cycle, both pointers end up circling the loop, and fast gains exactly one position on slow per iteration — so it must catch up, no skipping over.</p>`,
+      },
+      {
+        id: 'approach',
+        title: "Approach: Floyd's Tortoise and Hare",
+        content: `<p>Two pointers, two speeds, one相遇 guarantee.</p><ol><li>Start both <code>slow</code> and <code>fast</code> at <code>head</code>.</li><li>Loop while <code>fast</code> and <code>fast.next</code> are both non-null (the && order prevents NPEs at the tail).</li><li>Move <code>slow</code> one node forward; move <code>fast</code> two nodes forward.</li><li>If <code>slow == fast</code> at any point, a cycle exists — return true.</li><li>If the loop exits, fast reached the end — return false.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>3 → 2 → 0 → -4</code> with a cycle back from -4 to node 2:</p><ol><li><strong>Start:</strong> slow = 3, fast = 3.</li><li><strong>Move 1:</strong> slow → 2. fast → 0. Not equal.</li><li><strong>Move 2:</strong> slow → 0. fast → 2 (0 → -4 → 2). Not equal.</li><li><strong>Move 3:</strong> slow → -4. fast → -4 (2 → 0 → -4). <strong>slow == fast!</strong> Return <strong>true</strong>.</li></ol><p style="margin-top:16px;">Why can't fast skip over slow? Inside the cycle, the gap between them shrinks by exactly 1 each iteration (fast gains 2, slow gains 1). A gap of k becomes k-1, k-2, …, 0. It can never jump from 1 to -1.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Slow travels at most the full list length; fast catches up within one loop length of slow entering the cycle. Total moves are linear in N.</p><p><strong>Space Complexity: O(1)</strong> — Two pointers only. This beats the hash-set approach's O(N) memory.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Relative Speed Argument:</strong> "Fast gains one per step" turns a chase into a countdown — the core proof behind Floyd's algorithm. The same idea finds duplicate numbers (LC 287) and cycle entry points (LC 142).</li><li><strong>Two Conditions in the Loop Guard:</strong> <code>fast != null && fast.next != null</code> must be checked in that order — dereferencing fast.next when fast is null crashes.</li><li><strong>Check After Moving:</strong> Both start at head, so we must move first and compare after — otherwise they'd be "equal" at the start with no cycle.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'while (fast != null && fast.next != null)',
+      end: 'if (slow == fast) return true;',
+      explanation: 'The gap between the two pointers shrinks by exactly 1 with every iteration inside the cycle — fast is guaranteed to land on slow, never skip past. The guard order (fast before fast.next) avoids null dereferences at the list tail.',
+    },
+  },
+
+  'bracket-balance': {
+    slug: 'bracket-balance',
+    title: 'Bracket Balance',
+    number: 20,
+    difficulty: 'Easy',
+    tags: ['Stack', 'String'],
+    description: 'Given a string of brackets, determine if it is valid: every open bracket must close in the correct order.',
+    leetcodeUrl: 'https://leetcode.com/problems/valid-parentheses/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean isValid(String s) {
+        Deque<Character> stack = new ArrayDeque<>();
+        for (char c : s.toCharArray()) {
+            if (c == '(' || c == '[' || c == '{') {
+                stack.push(c);
+            } else {
+                if (stack.isEmpty()) return false;
+                char open = stack.pop();
+                if ((c == ')' && open != '(') ||
+                    (c == ']' && open != '[') ||
+                    (c == '}' && open != '{')) {
+                    return false;
+                }
+            }
+        }
+        return stack.isEmpty();
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool isValid(string s) {
+        stack<char> st;
+        for (char c : s) {
+            if (c == '(' || c == '[' || c == '{') {
+                st.push(c);
+            } else {
+                if (st.empty()) return false;
+                char open = st.top();
+                st.pop();
+                if ((c == ')' && open != '(') ||
+                    (c == ']' && open != '[') ||
+                    (c == '}' && open != '{')) {
+                    return false;
+                }
+            }
+        }
+        return st.empty();
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a string <code>s</code> containing just the characters <code>'('</code>, <code>')'</code>, <code>'{'</code>, <code>'}'</code>, <code>'['</code> and <code>']'</code>, determine if the input string is valid.</p><p>An input string is valid if: open brackets are closed by the same type of bracket, and open brackets are closed in the correct order. Every close bracket has a corresponding open bracket of the same type.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "()"<br>Output: true</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "()[]{}"<br>Output: true</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "(]"<br>Output: false</div><p><strong>Example 4:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "([)]"<br>Output: false</div>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Validity is all about <em>most recently opened, first to close</em>. The newest unclosed bracket must be closed before anything older — which is exactly LIFO, exactly a stack.</p><p>Scan left to right: push openers, and on each closer pop the stack and check it matches. Three ways to fail: a closer with an empty stack ("(" never opened), a mismatched pair like "(]", or leftovers on the stack at the end like "(((". Catch all three and the string is valid.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Stack Matching',
+        content: `<p>One pass, one stack, three failure modes.</p><ol><li>Create an empty stack. Scan each character <code>c</code>.</li><li>If <code>c</code> is an opener <code>( [ {</code> — push it.</li><li>If <code>c</code> is a closer: if the stack is empty, return false (nothing to close).</li><li>Pop the top opener; if it doesn't match <code>c</code>'s type, return false.</li><li>After the scan, return whether the stack is empty (no unclosed leftovers).</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = "([{}])"</code> (the interesting interleaved case):</p><ol><li><strong>i=0 '(':</strong> opener → push. Stack: <code>(</code></li><li><strong>i=1 '[':</strong> opener → push. Stack: <code>( [</code></li><li><strong>i=2 '{':</strong> opener → push. Stack: <code>( [ {</code></li><li><strong>i=3 '}':</strong> closer → pop '{'. Matches. Stack: <code>( [</code></li><li><strong>i=4 ']':</strong> closer → pop '['. Matches. Stack: <code>(</code></li><li><strong>i=5 ')':</strong> closer → pop '('. Matches. Stack: <em>empty</em></li><li><strong>End:</strong> Stack empty → return <strong>true</strong>.</li></ol><p style="margin-top:16px;">Trace on <code>s = "([)]"</code>:</p><ol><li><strong>i=0 '(':</strong> push. Stack: <code>(</code></li><li><strong>i=1 '[':</strong> push. Stack: <code>( [</code></li><li><strong>i=2 ')':</strong> closer → pop '['. But ')' needs '(' — <strong>mismatch</strong> → return <strong>false</strong>.</li></ol><p style="margin-top:12px;">The stack naturally encodes nesting depth — that's why interleaved-but-wrong strings fail.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each character is processed once; each push and pop is O(1).</p><p><strong>Space Complexity: O(N)</strong> — Worst case all characters are openers ("(((…"), so the stack holds the entire string.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>LIFO = Nesting:</strong> Whenever a problem says "most recent must resolve first" — brackets, undo history, DFS — reach for a stack.</li><li><strong>Three Failure Modes:</strong> Empty-stack pop, type mismatch, and non-empty stack at the end. Missing the third is the classic bug — "(((" passes a naive checker.</li><li><strong>Empty-Stack Guard First:</strong> Pop must be guarded by an isEmpty check; order matters before any dereference.</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (stack.isEmpty()) return false;',
+      end: 'return stack.isEmpty();',
+      explanation: 'Both isEmpty checks matter: the one inside the loop catches closing brackets with nothing to close ("...]"), and the final one catches unclosed openers ("(((" left on the stack). A string is valid only when every push has a matching pop in the right order.',
+    },
+  },
+
+  'stack-built-queue': {
+    slug: 'stack-built-queue',
+    title: 'Stack-Built Queue',
+    number: 232,
+    difficulty: 'Easy',
+    tags: ['Queue', 'Stack', 'Design'],
+    description: 'Implement a first in first out queue using only two stacks.',
+    leetcodeUrl: 'https://leetcode.com/problems/implement-queue-using-stacks/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class MyQueue {
+    private Deque<Integer> inStack = new ArrayDeque<>();
+    private Deque<Integer> outStack = new ArrayDeque<>();
+
+    public void push(int x) {
+        inStack.push(x);
+    }
+
+    public int pop() {
+        peek();
+        return outStack.pop();
+    }
+
+    public int peek() {
+        if (outStack.isEmpty()) {
+            while (!inStack.isEmpty()) {
+                outStack.push(inStack.pop());
+            }
+        }
+        return outStack.peek();
+    }
+
+    public boolean empty() {
+        return inStack.isEmpty() && outStack.isEmpty();
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class MyQueue {
+    stack<int> inStack;
+    stack<int> outStack;
+
+public:
+    void push(int x) {
+        inStack.push(x);
+    }
+
+    int pop() {
+        int val = peek();
+        outStack.pop();
+        return val;
+    }
+
+    int peek() {
+        if (outStack.empty()) {
+            while (!inStack.empty()) {
+                outStack.push(inStack.top());
+                inStack.pop();
+            }
+        }
+        return outStack.top();
+    }
+
+    bool empty() {
+        return inStack.empty() && outStack.empty();
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Implement a first in first out (FIFO) queue using only two stacks. The implemented queue should support all the functions of a normal queue: <code>push</code>, <code>peek</code>, <code>pop</code>, and <code>empty</code>.</p><p>Implement the <code>MyQueue</code> class: <code>push(x)</code> pushes element x to the back of the queue, <code>pop()</code> removes the element from the front and returns it, <code>peek()</code> returns the element at the front, <code>empty()</code> returns whether the queue is empty.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input:<br>["MyQueue", "push", "push", "peek", "pop", "empty"]<br>[[], [1], [2], [], [], []]<br>Output: [null, null, null, 1, 1, false]<br>Explanation: push 1, push 2, front is 1, pop returns 1, queue not empty.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= x &lt;= 9</code></li><li>At most <code>100</code> calls to push, pop, peek, empty.</li><li>All calls to pop and peek are valid.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>A stack reverses order; two stacks reverse order twice — and reversing twice restores the original order. That's the whole trick.</p><p>Elements always enter <code>inStack</code> (cheap push). When the queue's front is needed and <code>outStack</code> is empty, pour <code>inStack</code> into <code>outStack</code> — the bottom of inStack becomes the top of outStack, which is exactly the oldest element. The pour only happens when outStack runs dry, and each element is moved at most once, so pops amortise to O(1).</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Two Stacks, Lazy Transfer',
+        content: `<p>Keep input and output separated; reverse only when forced.</p><ol><li><code>push(x)</code>: push x onto <code>inStack</code>. Always O(1).</li><li><code>peek()/pop()</code>: if <code>outStack</code> is empty, pop everything off <code>inStack</code> pushing onto <code>outStack</code> (one full reversal).</li><li>Then the front of the queue is the top of <code>outStack</code> — pop or peek it.</li><li><code>empty()</code>: both stacks must be empty.</li><li>Never pour from outStack back — only in → out, one direction.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace <code>push(1), push(2), push(3), pop(), push(4), pop(), pop()</code>:</p><ol><li><strong>push(1):</strong> inStack: [1] (top right). outStack: [].</li><li><strong>push(2):</strong> inStack: [1, 2].</li><li><strong>push(3):</strong> inStack: [1, 2, 3].</li><li><strong>pop():</strong> outStack empty → pour: pop 3, 2, 1 from inStack pushing each → outStack: [3, 2, 1] (1 on top). Pop → returns <strong>1</strong>. outStack: [3, 2].</li><li><strong>push(4):</strong> inStack: [4]. outStack still [3, 2] — note the two stacks now interleave in time, but FIFO order is preserved overall.</li><li><strong>pop():</strong> outStack not empty → no pour. Pop → returns <strong>2</strong>. outStack: [3].</li><li><strong>pop():</strong> Pop → returns <strong>3</strong>. Both stacks would now drain on the next empty check after pushing again.</li></ol><p style="margin-top:12px;">Order came out 1, 2, 3 — first in, first out, using only LIFO structures.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: push O(1); pop/peek amortised O(1).</strong> A pour of k elements costs k, but each element is poured at most once in its lifetime — spread across the pops it serves. Worst single pop is O(N), but N pushes + N pops total is O(N) overall.</p><p><strong>Space Complexity: O(N)</strong> — The two stacks together hold every live element exactly once.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Double Reversal:</strong> Reverse once = stack, reverse twice = queue. Composition of two order-flips cancels — a structural identity worth memorising.</li><li><strong>Amortised Analysis:</strong> "Expensive now, paid for by cheap ops" is the same argument behind dynamic arrays and hash-map resizing. Judge the sequence, not the single call.</li><li><strong>Lazy Work:</strong> Transferring eagerly on every push would be O(N) per push. Deferring the pour until it's needed is what buys the amortised O(1).</li></ul>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (outStack.isEmpty())',
+      end: 'return outStack.peek();',
+      explanation: 'The pour happens only when outStack is empty — this laziness is the entire performance story. If we transferred on every push, each push would be O(N). By deferring, each element moves stacks at most once, making pop amortised O(1).',
+    },
+  },
+
+  'kth-largest-element': {
+    slug: 'kth-largest-element',
+    title: 'Kth Largest Element',
+    number: 215,
+    difficulty: 'Medium',
+    tags: ['Heap', 'Sorting', 'Divide and Conquer'],
+    description: 'Given an integer array nums and an integer k, return the kth largest element using a min-heap of size k.',
+    leetcodeUrl: 'https://leetcode.com/problems/kth-largest-element-in-an-array/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int findKthLargest(int[] nums, int k) {
+        PriorityQueue<Integer> minHeap = new PriorityQueue<>();
+        for (int num : nums) {
+            minHeap.offer(num);
+            if (minHeap.size() > k) {
+                minHeap.poll();
+            }
+        }
+        return minHeap.peek();
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int findKthLargest(vector<int>& nums, int k) {
+        priority_queue<int, vector<int>, greater<int>> minHeap;
+        for (int num : nums) {
+            minHeap.push(num);
+            if ((int)minHeap.size() > k) {
+                minHeap.pop();
+            }
+        }
+        return minHeap.top();
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given an integer array <code>nums</code> and an integer <code>k</code>, return the <code>k<sup>th</sup></code> largest element in the array.</p><p>Note that it is the <code>k<sup>th</sup></code> largest element in the sorted order, not the <code>k<sup>th</sup></code> distinct element.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [3,2,1,5,6,4], k = 2<br>Output: 5</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [3,2,3,1,2,4,5,5,6], k = 4<br>Output: 4</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= k &lt;= nums.length = 10⁴</code></li><li><code>-10⁴ &lt;= nums[i] &lt;= 10⁴</code></li></ul><p><strong>Follow-up:</strong> Can you solve it without sorting?</p>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Sorting works: sort descending, index k-1. That's O(N log N) and ignores that we only care about k elements.</p><p>The kth largest is the <em>smallest of the top k</em>. So keep a min-heap of exactly the k biggest values seen so far — its root is the kth largest. Stream the array: push each number; if the heap exceeds k elements, evict the root (the smallest). Each eviction throws away a number that can't possibly be in the top k. When the stream ends, the root is the answer. Heap operations are O(log k), giving O(N log k) total — better than O(N log N) whenever k is small.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Min-Heap of Size K',
+        content: `<p>Maintain a sliding "VIP room" of the k largest values; the bouncer (heap root) is the weakest member.</p><ol><li>Create an empty min-heap.</li><li>For each <code>num</code> in <code>nums</code>: offer it to the heap.</li><li>If heap size exceeds k, poll the root (smallest) — it's evicted from the top-k club.</li><li>After processing all numbers, the heap holds the k largest values; the root (minimum of the heap) is the kth largest overall. Return <code>heap.peek()</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>nums = [3, 2, 1, 5, 6, 4]</code>, <code>k = 2</code>:</p><ol><li><strong>num=3:</strong> heap = [3]. Size 1 ≤ 2, no eviction.</li><li><strong>num=2:</strong> heap = [2, 3] (root 2). Size 2 ≤ 2.</li><li><strong>num=1:</strong> offer → heap = [1, 2, 3]. Size 3 &gt; 2 → poll root 1. Heap = [2, 3]. 1 can't be top-2.</li><li><strong>num=5:</strong> offer → heap = [2, 3, 5]. Size 3 &gt; 2 → poll 2. Heap = [3, 5].</li><li><strong>num=6:</strong> offer → heap = [3, 5, 6]. Poll 3. Heap = [5, 6].</li><li><strong>num=4:</strong> offer → heap = [4, 5, 6]. Poll 4. Heap = [5, 6].</li><li><strong>End:</strong> root = <strong>5</strong> → the 2nd largest. ✓ (sorted: 6, 5, 4, 3, 2, 1)</li></ol><p style="margin-top:12px;">Watch the invariant: after each eviction the heap always holds the top-2 of the prefix seen so far.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N log K)</strong> — N elements each pushed/popped from a heap of size at most k+1, each operation O(log k). For k ≪ N this beats sorting's O(N log N).</p><p><strong>Space Complexity: O(K)</strong> — The heap never holds more than k+1 elements, independent of N.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Kth Largest ↔ Min-Heap:</strong> It feels backwards, but a <em>min</em>-heap tracks the <em>largest</em> k items — the root is the weakest of the elite, exactly the answer.</li><li><strong>Bound the Data Structure:</strong> Capping the heap at k converts "track everything" (O(N log N)) into "track the elite" (O(N log k)). Same trick: top-k frequent words, streaming leaderboards.</li><li><strong>Streaming Friendly:</strong> The heap processes elements one at a time and keeps only k — perfect for infinite streams where sorting is impossible.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid #e0e0e0;"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid #f0f0f0;"><td style="padding:12px 16px;font-weight:500;">Sort &amp; Index</td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N log N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)–O(N)</span></td><td style="padding:12px 16px;font-size:13px;">Simple, but sorts information you never use.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fdfaf3;"><td style="padding:12px 16px;font-weight:500;">Max-Heap (size N)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N + K log N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">Heapify all, pop k times.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Min-Heap (size K)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N log K)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-fragment,var(--font-mono));font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(K)</span></td><td style="padding:12px 16px;color:#c2410c;font-size:13px;font-weight:500;">Optimal for small k and streaming data. Keeps only the top k.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (minHeap.size() > k)',
+      end: 'return minHeap.peek();',
+      explanation: 'The eviction is the whole algorithm: whenever the heap grows past k, the root — the smallest of the current candidates — is removed. After all N elements, the heap contains exactly the k largest values, and the root is the smallest of them: the kth largest.',
+    },
+  },
+};
+
+export function getProblemBySlug(slug: string): ProblemData | undefined {
+  return problems[slug];
+}
+
+export function getAllProblems(): ProblemData[] {
+  return Object.values(problems);
+}
+
+export function filterProblems(query: string, difficulty?: string): ProblemData[] {
+  let results = getAllProblems();
+  if (query) {
+    const lower = query.toLowerCase();
+    results = results.filter(p => p.title.toLowerCase().includes(lower));
+  }
+  if (difficulty) {
+    results = results.filter(p => p.difficulty === difficulty);
+  }
+  return results;
+}

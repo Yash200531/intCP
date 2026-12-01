@@ -1,0 +1,53 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+
+export default function ScrollProgress() {
+  const [progress, setProgress] = useState(0);
+
+  const handleScroll = useCallback(() => {
+    const scrollTop = window.scrollY;
+    const docHeight =
+      document.documentElement.scrollHeight - window.innerHeight;
+
+    if (docHeight <= 0) {
+      setProgress(0);
+      return;
+    }
+
+    const scrolled = Math.min((scrollTop / docHeight) * 100, 100);
+    setProgress(scrolled);
+  }, []);
+
+  useEffect(() => {
+    let ticking = false;
+
+    const onScroll = () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          handleScroll();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    // Set initial progress on mount
+    handleScroll();
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [handleScroll]);
+
+  return (
+    <div
+      className="scroll-progress"
+      style={{ width: `${progress}%` }}
+      role="progressbar"
+      aria-valuenow={Math.round(progress)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label="Page scroll progress"
+    />
+  );
+}

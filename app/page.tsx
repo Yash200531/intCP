@@ -1,0 +1,217 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import HeroBadge from '@/components/HeroBadge';
+import TiltedCard from '@/components/TiltedCard';
+
+export const metadata: Metadata = {
+  title: 'intCP — Understanding Algorithmic Thought Processes',
+  description:
+    'An open source community for understanding how people solve problems. Explore thought processes, multiple approaches, and interactive visualizations.',
+};
+
+export default async function HomePage() {
+  return (
+    <div>
+      {/* Hero Section — White canvas */}
+      <section className="bg-canvas py-section text-center">
+        <div className="max-w-container mx-auto px-6">
+          {/* Hero headline: intCP [Rotating Badge] */}
+          <div className="mb-4">
+            <HeroBadge />
+          </div>
+
+          <p className="text-sm text-ink-muted-48 mt-5 mb-4 tracking-tight">
+            Learn how people think &middot; Explore multiple approaches &middot; Grow together
+          </p>
+
+          <p className="text-[17px] text-ink-muted-80 max-w-2xl mx-auto mb-8 leading-[1.47]">
+            An open source community for understanding how people solve problems.
+            Each walkthrough explores <strong className="text-ink font-semibold">thought processes</strong>,
+            alternative approaches, and the reasoning behind every decision. Built for
+            everyone who wants to understand the <em>how</em> and <em>why</em> of algorithmic thinking.
+          </p>
+
+          <div className="flex items-center justify-center gap-4 flex-wrap">
+            <Link
+              href="/problems"
+              className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline"
+            >
+              Explore thought processes
+            </Link>
+            <Link
+              href="/lets-talk"
+              className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline"
+            >
+              Community &amp; vision
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats — Parchment section */}
+      <section className="bg-canvas-parchment py-xxl">
+        <div className="max-w-container mx-auto px-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted-48 mb-4">
+            By the numbers
+          </p>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+            <StatCard label="Problems Explored" value="450+" />
+            <StatCard label="Walkthroughs Built" value="9" />
+            <StatCard label="Algorithmic Patterns" value="8" />
+            <StatCard label="Interactive Visualizations" value="9" />
+          </div>
+        </div>
+      </section>
+
+      {/* What Makes intCP Different — White section */}
+      <section className="bg-canvas py-section">
+        <div className="max-w-container mx-auto px-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted-48 mb-4">
+            What makes intCP different
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <FeatureCard
+              icon="psychology"
+              title="Thought Processes, Not Solutions"
+              description="Every walkthrough explores how someone arrived at an approach. What observations led there? What dead ends appeared along the way?"
+            />
+            <FeatureCard
+              icon="call_split"
+              title="Multiple Approaches"
+              description="No single approach tells the full story. Each problem explores brute force, improved, and optimal solutions with trade-offs."
+            />
+            <FeatureCard
+              icon="visibility"
+              title="Visual Understanding"
+              description="Algorithms come to life through interactive animations. Watch pointers move, windows slide, and data transform."
+            />
+            <FeatureCard
+              icon="group_add"
+              title="Community Driven"
+              description="intCP is open source and built for contributors. Share your own thought processes, alternative approaches, and beginner tips."
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Explore Algorithmic Patterns — Parchment section */}
+      <section className="bg-canvas-parchment py-section">
+        <div className="max-w-container mx-auto px-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted-48 mb-4">
+            Explore algorithmic patterns
+          </p>
+          <p className="text-[17px] text-ink-muted-80 mb-6 leading-[1.47]" style={{ maxWidth: '540px' }}>
+            Each pattern groups related problems. Understanding the pattern helps you recognize it in unfamiliar contexts.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <PatternCard
+              href="/problems/maximum-average-subarray-i"
+              label="// Sliding Window (Fixed)"
+              name="Maximum Average Subarray I"
+              desc="Running sum technique for k-length subarrays in O(N) time."
+            />
+            <PatternCard
+              href="/problems/minimal-threshold-window"
+              label="// Sliding Window (Variable)"
+              name="Minimal Threshold Window"
+              desc="Expand and contract the window to find the smallest valid subarray."
+            />
+            <PatternCard
+              href="/problems/target-pair-match"
+              label="// Hash Map"
+              name="Target Pair Match"
+              desc="Complement lookup in a single pass. The classic space-time tradeoff."
+            />
+            <PatternCard
+              href="/problems/valid-palindrome"
+              label="// Two Pointers"
+              name="Valid Palindrome"
+              desc="Converging pointers with character filtering. O(N) time, O(1) space."
+            />
+            <PatternCard
+              href="/problems/reverse-linked-list"
+              label="// Linked List"
+              name="Reverse Linked List"
+              desc="Flip every next pointer with three pointers. The classic in-place reversal."
+            />
+            <PatternCard
+              href="/problems/linked-list-cycle"
+              label="// Linked List"
+              name="Linked List Cycle"
+              desc="Floyd's tortoise and hare. Detect a cycle in O(N) time with O(1) memory."
+            />
+            <PatternCard
+              href="/problems/bracket-balance"
+              label="// Stack"
+              name="Bracket Balance"
+              desc="Push openers, pop on closers. Nesting is LIFO — the stack proves validity."
+            />
+            <PatternCard
+              href="/problems/stack-built-queue"
+              label="// Queue · Stack"
+              name="Stack-Built Queue"
+              desc="Two reversals cancel. Build a FIFO queue from LIFO stacks, amortised O(1)."
+            />
+            <PatternCard
+              href="/problems/kth-largest-element"
+              label="// Heap"
+              name="Kth Largest Element"
+              desc="A min-heap of size k tracks the elite. The root is the kth largest."
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* CTA — White */}
+      <section className="bg-canvas py-xxl text-center">
+        <div className="max-w-container mx-auto px-6">
+          <Link
+            href="/problems"
+            className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline"
+          >
+            View all walkthroughs
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ── Helper Components (Server Components, no interactivity) ── */
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="bg-canvas border border-hairline rounded-lg p-lg text-center">
+      <span className="block text-xs text-ink-muted-48 mb-1">{label}</span>
+      <span className="block text-2xl font-semibold text-ink">{value}</span>
+    </div>
+  );
+}
+
+function FeatureCard({ icon, title, description }: { icon: string; title: string; description: string }) {
+  return (
+    <div className="bg-canvas border border-hairline rounded-lg p-lg">
+      <span className="material-symbols-outlined text-2xl text-primary mb-3 block">{icon}</span>
+      <h3 className="text-[17px] font-semibold text-ink mb-2">{title}</h3>
+      <p className="text-sm text-ink-muted-80 leading-relaxed m-0">{description}</p>
+    </div>
+  );
+}
+
+function PatternCard({ href, label, name, desc }: { href: string; label: string; name: string; desc: string }) {
+  return (
+    <Link href={href} className="block no-underline">
+      <TiltedCard
+        className="h-full bg-canvas border border-hairline rounded-lg p-lg cursor-pointer"
+        scaleOnHover={1.03}
+        rotateAmplitude={6}
+      >
+        <span className="block text-xs font-mono text-ink-muted-48 mb-1">{label}</span>
+        <span className="block text-[17px] font-semibold text-ink mb-1">
+          {name}
+        </span>
+        <span className="block text-sm text-ink-muted-80 leading-relaxed">{desc}</span>
+      </TiltedCard>
+    </Link>
+  );
+}

@@ -1,0 +1,37 @@
+import type { ComponentType } from 'react';
+
+export interface AnimationComponentProps {
+  problemSlug: string;
+  containerRef?: React.RefObject<HTMLDivElement>;
+}
+
+type AnimationEntry = ComponentType<AnimationComponentProps>;
+
+export const animationMap: Record<string, () => Promise<{ default: AnimationEntry }>> = {
+  'target-pair-match': () => import('@/components/animations/TwoSumAnimation'),
+  'symmetrical-integer-check': () => import('@/components/animations/PalindromeNumberAnimation'),
+  'valid-palindrome': () => import('@/components/animations/ValidPalindromeAnimation'),
+  'reverse-string': () => import('@/components/animations/ReverseStringAnimation'),
+  'binary-signal-streak': () => import('@/components/animations/MaxConsecutiveOnesAnimation'),
+  'maximum-average-subarray-i': () => import('@/components/animations/MaxAverageSubarrayAnimation'),
+  'minimal-threshold-window': () => import('@/components/animations/MinSizeSubarraySumAnimation'),
+  'maximum-number-of-vowels-in-a-substring-of-given-length': () => import('@/components/animations/MaxVowelsAnimation'),
+  'distinct-character-span': () => import('@/components/animations/LongestSubstringAnimation'),
+  'reverse-linked-list': () => import('@/components/animations/ReverseLinkedListAnimation'),
+  'linked-list-cycle': () => import('@/components/animations/LinkedListCycleAnimation'),
+  'bracket-balance': () => import('@/components/animations/ValidParenthesesAnimation'),
+  'stack-built-queue': () => import('@/components/animations/QueueViaStacksAnimation'),
+  'kth-largest-element': () => import('@/components/animations/KthLargestHeapAnimation'),
+};
+
+/**
+ * Check if a slug has an animation component available.
+ * Use this in Server Components to determine if the animation section should render.
+ */
+export function hasAnimationComponent(slug: string): boolean {
+  return slug in animationMap;
+}
+
+export function isValidSlug(slug: string): boolean {
+  return slug in animationMap;
+}

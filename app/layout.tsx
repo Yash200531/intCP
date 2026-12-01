@@ -1,0 +1,63 @@
+import type { Metadata } from 'next';
+import { Inter, Noto_Sans, Playfair_Display, Fragment_Mono } from 'next/font/google';
+import { ClerkProvider } from '@clerk/nextjs';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import { ToastProvider } from '@/components/ToastProvider';
+import Toast from '@/components/Toast';
+import Navigation from '@/components/Navigation';
+import Footer from '@/components/Footer';
+import './globals.css';
+import { cn } from "@/lib/utils";
+
+const playfairDisplayHeading = Playfair_Display({subsets:['latin'],variable:'--font-heading'});
+
+const notoSans = Noto_Sans({subsets:['latin'],variable:'--font-sans'});
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['300', '400', '600', '700'],
+  variable: '--font-text',
+  display: 'swap',
+});
+
+const fragmentMono = Fragment_Mono({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-fragment',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'intCP',
+  description:
+    'Interactive algorithm visualizations and LeetCode problem walkthroughs with step-by-step GSAP animations.',
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" suppressHydrationWarning className={cn("h-full", "antialiased", inter.variable, fragmentMono.variable, "font-sans", notoSans.variable, playfairDisplayHeading.variable)}>
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        />
+      </head>
+      <body className={`${inter.className} min-h-full flex flex-col bg-background text-foreground`}>
+        <ClerkProvider>
+          <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+            <ToastProvider>
+              <Navigation />
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <Toast />
+            </ToastProvider>
+          </ThemeProvider>
+        </ClerkProvider>
+      </body>
+    </html>
+  );
+}

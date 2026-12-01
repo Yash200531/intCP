@@ -1,0 +1,18 @@
+/* TiltedCard — Apple-style 3D parallax card */
+
+.tilted-card-content {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: box-shadow 300ms ease;
+}
+
+.tilted-card-content:hover {
+  box-shadow: var(--shadow-product);
+}
+
+/* Ensure grid doesn't break when card scales */
+@media (max-width: 640px) {
+  .tilted-card-content {
+    transform: none !important;
+  }
+}

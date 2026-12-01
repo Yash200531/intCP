@@ -1,0 +1,176 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
+import TiltedCard from '@/components/TiltedCard';
+
+const DIFFICULTY_COLORS: Record<string, string> = {
+  Easy: 'bg-green-100 text-green-800 border-green-200',
+  Medium: 'bg-amber-100 text-amber-800 border-amber-200',
+  Hard: 'bg-red-100 text-red-800 border-red-200',
+};
+
+type DifficultyFilter = '' | 'Easy' | 'Medium' | 'Hard';
+
+export default function ProblemsPage() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('');
+
+  const filteredProblems = filterProblems(
+    searchQuery,
+    difficultyFilter || undefined
+  );
+
+  const difficultyOptions: { label: string; value: DifficultyFilter }[] = [
+    { label: 'All', value: '' },
+    { label: 'Easy', value: 'Easy' },
+    { label: 'Medium', value: 'Medium' },
+    { label: 'Hard', value: 'Hard' },
+  ];
+
+  return (
+    <div className="mx-auto max-w-container px-6 py-12">
+      {/* Page Header */}
+      <header className="mb-12 max-w-[680px]">
+        <span className="text-sm font-mono text-ink-muted-48">
+          // explore how people think through problems
+        </span>
+        <h1 className="mt-2 text-3xl font-semibold text-ink">
+          <span className="inline-flex items-baseline">
+            <span className="text-ink">int</span>
+            <span className="text-primary font-bold">CP</span>
+          </span>{' '}
+          walkthroughs
+        </h1>
+        <p className="mt-3 text-[17px] text-ink-muted-80 leading-[1.47]">
+          Each walkthrough explores the <strong>thought process</strong> behind a
+          solution: the initial intuition, alternative approaches, common mistakes,
+          and the reasoning that leads to the final implementation. Use the filters
+          below to find problems by difficulty or algorithmic pattern.
+        </p>
+      </header>
+
+      {/* Search and Filter Controls */}
+      <section className="mb-8 space-y-4">
+        {/* Search Input */}
+        <div className="relative max-w-md">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted-48"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={2}
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+            />
+          </svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by title..."
+            className="w-full rounded-pill border border-hairline bg-canvas py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+            aria-label="Search problems by title"
+          />
+        </div>
+
+        {/* Difficulty Filter Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-ink-muted-80 mr-1">Difficulty</span>
+          {difficultyOptions.map((option) => (
+            <button
+              key={option.value}
+              onClick={() => setDifficultyFilter(option.value)}
+              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors ${
+                difficultyFilter === option.value
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
+              }`}
+              aria-pressed={difficultyFilter === option.value}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Problem Cards Grid */}
+      <section>
+        {filteredProblems.length === 0 ? (
+          <div className="text-center py-16">
+            <p className="text-ink-muted-80 text-lg">
+              No problems match your search or filter criteria.
+            </p>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setDifficultyFilter('');
+              }}
+              className="mt-4 text-primary hover:text-primary-focus underline text-sm"
+            >
+              Reset filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredProblems.map((problem) => (
+              <ProblemCard key={problem.slug} problem={problem} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ProblemCard({ problem }: { problem: ProblemData }) {
+  return (
+    <Link
+      href={`/problems/${problem.slug}`}
+      className="block no-underline"
+    >
+      <TiltedCard
+        className="h-full rounded-lg border border-hairline bg-canvas p-5 cursor-pointer"
+        scaleOnHover={1.03}
+        rotateAmplitude={6}
+      >
+        {/* Card Top: Number + Difficulty Badge */}
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-xs font-mono text-ink-muted-48">
+            #{problem.number}
+          </span>
+          <span
+            className={`inline-block px-2 py-0.5 text-xs font-medium rounded border ${
+              DIFFICULTY_COLORS[problem.difficulty]
+            }`}
+          >
+            {problem.difficulty}
+          </span>
+        </div>
+
+        {/* Title */}
+        <h3 className="text-base font-semibold text-ink leading-snug mb-3">
+          {problem.title}
+        </h3>
+
+        {/* Tags */}
+        <div className="flex flex-wrap gap-1.5">
+          {problem.tags.map((tag) => (
+            <span
+              key={tag}
+              className="px-2 py-0.5 text-xs bg-canvas-parchment text-ink-muted-80 rounded border border-hairline"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      </TiltedCard>
+    </Link>
+  );
+}
