@@ -1,0 +1,59 @@
+name: Deploy to Oracle Cloud
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack source (no node_modules / .next)
+        run: |
+          tar -czf /tmp/intcp-release.tar.gz \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='.next' \
+            --exclude='*.tar.gz' \
+            -C ${{ github.workspace }} .
+
+      - name: Write SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.ORACLE_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 130.210.6.130 >> ~/.ssh/known_hosts
+
+      - name: Upload release to server
+        run: |
+          scp -i ~/.ssh/deploy_key /tmp/intcp-release.tar.gz ubuntu@130.210.6.130:~/intcp-release.tar.gz
+
+      - name: Install, build and restart on server
+        run: |
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 bash << 'REMOTE'
+          set -e
+          sudo rm -rf /opt/intcp/node_modules /opt/intcp/.next
+          sudo tar -xzf ~/intcp-release.tar.gz -C /opt/intcp
+          sudo chown -R www-data:www-data /opt/intcp
+          sudo -u www-data HOME=/var/www npm ci --prefix /opt/intcp
+          sudo -u www-data HOME=/var/www npm run --prefix /opt/intcp build
+          sudo systemctl restart intcp
+          sleep 2
+          curl -sf http://localhost:3000/ > /dev/null && echo "LIVE OK"
+          REMOTE

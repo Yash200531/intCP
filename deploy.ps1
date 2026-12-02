@@ -1,50 +1,67 @@
-# intCP — one-command deploy to Oracle Cloud
-# Usage (from the project root):  .\deploy.ps1
+# intCP -- one-command deploy to Oracle Cloud
+# Usage (from anywhere):  cd C:\Users\yashkumar\Desktop\Coding\Website && .\deploy.ps1
 # Requires: SSH key at C:\Safe\.ssh\ssh-key-2026-09-18.key
 
 $ErrorActionPreference = 'Stop'
 $KEY   = "C:\Safe\.ssh\ssh-key-2026-09-18.key"
-$HOST  = "ubuntu@130.210.6.130"
-$RDIR  = "/opt/intcp"
+$SRV   = "ubuntu@130.210.6.130"
+$ROOT  = "C:\Users\yashkumar\Desktop\Coding\Website"
 
-function ssh_run($cmd) {
-    ssh -i $KEY -o BatchMode=yes $HOST $cmd
-    if ($LASTEXITCODE -ne 0) { throw "Remote command failed: $cmd" }
+function Remote($cmd) {
+    ssh -i $KEY -o BatchMode=yes $SRV $cmd
+    if ($LASTEXITCODE -ne 0) { throw "Remote command failed" }
 }
 
-Write-Host "`n[1/4] Building locally..." -ForegroundColor Cyan
-npm run build
-if ($LASTEXITCODE -ne 0) { Write-Host "Build failed — fix errors before deploying." -ForegroundColor Red; exit 1 }
+Set-Location $ROOT
 
-Write-Host "[2/4] Packing release..." -ForegroundColor Cyan
-$stage = "$env:TEMP\intcp-deploy"
+# 1. Build locally
+Write-Host "`n[1/5] Building..." -ForegroundColor Cyan
+npm run build
+if ($LASTEXITCODE -ne 0) { Write-Host "Build failed." -ForegroundColor Red; exit 1 }
+
+# 2. Commit
+Write-Host "[2/5] Committing..." -ForegroundColor Cyan
+git add -A
+$msg = Read-Host "  Commit message (press Enter to skip)"
+if ($msg) {
+    git -c user.name="yash200531" -c user.email="deewayyash@gmail.com" commit -m $msg
+}
+
+# 3. Push to GitHub
+Write-Host "[3/5] Pushing to GitHub..." -ForegroundColor Cyan
+git push origin main
+
+# 4. Pack release
+Write-Host "[4/5] Packing..." -ForegroundColor Cyan
+$stage = "$env:TEMP\intcp-stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory $stage | Out-Null
 foreach ($item in 'app','components','lib','public','package.json','package-lock.json','next.config.ts','postcss.config.mjs','tailwind.config.ts','tsconfig.json','next-env.d.ts') {
-    Copy-Item $item "$stage\" -Recurse -Force
+    Copy-Item "$ROOT\$item" "$stage\" -Recurse -Force
 }
-tar -czf intcp-deploy.tar.gz -C $stage .
-Write-Host "   packed: $([math]::Round((Get-Item intcp-deploy.tar.gz).Length/1KB)) KB"
+$archive = "$ROOT\intcp-deploy.tar.gz"
+tar -czf $archive -C $stage .
+Write-Host "   $([math]::Round((Get-Item $archive).Length/1KB)) KB packed"
 
-Write-Host "[3/4] Uploading to server..." -ForegroundColor Cyan
-scp -i $KEY -o BatchMode=yes intcp-deploy.tar.gz "${HOST}:~/intcp-deploy.tar.gz"
-
-Write-Host "[4/4] Installing on server..." -ForegroundColor Cyan
-ssh_run @"
+# 5. Upload + deploy on server
+Write-Host "[5/5] Deploying to server..." -ForegroundColor Cyan
+scp -i $KEY -o BatchMode=yes $archive "${SRV}:~/intcp-deploy.tar.gz"
+Remote @"
 set -e
-sudo tar -xzf ~/intcp-deploy.tar.gz -C $RDIR
-sudo chown -R www-data:www-data $RDIR
-cd $RDIR
-sudo -u www-data npm ci --prefer-offline
-sudo -u www-data npm run build
+sudo rm -rf /opt/intcp/node_modules /opt/intcp/.next
+sudo tar -xzf ~/intcp-deploy.tar.gz -C /opt/intcp
+sudo chown -R www-data:www-data /opt/intcp
+sudo -u www-data HOME=/var/www npm ci --prefix /opt/intcp
+sudo -u www-data HOME=/var/www npm run --prefix /opt/intcp build
 sudo systemctl restart intcp
-echo 'DONE'
+sleep 2
+curl -sf http://localhost:3000/ > /dev/null && echo LIVE_OK
 "@
 
-Remove-Item intcp-deploy.tar.gz -Force -ErrorAction SilentlyContinue
+Remove-Item $archive -Force -ErrorAction SilentlyContinue
 
-Write-Host "`nDeployed. Verifying..." -ForegroundColor Green
-Start-Sleep 3
+# Verify
+Start-Sleep 2
 $r = Invoke-WebRequest "http://130.210.6.130/" -UseBasicParsing -TimeoutSec 10
-Write-Host "Site: HTTP $($r.StatusCode) — $('{0:N0}' -f $r.RawContentLength) bytes" -ForegroundColor Green
+Write-Host "`nSite: HTTP $($r.StatusCode) -- $([math]::Round($r.RawContentLength/1KB)) KB" -ForegroundColor Green
 Write-Host "Done. intcp.online is updated.`n" -ForegroundColor Green
