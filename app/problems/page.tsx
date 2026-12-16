@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
 import TiltedCard from '@/components/TiltedCard';
@@ -19,6 +19,12 @@ const ALL_PATTERNS = Array.from(
 
 export default function ProblemsPage() {
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  function clearSearch() {
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+  }
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('');
   const [patternFilter, setPatternFilter] = useState('');
 
@@ -68,8 +74,10 @@ export default function ProblemsPage() {
 
       {/* Search and Filter Controls */}
       <section className="mb-8 space-y-4">
-        {/* Search Input */}
-        <div className="relative max-w-md">
+        {/* Search Input — max-w-[28rem] (Tailwind md) not max-w-md: the legacy
+            spacing.md token (17px) hijacks max-w-md in this Tailwind v4 setup,
+            collapsing the box so typed text was invisible. */}
+        <div className="relative w-full max-w-[28rem]">
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted-48"
             xmlns="http://www.w3.org/2000/svg"
@@ -89,6 +97,7 @@ export default function ProblemsPage() {
             Search problems
           </label>
           <input
+            ref={searchInputRef}
             id="problems-search"
             type="text"
             value={searchQuery}
@@ -96,13 +105,13 @@ export default function ProblemsPage() {
             placeholder="Search by title, number, or pattern..."
             maxLength={100}
             autoComplete="off"
-            className="w-full rounded-pill border border-hairline bg-canvas py-2 pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+            className="w-full rounded-pill border border-hairline bg-canvas py-2 pl-10 pr-10 text-base sm:text-sm text-ink placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
             aria-label="Search problems by title, number, or pattern"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              onClick={clearSearch}
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted-48 transition-colors hover:text-ink hover:bg-canvas-parchment"
             >

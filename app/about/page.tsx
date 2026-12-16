@@ -87,8 +87,9 @@ export default function AboutPage() {
 
             <p className="text-[15px] text-ink-muted-80 leading-relaxed mb-5 max-w-[560px]">
               Second-year Computer Science student focused on cybersecurity automation,
-              ML-assisted threat analysis, and systems programming in C. I build small,
-              complete systems with clear documentation and reproducible setups.
+              ML-assisted threat analysis, systems programming in C, and Java/Spring Boot
+              backends. I build small, complete systems with clear documentation and
+              reproducible setups.
             </p>
 
             {/* Current focus */}
