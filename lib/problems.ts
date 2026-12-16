@@ -1213,6 +1213,211 @@ public:
       explanation: 'The eviction is the whole algorithm: whenever the heap grows past k, the root — the smallest of the current candidates — is removed. After all N elements, the heap contains exactly the k largest values, and the root is the smallest of them: the kth largest.',
     },
   },
+  'minimum-tracking-stack': {
+    slug: 'minimum-tracking-stack',
+    title: 'Minimum-Tracking Stack',
+    number: 155,
+    difficulty: 'Medium',
+    tags: ['Stack', 'Design'],
+    description: 'Design a stack that supports push, pop, top, and retrieving the minimum element in constant time.',
+    leetcodeUrl: 'https://leetcode.com/problems/min-stack/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class MinStack {
+    private Deque<Integer> stack = new ArrayDeque<>();
+    private Deque<Integer> minStack = new ArrayDeque<>();
+
+    public void push(int val) {
+        stack.push(val);
+        if (minStack.isEmpty() || val <= minStack.peek()) {
+            minStack.push(val);
+        }
+    }
+
+    public void pop() {
+        int removed = stack.pop();
+        if (removed == minStack.peek()) {
+            minStack.pop();
+        }
+    }
+
+    public int top() {
+        return stack.peek();
+    }
+
+    public int getMin() {
+        return minStack.peek();
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class MinStack {
+    stack<int> st;
+    stack<int> minSt;
+
+public:
+    void push(int val) {
+        st.push(val);
+        if (minSt.empty() || val <= minSt.top()) {
+            minSt.push(val);
+        }
+    }
+
+    void pop() {
+        int removed = st.top();
+        st.pop();
+        if (removed == minSt.top()) {
+            minSt.pop();
+        }
+    }
+
+    int top() {
+        return st.top();
+    }
+
+    int getMin() {
+        return minSt.top();
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Design a stack that supports the four operations <code>push(val)</code>, <code>pop()</code>, <code>top()</code>, and <code>getMin()</code> — and every operation must run in <code>O(1)</code> time. <code>pop()</code>, <code>top()</code>, and <code>getMin()</code> are never called on an empty stack.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: ["MinStack","push","push","push","getMin","pop","top","getMin"]<br>[[],[-2],[0],[-3],[],[],[],[]]<br>Output: [null,null,null,null,-3,null,0,-2]<br>Explanation: push -2, push 0, push -3 → minimum is -3. Pop -3 → top is 0, minimum is -2.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>-2³¹ &lt;= val &lt;= 2³¹ - 1</code></li><li>At most <code>3 × 10⁴</code> calls to push, pop, top, and getMin.</li><li>All calls to pop, top, and getMin are valid.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Scanning the whole stack inside <code>getMin()</code> is <code>O(N)</code> — too slow. The trick is to never recompute the minimum from scratch: remember it as you go.</p><p>Keep a second stack, the <em>min stack</em>, alongside the normal value stack. Whenever a pushed value is less than <em>or equal to</em> the current minimum, push it onto the min stack too. Then the top of the min stack is always the minimum of everything currently on the value stack — so <code>getMin()</code> is just a peek. When you pop a value that equals the min stack's top, pop the min stack as well, revealing the previous minimum underneath.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Two Stacks in Tandem',
+        content: `<p>Every value-stack operation has a matching rule for the min stack.</p><ol><li><code>push(val)</code>: push <code>val</code> onto the value stack. If the min stack is empty or <code>val &lt;= minStack.peek()</code>, push <code>val</code> onto the min stack too.</li><li><code>pop()</code>: pop the value stack. If the popped value equals the min stack's top, pop the min stack as well — that minimum just left.</li><li><code>top()</code>: peek the value stack.</li><li><code>getMin()</code>: peek the min stack. Always O(1).</li><li>The <code>&lt;=</code> (not <code>&lt;</code>) matters: duplicate minima each get their own min-stack entry, so popping one copy does not lose the minimum.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace <code>push(-2), push(0), push(-3), getMin(), pop(), top(), getMin()</code>:</p><ol><li><strong>push(-2):</strong> value stack [-2]. Min stack empty → push. Min stack [-2].</li><li><strong>push(0):</strong> value stack [-2, 0]. 0 ≤ -2? No. Min stack unchanged [-2].</li><li><strong>push(-3):</strong> value stack [-2, 0, -3]. -3 ≤ -2 → push onto min stack: [-2, -3].</li><li><strong>getMin():</strong> peek min stack → <strong>-3</strong>.</li><li><strong>pop():</strong> removes -3 from the value stack; -3 equals the min top, so pop the min stack too → [-2]. Value stack [-2, 0].</li><li><strong>top():</strong> <strong>0</strong>.</li><li><strong>getMin():</strong> peek min stack → <strong>-2</strong>. The old minimum resurfaces with no rescanning.</li></ol><p style="margin-top:12px;">Duplicate check: <code>push(2), push(2), pop(), getMin()</code> — with <code>&lt;=</code> the min stack is [2, 2], so after one pop it is still [2] and <code>getMin()</code> correctly returns 2. With <code>&lt;</code> the second 2 would never be recorded and getMin() would peek an empty stack.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(1) per operation</strong> — push, pop, top, and getMin each touch only stack tops.</p><p><strong>Space Complexity: O(N)</strong> — In the worst case (a strictly decreasing push sequence) every value also lands on the min stack, so the min stack holds N entries.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Augmented Stack:</strong> Store extra information alongside each stack level (here: the running minimum) to answer aggregate queries in O(1). The same idea powers min-queues and monotonic-stack designs.</li><li><strong>Duplicates Need &lt;=:</strong> The classic trap in this problem. Tracking equal minima separately makes pop symmetric — get this wrong and a repeated minimum breaks the structure.</li><li><strong>Trade Space for Time:</strong> O(N) extra memory buys O(1) getMin instead of an O(N) scan on every query.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">getMin</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Single stack + scan</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;">Recomputes the minimum on every query — the O(1) requirement fails.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Two stacks (value + min)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(1)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">The min stack keeps the champion on top at all times. Optimal for the required constraints.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (minStack.isEmpty() || val <= minStack.peek())',
+      end: 'return minStack.peek();',
+      explanation: 'The <= is the whole correctness story: equal minima each earn a min-stack entry, so popping one duplicate never empties the min stack early. getMin() then only has to peek — the minimum has been maintained incrementally on every push and pop.',
+    },
+  },
+
+  'rotated-array-lowest-point': {
+    slug: 'rotated-array-lowest-point',
+    title: 'Rotated Array Lowest Point',
+    number: 153,
+    difficulty: 'Medium',
+    tags: ['Array', 'Binary Search'],
+    description: 'Given a rotated sorted array of distinct integers, return its minimum element using binary search.',
+    leetcodeUrl: 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int findMin(int[] nums) {
+        int left = 0;
+        int right = nums.length - 1;
+        while (left < right) {
+            int mid = left + (right - left) / 2;
+            if (nums[mid] > nums[right]) {
+                left = mid + 1;
+            } else {
+                right = mid;
+            }
+        }
+        return nums[left];
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int findMin(vector<int>& nums) {
+        int left = 0;
+        int right = (int)nums.size() - 1;
+        while (left < right) {
+            int mid = left + (right - left) / 2;
+            if (nums[mid] > nums[right]) {
+                left = mid + 1;
+            } else {
+                right = mid;
+            }
+        }
+        return nums[left];
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>You are given an array of unique integers <code>nums</code> that was originally sorted in ascending order, then rotated at some pivot where it may be un-rotated. For example, <code>[0,1,2,4,5,6,7]</code> might become <code>[4,5,6,7,0,1,2]</code>. Given <code>nums</code> after the possible rotation, return the minimum element of this array.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [3,4,5,1,2]<br>Output: 1<br>Explanation: The original array was [1,2,3,4,5] rotated 3 times.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [4,5,6,7,0,1,2]<br>Output: 0</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: nums = [11,13,15,17]<br>Output: 11<br>Explanation: The array was not rotated at all.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= nums.length &lt;= 5 × 10⁴</code></li><li><code>-5000 &lt;= nums[i] &lt;= 5000</code></li><li>All the integers of <code>nums</code> are <strong>unique</strong>.</li><li><code>nums</code> is sorted and rotated.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>A linear scan for the minimum is O(N) — correct, but it ignores the one gift this input gives us: the array is <em>almost</em> sorted. Somewhere in the middle there is exactly one "drop", where a big value is followed by a small one. That drop is where the rotation pivot — and the minimum — sits.</p><p>Binary search still works because each half is sorted, and one comparison tells us which half contains the drop: compare <code>nums[mid]</code> with <code>nums[right]</code>. If <code>nums[mid] &gt; nums[right]</code>, the drop must be to the right of mid, so discard the left half. Otherwise the minimum is at mid or to its left, so search the left half. The window keeps halving until it collapses onto the minimum: O(log N).</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Binary Search on the Pivot',
+        content: `<p>Keep a window <code>[left, right]</code> that always contains the minimum, and halve it using the mid-vs-right comparison.</p><ol><li>Set <code>left = 0</code> and <code>right = nums.length - 1</code>.</li><li>While <code>left &lt; right</code>, compute <code>mid = left + (right - left) / 2</code> (the subtraction form avoids overflow).</li><li>If <code>nums[mid] &gt; nums[right]</code>, the pivot (minimum) lies to the right of mid → <code>left = mid + 1</code>.</li><li>Otherwise, the minimum is at mid or to its left → <code>right = mid</code>. Never <code>mid - 1</code>: mid itself could be the minimum.</li><li>When <code>left == right</code>, that single index is the minimum → return <code>nums[left]</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>nums = [4, 5, 6, 7, 0, 1, 2]</code>:</p><ol><li><strong>left=0 (4), right=6 (2):</strong> mid=3 (7). 7 &gt; 2 → minimum is in the right half → <code>left = 4</code>.</li><li><strong>left=4 (0), right=6 (2):</strong> mid=5 (1). 1 ≤ 2 → minimum is at mid or left → <code>right = 5</code>.</li><li><strong>left=4 (0), right=5 (1):</strong> mid=4 (0). 0 ≤ 1 → <code>right = 4</code>.</li><li><strong>left == right == 4:</strong> loop ends. Return <code>nums[4] = </code><strong>0</strong>.</li></ol><p style="margin-top:16px;">Trace on the un-rotated <code>[11, 13, 15, 17]</code>: mid is always ≤ nums[right], so <code>right</code> keeps moving left until <code>left == right == 0</code> and the answer is <strong>11</strong>. No special case needed — the same rule handles rotation 0.</p><p style="margin-top:12px;">Why compare against <code>right</code> and not <code>left</code>? The pivot is the one-index drop; comparing mid to the right edge decides which side of the drop mid sits on. (Comparing to <code>left</code> also works for distinct values, but the mid-vs-right version is the version whose loop invariant — "the window always contains the minimum" — is easiest to verify.)</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(log N)</strong> — Each iteration discards half of the remaining window, exactly like ordinary binary search.</p><p><strong>Space Complexity: O(1)</strong> — Two integer pointers; no extra array or recursion.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>"Roughly Sorted" Still Means Binary Search:</strong> Rotated sorted arrays look broken, but each probe can still certify one half as safely discardable. Look for the invariant the comparison preserves.</li><li><strong>Never Discard mid Blindly:</strong> <code>right = mid</code> (not <code>mid - 1</code>) because the minimum itself may sit at mid. Only the left branch can skip past mid, with <code>left = mid + 1</code>.</li><li><strong>Overflow-Safe mid:</strong> <code>left + (right - left) / 2</code> instead of <code>(left + right) / 2</code> — a habit that matters at the 5×10⁴ scale here and at 2³¹ in harder variants.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Linear scan</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;">Correct, but wastes the near-sorted structure completely.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Binary search on pivot</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(log N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">nums[mid] vs nums[right] locates the single drop in logarithmic probes.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (nums[mid] > nums[right])',
+      end: 'return nums[left];',
+      explanation: 'One comparison decides the half: nums[mid] > nums[right] means the rotation drop (and the minimum) is to the right of mid; otherwise the minimum is at mid or to its left, so right = mid keeps mid in play. The window always contains the minimum and collapses onto it.',
+    },
+  },
+
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {

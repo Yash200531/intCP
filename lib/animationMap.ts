@@ -22,6 +22,8 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'bracket-balance': () => import('@/components/animations/ValidParenthesesAnimation'),
   'stack-built-queue': () => import('@/components/animations/QueueViaStacksAnimation'),
   'kth-largest-element': () => import('@/components/animations/KthLargestHeapAnimation'),
+  'minimum-tracking-stack': () => import('@/components/animations/MinStackAnimation'),
+  'rotated-array-lowest-point': () => import('@/components/animations/RotatedArrayMinAnimation'),
 };
 
 /**
