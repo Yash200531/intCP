@@ -19,38 +19,57 @@ const PROJECTS = [
   {
     name: 'intCP',
     description:
-      'A modern DSA practice platform with interactive visualizations, step-by-step GSAP animations, and community walkthroughs for algorithmic problem solving.',
+      'A modern DSA practice platform with interactive visualizations, step-by-step GSAP animations, and community walkthroughs for algorithmic problem solving. Contributions, issues, suggestions and features are welcomed.',
     url: 'https://github.com/Yash200531/intCP',
     tags: ['TypeScript', 'Next.js', 'GSAP'],
   },
   {
-    name: 'C-Programming-Learning',
+    name: 'AgenticHoney-Pot',
     description:
-      'Structured C learning path with exercises, lab work, and small projects. Includes documented scenarios, algorithms, and build instructions for Windows.',
-    url: 'https://github.com/Yash200531/C-Programming-Learning',
-    tags: ['C', 'Systems', 'Algorithms'],
-  },
-  {
-    name: 'DSV-Practical-Lab',
-    description:
-      'Data Science & Visualization practical lab record (Exp 01–11) in Python & Google Colab — GLA University, Mathura.',
-    url: 'https://github.com/Yash200531/DSV-Practical-Lab',
-    tags: ['Python', 'Data Science', 'Colab'],
-  },
-  {
-    name: 'SIH-Internals',
-    description:
-      'Smart India Hackathon internal project — Python-based backend work with structured problem-solving and documentation.',
-    url: 'https://github.com/Yash200531/SIH-internals',
-    tags: ['Python', 'Hackathon'],
+      'Agentic honeypot API built for the HCL India Summit — a FastAPI backend that keeps scammers engaged with a local LLM (Ollama) while extracting bank accounts, phone numbers, UPI ids, phishing links, and suspicious keywords from each message.',
+    url: 'https://github.com/Yash200531/AgenticHoney-Pot',
+    tags: ['Python', 'FastAPI', 'Ollama', 'Security'],
   },
 ];
 
 const SKILLS = [
-  { group: 'Languages', items: ['C', 'C++', 'Python', 'TypeScript', 'JavaScript'] },
-  { group: 'Backend & APIs', items: ['FastAPI', 'Flask', 'SQLAlchemy'] },
-  { group: 'ML / Data', items: ['scikit-learn', 'NumPy', 'pandas'] },
-  { group: 'Tooling', items: ['Git', 'Next.js', 'GSAP', 'Tailwind CSS'] },
+  {
+    group: 'Languages',
+    items: [
+      { name: 'C', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/c/c-original.svg' },
+      { name: 'C++', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg' },
+      { name: 'Python', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg' },
+      { name: 'TypeScript', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg' },
+      { name: 'JavaScript', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg' },
+      { name: 'Java', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg' },
+    ],
+  },
+  {
+    group: 'Backend & APIs',
+    items: [
+      { name: 'FastAPI', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/fastapi/fastapi-original.svg' },
+      { name: 'Flask', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flask/flask-original.svg' },
+      { name: 'SQLAlchemy', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlalchemy/sqlalchemy-original.svg' },
+      { name: 'Spring Boot', logo: 'https://cdn.simpleicons.org/springboot' },
+    ],
+  },
+  {
+    group: 'ML / Data',
+    items: [
+      { name: 'scikit-learn', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/scikitlearn/scikitlearn-original.svg' },
+      { name: 'NumPy', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/numpy/numpy-original.svg' },
+      { name: 'pandas', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/pandas/pandas-original.svg' },
+    ],
+  },
+  {
+    group: 'Tooling',
+    items: [
+      { name: 'Git', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg' },
+      { name: 'Next.js', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg' },
+      { name: 'GSAP', logo: 'https://cdn.simpleicons.org/gsap' },
+      { name: 'Tailwind CSS', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg' },
+    ],
+  },
 ];
 
 export default function AboutPage() {
@@ -158,10 +177,21 @@ export default function AboutPage() {
               <div className="flex flex-wrap gap-2">
                 {s.items.map((item) => (
                   <span
-                    key={item}
-                    className="text-xs font-medium bg-canvas-parchment border border-hairline rounded-full px-3 py-1 text-ink-muted-80"
+                    key={item.name}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium bg-canvas-parchment border border-hairline rounded-full pl-1 pr-2.5 py-1 text-ink-muted-80"
                   >
-                    {item}
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-white p-0.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.logo}
+                        alt={`${item.name} logo`}
+                        width={16}
+                        height={16}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    </span>
+                    {item.name}
                   </span>
                 ))}
               </div>
