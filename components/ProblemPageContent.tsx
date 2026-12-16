@@ -9,6 +9,7 @@ import CodeTabs from '@/components/CodeTabs';
 import Annotation from '@/components/Annotation';
 import TableOfContents from '@/components/TableOfContents';
 import DynamicAnimation from '@/components/DynamicAnimation';
+import ExternalResources from '@/components/ExternalResources';
 import OptimizationLeaderboard from '@/components/OptimizationLeaderboard';
 import ProblemContentSections from '@/app/problems/[slug]/ProblemContentSections';
 import { useToast } from '@/components/ToastProvider';
@@ -167,6 +168,8 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
                   </div>
                 </section>
               )}
+
+              <ExternalResources slug={problem.slug} />
             </TabsContent>
 
             {/* Community Models */}

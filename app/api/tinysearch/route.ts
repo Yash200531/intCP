@@ -1,0 +1,147 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { getProblemBySlug } from '@/lib/problems';
+import {
+  buildTinySearchQuery,
+  normalizeTinySearchResults,
+  TINYSEARCH_DEFAULT_ENDPOINT,
+  TINYSEARCH_RESULT_LIMIT,
+  type TinySearchApiResponse,
+  type TinySearchResult,
+} from '@/lib/tinysearch';
+
+/**
+ * GET /api/tinysearch?slug=<problem-slug>
+ *
+ * Server-side TinySearch proxy for a problem's "Further reading" section.
+ *
+ * - The TinyFish API key is read ONLY here, from the server environment
+ *   variable `TINYFISH_API_KEY`. It is never prefixed with `NEXT_PUBLIC_`,
+ *   never sent to the browser, and never returned in a response.
+ * - Only slugs of known intCP problems are accepted. There is deliberately
+ *   no free-text `q` parameter, so this route cannot be used as an open
+ *   proxy that spends the owner's TinySearch quota on arbitrary queries.
+ * - Missing key -> 503 { status: "unconfigured", results: [] }
+ *   A graceful empty state for the UI; no fake results are ever returned.
+ * - Upstream failure / timeout / malformed payload -> 502
+ *   { status: "error", results: [] }
+ * - Success -> 200 { status: "ok", query, results: [{title, snippet, url, …}] }
+ *
+ * `TINYFISH_SEARCH_API_URL` may override the upstream endpoint in the
+ * server environment. It exists for local mock-upstream testing and must
+ * be left unset (production default) in deployment.
+ */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const UPSTREAM_TIMEOUT_MS = 15_000;
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+interface CacheEntry {
+  expiresAt: number;
+  query: string;
+  results: TinySearchResult[];
+}
+
+// Per-instance in-memory cache: problem pages are viewed repeatedly, and
+// TinySearch answers for a fixed problem query change slowly. This caps
+// upstream calls (quota) without any external store.
+const resultCache = new Map<string, CacheEntry>();
+
+function jsonResponse(body: TinySearchApiResponse, status: number) {
+  return NextResponse.json(body, {
+    status,
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
+}
+
+function readCached(slug: string): CacheEntry | null {
+  const entry = resultCache.get(slug);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    resultCache.delete(slug);
+    return null;
+  }
+  return entry;
+}
+
+function writeCache(slug: string, query: string, results: TinySearchResult[]) {
+  // Drop expired entries opportunistically; the problem set is small.
+  for (const [key, entry] of resultCache) {
+    if (Date.now() > entry.expiresAt) resultCache.delete(key);
+  }
+  resultCache.set(slug, { expiresAt: Date.now() + CACHE_TTL_MS, query, results });
+}
+
+export async function GET(request: NextRequest) {
+  const slug = request.nextUrl.searchParams.get('slug')?.trim() ?? '';
+
+  if (!slug || slug.length > 100 || !/^[a-z0-9-]+$/.test(slug)) {
+    return jsonResponse({ status: 'error', results: [] }, 400);
+  }
+
+  const problem = getProblemBySlug(slug);
+  if (!problem) {
+    return jsonResponse({ status: 'error', results: [] }, 404);
+  }
+
+  const cached = readCached(slug);
+  if (cached) {
+    return jsonResponse(
+      { status: 'ok', query: cached.query, results: cached.results },
+      200,
+    );
+  }
+
+  const apiKey = process.env.TINYFISH_API_KEY?.trim();
+  if (!apiKey) {
+    // Not configured yet: graceful empty state, no fake results.
+    return jsonResponse({ status: 'unconfigured', results: [] }, 503);
+  }
+
+  const query = buildTinySearchQuery(problem);
+  if (!query) {
+    return jsonResponse({ status: 'error', results: [] }, 502);
+  }
+
+  let upstreamUrl: URL;
+  try {
+    upstreamUrl = new URL(
+      process.env.TINYFISH_SEARCH_API_URL?.trim() || TINYSEARCH_DEFAULT_ENDPOINT,
+    );
+  } catch {
+    return jsonResponse({ status: 'error', results: [] }, 502);
+  }
+  upstreamUrl.searchParams.set('query', query);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+
+  try {
+    const upstream = await fetch(upstreamUrl, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        'X-API-Key': apiKey,
+      },
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+
+    if (!upstream.ok) {
+      return jsonResponse({ status: 'error', results: [] }, 502);
+    }
+
+    const payload: unknown = await upstream.json().catch(() => null);
+    const results = normalizeTinySearchResults(payload, TINYSEARCH_RESULT_LIMIT);
+
+    writeCache(slug, query, results);
+    return jsonResponse({ status: 'ok', query, results }, 200);
+  } catch {
+    // Network error, abort/timeout, or unreadable body: report a clean
+    // upstream error instead of inventing results.
+    return jsonResponse({ status: 'error', results: [] }, 502);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
