@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -102,9 +103,9 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
         <article className="lg:col-span-8 min-w-0">
           {/* Breadcrumb */}
           <nav className="mb-6 flex items-center gap-2 text-sm text-ink-muted-80" aria-label="breadcrumb">
-            <a href="/" className="transition-colors hover:text-primary">Home</a>
+            <Link href="/" className="transition-colors hover:text-primary">Home</Link>
             <span className="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
-            <a href="/problems" className="transition-colors hover:text-primary">Problems</a>
+            <Link href="/problems" className="transition-colors hover:text-primary">Problems</Link>
             <span className="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
             <span className="text-ink">{problem.title}</span>
           </nav>

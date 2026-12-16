@@ -34,13 +34,14 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
         );
         const data = (await response.json().catch(() => null)) as TinySearchApiResponse | null;
 
-        if (
-          response.ok &&
-          data?.status === 'ok' &&
-          Array.isArray(data.results) &&
-          data.results.length > 0
-        ) {
-          setState({ kind: 'ready', results: data.results });
+        const safeResults = Array.isArray(data?.results)
+          ? data.results.filter(
+              (r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url),
+            )
+          : [];
+
+        if (response.ok && data?.status === 'ok' && safeResults.length > 0) {
+          setState({ kind: 'ready', results: safeResults });
         } else {
           setState({ kind: 'hidden' });
         }

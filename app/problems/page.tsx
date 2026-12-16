@@ -13,14 +13,29 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 type DifficultyFilter = '' | 'Easy' | 'Medium' | 'Hard';
 
+const ALL_PATTERNS = Array.from(
+  new Set(getAllProblems().flatMap((p) => p.tags))
+).sort((a, b) => a.localeCompare(b));
+
 export default function ProblemsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('');
+  const [patternFilter, setPatternFilter] = useState('');
 
+  const totalProblems = getAllProblems().length;
   const filteredProblems = filterProblems(
     searchQuery,
-    difficultyFilter || undefined
+    difficultyFilter || undefined,
+    patternFilter || undefined
   );
+  const hasActiveFilters =
+    searchQuery.trim() !== '' || difficultyFilter !== '' || patternFilter !== '';
+
+  function clearAllFilters() {
+    setSearchQuery('');
+    setDifficultyFilter('');
+    setPatternFilter('');
+  }
 
   const difficultyOptions: { label: string; value: DifficultyFilter }[] = [
     { label: 'All', value: '' },
@@ -34,7 +49,7 @@ export default function ProblemsPage() {
       {/* Page Header */}
       <header className="mb-12 max-w-[680px]">
         <span className="text-sm font-mono text-ink-muted-48">
-          // explore how people think through problems
+          {'// explore how people think through problems'}
         </span>
         <h1 className="mt-2 text-3xl font-semibold text-ink">
           <span className="inline-flex items-baseline">
@@ -70,14 +85,30 @@ export default function ProblemsPage() {
               d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
             />
           </svg>
+          <label htmlFor="problems-search" className="sr-only">
+            Search problems
+          </label>
           <input
+            id="problems-search"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by title..."
-            className="w-full rounded-pill border border-hairline bg-canvas py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-            aria-label="Search problems by title"
+            placeholder="Search by title, number, or pattern..."
+            maxLength={100}
+            autoComplete="off"
+            className="w-full rounded-pill border border-hairline bg-canvas py-2 pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+            aria-label="Search problems by title, number, or pattern"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted-48 transition-colors hover:text-ink hover:bg-canvas-parchment"
+            >
+              <span aria-hidden="true">&times;</span>
+            </button>
+          )}
         </div>
 
         {/* Difficulty Filter Buttons */}
@@ -98,20 +129,60 @@ export default function ProblemsPage() {
             </button>
           ))}
         </div>
+
+        {/* Pattern Filter Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-ink-muted-80 mr-1">Pattern</span>
+          <button
+            onClick={() => setPatternFilter('')}
+            className={`px-3 py-1.5 text-sm rounded-pill border transition-colors ${
+              patternFilter === ''
+                ? 'bg-primary text-white border-primary'
+                : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
+            }`}
+            aria-pressed={patternFilter === ''}
+          >
+            All
+          </button>
+          {ALL_PATTERNS.map((pattern) => (
+            <button
+              key={pattern}
+              onClick={() => setPatternFilter(pattern)}
+              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors ${
+                patternFilter === pattern
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
+              }`}
+              aria-pressed={patternFilter === pattern}
+            >
+              {pattern}
+            </button>
+          ))}
+        </div>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="text-primary hover:text-primary-focus underline text-sm"
+          >
+            Clear all filters
+          </button>
+        )}
       </section>
 
       {/* Problem Cards Grid */}
       <section>
+        <p aria-live="polite" className="mb-4 text-sm text-ink-muted-48">
+          Showing {filteredProblems.length} of {totalProblems}
+        </p>
         {filteredProblems.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-ink-muted-80 text-lg">
               No problems match your search or filter criteria.
             </p>
             <button
-              onClick={() => {
-                setSearchQuery('');
-                setDifficultyFilter('');
-              }}
+              onClick={clearAllFilters}
               className="mt-4 text-primary hover:text-primary-focus underline text-sm"
             >
               Reset filters

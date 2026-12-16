@@ -1428,14 +1428,43 @@ export function getAllProblems(): ProblemData[] {
   return Object.values(problems);
 }
 
-export function filterProblems(query: string, difficulty?: string): ProblemData[] {
+export function filterProblems(query: string, difficulty?: string, pattern?: string): ProblemData[] {
   let results = getAllProblems();
-  if (query) {
-    const lower = query.toLowerCase();
-    results = results.filter(p => p.title.toLowerCase().includes(lower));
+  const tokens = query
+    .toLowerCase()
+    .replace(/[-_/]+/g, ' ')
+    .split(/\s+/)
+    .map((token) => token.replace(/^#/, ''))
+    .filter(Boolean);
+  if (tokens.length > 0) {
+    results = results.filter((p) => {
+      let leetcodeSlug = '';
+      try {
+        const segments = new URL(p.leetcodeUrl).pathname.split('/').filter(Boolean);
+        leetcodeSlug = segments[segments.length - 1] ?? '';
+      } catch {
+        leetcodeSlug = '';
+      }
+      const haystack = [
+        p.title,
+        p.slug,
+        String(p.number),
+        `#${p.number}`,
+        p.difficulty,
+        leetcodeSlug,
+        leetcodeSlug.replace(/-/g, ' '),
+        ...(p.tags ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    });
   }
   if (difficulty) {
     results = results.filter(p => p.difficulty === difficulty);
+  }
+  if (pattern) {
+    results = results.filter(p => (p.tags ?? []).includes(pattern));
   }
   return results;
 }
