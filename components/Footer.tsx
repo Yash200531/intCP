@@ -14,7 +14,10 @@ export default function Footer() {
         <ul className="flex items-center gap-6">
           <li>
             <a
-              href="#"
+              href="https://github.com/Yash200531"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Yash on GitHub"
               className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
             >
               GitHub
@@ -22,7 +25,10 @@ export default function Footer() {
           </li>
           <li>
             <a
-              href="#"
+              href="https://www.linkedin.com/in/yashy31"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Yash on LinkedIn"
               className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
             >
               LinkedIn
@@ -30,7 +36,8 @@ export default function Footer() {
           </li>
           <li>
             <a
-              href="#"
+              href="mailto:deewayyash@gmail.com"
+              aria-label="Email Yash"
               className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
             >
               Email

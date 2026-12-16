@@ -2,6 +2,8 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import HeroBadge from '@/components/HeroBadge';
 import TiltedCard from '@/components/TiltedCard';
+import { getAllProblems } from '@/lib/problems';
+import { animationMap } from '@/lib/animationMap';
 
 export const metadata: Metadata = {
   title: 'intCP — Understanding Algorithmic Thought Processes',
@@ -9,7 +11,46 @@ export const metadata: Metadata = {
     'An open source community for understanding how people solve problems. Explore thought processes, multiple approaches, and interactive visualizations.',
 };
 
+export const revalidate = 86400;
+
+const LEETCODE_USERNAME = 'yash3100';
+// Verified snapshot (17 Dec 2026), used only if the live LeetCode fetch is
+// unavailable at build/revalidation time.
+const LEETCODE_SOLVED_FALLBACK = 224;
+
+async function getLeetCodeSolvedCount(): Promise<number> {
+  try {
+    const response = await fetch('https://leetcode.com/graphql', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Referer: `https://leetcode.com/u/${LEETCODE_USERNAME}/`,
+      },
+      body: JSON.stringify({
+        query:
+          'query solvedCount($username: String!) { matchedUser(username: $username) { submitStatsGlobal { acSubmissionNum { difficulty count } } } }',
+        variables: { username: LEETCODE_USERNAME },
+      }),
+      next: { revalidate: 86400 },
+    });
+    if (!response.ok) return LEETCODE_SOLVED_FALLBACK;
+    const data = await response.json();
+    const all = data?.data?.matchedUser?.submitStatsGlobal?.acSubmissionNum?.find(
+      (entry: { difficulty: string; count: number }) => entry.difficulty === 'All',
+    )?.count;
+    return typeof all === 'number' ? all : LEETCODE_SOLVED_FALLBACK;
+  } catch {
+    return LEETCODE_SOLVED_FALLBACK;
+  }
+}
+
 export default async function HomePage() {
+  const leetcodeSolved = await getLeetCodeSolvedCount();
+  const allProblems = getAllProblems();
+  const walkthroughCount = allProblems.length;
+  const visualizationCount = Object.keys(animationMap).length;
+  const tagCount = new Set(allProblems.flatMap((problem) => problem.tags)).size;
+
   return (
     <div>
       {/* Hero Section — White canvas */}
@@ -55,11 +96,23 @@ export default async function HomePage() {
             By the numbers
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-            <StatCard label="Problems Explored" value="450+" />
-            <StatCard label="Walkthroughs Built" value="9" />
-            <StatCard label="Algorithmic Patterns" value="8" />
-            <StatCard label="Interactive Visualizations" value="9" />
+            <StatCard label="LeetCode Problems Solved" value={String(leetcodeSolved)} href="https://leetcode.com/u/yash3100/" />
+            <StatCard label="Walkthroughs Built" value={String(walkthroughCount)} />
+            <StatCard label="Topics & Patterns" value={String(tagCount)} />
+            <StatCard label="Interactive Visualizations" value={String(visualizationCount)} />
           </div>
+          <p className="text-xs text-ink-muted-48 mt-4">
+            LeetCode count for{' '}
+            <a
+              href="https://leetcode.com/u/yash3100/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-primary"
+            >
+              @yash3100
+            </a>{' '}
+            refreshes daily; walkthrough, visualization, and tag counts sync automatically from the problem data on this site.
+          </p>
         </div>
       </section>
 
@@ -179,11 +232,23 @@ export default async function HomePage() {
 
 /* ── Helper Components (Server Components, no interactivity) ── */
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({ label, value, href }: { label: string; value: string; href?: string }) {
   return (
     <div className="bg-canvas border border-hairline rounded-lg p-lg text-center">
       <span className="block text-xs text-ink-muted-48 mb-1">{label}</span>
-      <span className="block text-2xl font-semibold text-ink">{value}</span>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${label}: ${value} on LeetCode`}
+          className="block text-2xl font-semibold text-ink hover:text-primary transition-colors no-underline"
+        >
+          {value}
+        </a>
+      ) : (
+        <span className="block text-2xl font-semibold text-ink">{value}</span>
+      )}
     </div>
   );
 }
