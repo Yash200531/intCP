@@ -36,7 +36,7 @@ export default function Footer() {
           </li>
           <li>
             <a
-              href="mailto:deewayyash@gmail.com"
+              href="mailto:yashsendit@gmail.com"
               aria-label="Email Yash"
               className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
             >
