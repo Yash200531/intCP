@@ -41,7 +41,8 @@ export default function NavShiftTabs({ tabs }: NavShiftTabsProps) {
           <Link
             key={tab.path}
             href={tab.path}
-            className="relative no-underline"
+            aria-current={isActive ? 'page' : undefined}
+            className="relative no-underline rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <motion.span
               className={`relative z-10 flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-200 ${

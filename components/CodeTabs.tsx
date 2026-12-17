@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, type KeyboardEvent } from 'react';
 import type { CodeSolution } from '@/lib/problems';
 
 interface CodeTabsProps {
@@ -90,39 +90,59 @@ export default function CodeTabs({ solutions }: CodeTabsProps) {
     }
   }, [solutions, activeIndex]);
 
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next =
+      e.key === 'ArrowRight'
+        ? (index + 1) % solutions.length
+        : (index - 1 + solutions.length) % solutions.length;
+    setActiveIndex(next);
+    document.getElementById(`code-tab-${next}`)?.focus();
+  };
+
   if (!solutions || solutions.length === 0) {
     return null;
   }
 
   return (
     <div className="code-block-wrapper">
-      <div className="code-tabs">
+      <div className="code-tabs" role="tablist" aria-label="Solution language">
         {solutions.map((sol, index) => (
           <button
             key={sol.language}
+            id={`code-tab-${index}`}
+            type="button"
             className={`code-tab-btn${index === activeIndex ? ' active' : ''}`}
             onClick={() => setActiveIndex(index)}
+            onKeyDown={(e) => handleTabKeyDown(e, index)}
             aria-selected={index === activeIndex}
+            aria-controls={`code-panel-${index}`}
+            tabIndex={index === activeIndex ? 0 : -1}
             role="tab"
           >
             {LANGUAGE_LABELS[sol.language] || sol.language}
           </button>
         ))}
         <button
+          type="button"
           className="code-copy-btn"
           onClick={handleCopy}
           aria-label="Copy code to clipboard"
         >
-          {copied ? 'Copied!' : 'Copy'}
+          <span aria-live="polite">{copied ? 'Copied!' : 'Copy'}</span>
         </button>
       </div>
 
       {solutions.map((sol, index) => (
         <div
           key={sol.language}
+          id={`code-panel-${index}`}
           className={`code-tab-content${index === activeIndex ? ' active' : ''}`}
           role="tabpanel"
+          aria-labelledby={`code-tab-${index}`}
           aria-hidden={index !== activeIndex}
+          hidden={index !== activeIndex}
         >
           <pre>
             <code

@@ -1,9 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
-import TiltedCard from '@/components/TiltedCard';
 
 const DIFFICULTY_COLORS: Record<string, string> = {
   Easy: 'bg-green-100 text-green-800 border-green-200',
@@ -19,14 +18,30 @@ const ALL_PATTERNS = Array.from(
 
 export default function ProblemsPage() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('');
+  const [patternFilter, setPatternFilter] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   function clearSearch() {
     setSearchQuery('');
     searchInputRef.current?.focus();
   }
-  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('');
-  const [patternFilter, setPatternFilter] = useState('');
+  useEffect(() => {
+    // Landing from the header search affordance (?q= / #problems-search).
+    const raf = requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      const initialQuery = params.get('q')?.slice(0, 100);
+      const initialPattern = params.get('pattern');
+      if (initialQuery) setSearchQuery(initialQuery);
+      if (initialPattern && ALL_PATTERNS.includes(initialPattern)) {
+        setPatternFilter(initialPattern);
+      }
+      if (window.location.hash === '#problems-search') {
+        searchInputRef.current?.focus({ preventScroll: false });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const totalProblems = getAllProblems().length;
   const filteredProblems = filterProblems(
@@ -127,7 +142,7 @@ export default function ProblemsPage() {
             <button
               key={option.value}
               onClick={() => setDifficultyFilter(option.value)}
-              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors ${
+              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                 difficultyFilter === option.value
                   ? 'bg-primary text-white border-primary'
                   : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
@@ -144,7 +159,7 @@ export default function ProblemsPage() {
           <span className="text-sm font-medium text-ink-muted-80 mr-1">Pattern</span>
           <button
             onClick={() => setPatternFilter('')}
-            className={`px-3 py-1.5 text-sm rounded-pill border transition-colors ${
+            className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
               patternFilter === ''
                 ? 'bg-primary text-white border-primary'
                 : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
@@ -157,7 +172,7 @@ export default function ProblemsPage() {
             <button
               key={pattern}
               onClick={() => setPatternFilter(pattern)}
-              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors ${
+              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                 patternFilter === pattern
                   ? 'bg-primary text-white border-primary'
                   : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
@@ -186,9 +201,10 @@ export default function ProblemsPage() {
           Showing {filteredProblems.length} of {totalProblems}
         </p>
         {filteredProblems.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-ink-muted-80 text-lg">
-              No problems match your search or filter criteria.
+          <div className="docs-card px-6 py-16 text-center">
+            <p className="text-ink text-lg font-semibold">No problems match your search</p>
+            <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-ink-muted-80">
+              Try a problem number, a title word, or a pattern like “Two Pointers” — or clear the filters to see every walkthrough.
             </p>
             <button
               onClick={clearAllFilters}
@@ -213,13 +229,9 @@ function ProblemCard({ problem }: { problem: ProblemData }) {
   return (
     <Link
       href={`/problems/${problem.slug}`}
-      className="block no-underline"
+      className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
-      <TiltedCard
-        className="h-full rounded-lg border border-hairline bg-canvas p-5 cursor-pointer"
-        scaleOnHover={1.03}
-        rotateAmplitude={6}
-      >
+      <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
         {/* Card Top: Number + Difficulty Badge */}
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-mono text-ink-muted-48">
@@ -250,7 +262,7 @@ function ProblemCard({ problem }: { problem: ProblemData }) {
             </span>
           ))}
         </div>
-      </TiltedCard>
+      </div>
     </Link>
   );
 }

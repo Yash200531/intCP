@@ -26,7 +26,7 @@ export default function LetsTalkPage() {
         <div
           role="note"
           aria-label="Coming soon"
-          className="rounded-lg border border-hairline bg-surface-pearl p-6 text-center shadow-sm"
+          className="rounded-xl border-l-[3px] border border-hairline border-l-primary bg-surface-pearl p-6 text-center shadow-sm sm:text-left"
         >
           <h2 className="text-lg font-semibold text-ink">
             We&apos;re working on this — Let&apos;s Talk is coming soon
@@ -37,7 +37,7 @@ export default function LetsTalkPage() {
           </p>
           <Link
             href="/problems"
-            className="mt-4 inline-flex items-center rounded-pill border border-primary bg-primary px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-primary-focus"
+            className="mt-4 inline-flex items-center rounded-pill border border-primary bg-primary px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
           >
             Explore problems
           </Link>
@@ -46,7 +46,7 @@ export default function LetsTalkPage() {
 
       {/* Honest empty state — discussions are not live yet */}
       <section className="mx-auto max-w-2xl px-6 py-8">
-        <div className="rounded-lg border border-hairline bg-surface-pearl p-8 text-center shadow-sm">
+        <div className="docs-card p-8 text-center">
           <p className="text-base font-medium text-ink">No discussions yet</p>
           <p className="mt-1 text-sm text-ink-muted-48">
             Posting, replies and votes aren&apos;t live yet — they&apos;ll

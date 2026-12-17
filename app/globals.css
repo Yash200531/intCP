@@ -964,3 +964,137 @@ header,
 main {
   transition: background-color 250ms ease, color 250ms ease;
 }
+
+/* ----------------------------------------------------------
+   STRIPE-DOCS-INSPIRED LAYER (local redesign, 17 Dec 2026)
+   Transferable patterns only: hairlines, docs rails,
+   dark code cards, focus rings, restrained hero mesh.
+   Brand colour stays intCP terracotta — no Stripe assets.
+---------------------------------------------------------- */
+:root {
+  --focus-ring: rgba(194, 65, 12, 0.45);
+  --code-bg: #241d18;
+  --code-bg-head: #2e2620;
+  --code-fg: #f5ede3;
+  --docs-content-max: 760px;
+}
+.dark {
+  --focus-ring: rgba(226, 112, 58, 0.55);
+  --code-bg: #1c1713;
+  --code-bg-head: #241d16;
+}
+html { scroll-padding-top: 68px; }
+::selection { background: rgba(194, 65, 12, 0.22); }
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+
+/* Prevent iOS zoom on focus (inputs stay >=16px on small screens) */
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* Restrained warm mesh for the home hero (no purple cliché) */
+.hero-mesh {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(720px 360px at 18% -8%, rgba(194, 65, 12, 0.10), transparent 62%),
+    radial-gradient(640px 320px at 86% -4%, rgba(217, 119, 32, 0.10), transparent 60%),
+    radial-gradient(520px 300px at 55% 118%, rgba(154, 52, 18, 0.07), transparent 62%);
+}
+.dark .hero-mesh {
+  background-image:
+    radial-gradient(720px 360px at 18% -8%, rgba(226, 112, 58, 0.14), transparent 62%),
+    radial-gradient(640px 320px at 86% -4%, rgba(245, 154, 109, 0.08), transparent 60%);
+}
+
+/* Docs-style code cards: dark slate-warm surface in both themes */
+.code-block-wrapper {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(28, 23, 19, 0.06), 0 8px 24px -12px rgba(28, 23, 19, 0.18);
+  background: var(--code-bg);
+  max-width: 100%;
+}
+.code-tabs {
+  background: var(--code-bg-head);
+  border-bottom: 1px solid rgba(245, 237, 227, 0.10);
+  padding: 0 8px;
+}
+.code-tab-btn { color: #b8a695; border-radius: 8px 8px 0 0; }
+.code-tab-btn.active { color: #fffaf3; border-bottom-color: var(--primary); background: var(--code-bg); }
+.code-tab-btn:hover:not(.active) { color: #f5ede3; }
+.code-copy-btn { color: #d9cec2; border: 1px solid rgba(245, 237, 227, 0.16); border-radius: 8px; }
+.code-copy-btn:hover { color: #fffaf3; background: rgba(245, 237, 227, 0.10); }
+.code-tab-content { background: var(--code-bg); }
+.code-tab-content pre { color: var(--code-fg); }
+.token-keyword { color: #f5a575; }
+.token-string { color: #9fd8bd; }
+.token-number { color: #fbbf24; }
+.token-comment { color: #a08d7b; }
+.token-type { color: #fde3b8; }
+.token-operator { color: #d9cec2; }
+.token-punctuation { color: #b8a695; }
+.token-function { color: #93c5fd; }
+.code-tab-content::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: rgba(245, 237, 227, 0.22); }
+
+/* Hairline tables inside walkthrough content */
+.problem-section table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface-pearl);
+}
+.problem-section thead { background: var(--canvas-parchment); }
+.problem-section th, .problem-section td {
+  border-bottom: 1px solid var(--hairline);
+  border-right: 1px solid var(--hairline);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.problem-section th:last-child, .problem-section td:last-child { border-right: none; }
+.problem-section tbody tr:last-child td { border-bottom: none; }
+.problem-section blockquote {
+  border-left: 3px solid var(--primary);
+  background: var(--canvas-parchment);
+  border-radius: 0 10px 10px 0;
+  padding: 14px 18px;
+  margin: 20px 0;
+  color: var(--ink-muted-80);
+}
+.problem-section h3 { font-size: 17px; margin: 24px 0 10px; letter-spacing: -0.01em; }
+.problem-section hr { border-color: var(--hairline); }
+
+/* Docs card hover (flat, hairline, soft shadow) */
+.docs-card {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface-pearl);
+  box-shadow: 0 1px 2px rgba(28, 23, 19, 0.04);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+a.docs-card:hover, .docs-card-link:hover {
+  border-color: rgba(194, 65, 12, 0.45);
+  box-shadow: 0 1px 2px rgba(28, 23, 19, 0.05), 0 12px 28px -14px rgba(120, 58, 20, 0.28);
+}
+.docs-card:focus-within { border-color: rgba(194, 65, 12, 0.55); }
+
+/* Respect reduced motion globally for this layer */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .problem-section { opacity: 1 !important; transform: none !important; }
+  .reveal, .reveal-scale { opacity: 1 !important; transform: none !important; }
+}

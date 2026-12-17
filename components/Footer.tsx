@@ -1,49 +1,58 @@
+import Link from 'next/link';
+
+const INTERNAL_LINKS = [
+  { name: 'Home', href: '/' },
+  { name: 'Problems', href: '/problems' },
+  { name: "Let's Talk", href: '/lets-talk' },
+  { name: 'About', href: '/about' },
+];
+
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-canvas-parchment border-t border-divider-soft">
-      <div className="mx-auto flex max-w-container flex-col items-center justify-between gap-4 px-6 py-8 sm:flex-row">
-        <p className="text-xs text-ink-muted-80">
+    <footer className="border-t border-hairline bg-canvas-parchment/60">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <p className="m-0 text-xs leading-relaxed text-ink-muted-80">
           <span className="font-semibold text-ink">
             <span>int</span>
             <span className="text-primary">CP</span>
           </span>
           &nbsp; Built with curiosity and consistency. &copy; {currentYear} intCP
         </p>
-        <ul className="flex items-center gap-6">
-          <li>
-            <a
-              href="https://github.com/Yash200531"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Yash on GitHub"
-              className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
-            >
-              GitHub
-            </a>
-          </li>
-          <li>
-            <a
-              href="https://www.linkedin.com/in/yashy31"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Yash on LinkedIn"
-              className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
-            >
-              LinkedIn
-            </a>
-          </li>
-          <li>
-            <a
-              href="mailto:yashsendit@gmail.com"
-              aria-label="Email Yash"
-              className="text-xs text-ink-muted-80 transition-colors hover:text-primary"
-            >
-              Email
-            </a>
-          </li>
-        </ul>
+
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <ul className="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 p-0 list-none">
+            {INTERNAL_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="rounded text-xs text-ink-muted-80 no-underline transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  {link.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <span className="hidden h-4 w-px bg-hairline sm:block" aria-hidden="true" />
+          <ul className="m-0 flex items-center gap-5 p-0 list-none">
+            <li>
+              <a href="https://github.com/Yash200531" target="_blank" rel="noopener noreferrer" aria-label="Yash on GitHub" className="rounded text-xs text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                GitHub
+              </a>
+            </li>
+            <li>
+              <a href="https://www.linkedin.com/in/yashy31" target="_blank" rel="noopener noreferrer" aria-label="Yash on LinkedIn" className="rounded text-xs text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                LinkedIn
+              </a>
+            </li>
+            <li>
+              <a href="mailto:yashsendit@gmail.com" aria-label="Email Yash" className="rounded text-xs text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                Email
+              </a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );
