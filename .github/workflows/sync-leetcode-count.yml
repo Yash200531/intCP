@@ -1,0 +1,111 @@
+name: Sync LeetCode solved count
+
+# Keeps the homepage fallback in app/page.tsx matched to the live
+# LeetCode profile (yash3100). The homepage itself also fetches the
+# count live at build/revalidation time (hourly ISR); this scheduled
+# job is the safety net so the fallback can never drift far behind
+# even if a build-time fetch is unavailable.
+#
+# Runs daily at 03:30 UTC (09:00 IST, after the morning batch) and on
+# manual dispatch. If the live count is higher than the fallback, it
+# updates the fallback, commits, pushes, and explicitly dispatches
+# the deploy workflow (pushes made with GITHUB_TOKEN do not trigger
+# other workflows, so the dispatch is required).
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-leetcode-count
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch live LeetCode count and compare
+        id: sync
+        run: |
+          set -u
+          CURRENT=$(grep -oE 'LEETCODE_SOLVED_FALLBACK = [0-9]+' app/page.tsx | grep -oE '[0-9]+')
+          echo "current fallback in app/page.tsx: $CURRENT"
+
+          RESPONSE=$(curl -sS --max-time 20 -X POST 'https://leetcode.com/graphql' \
+            -H 'Content-Type: application/json' \
+            -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' \
+            -H 'Referer: https://leetcode.com/u/yash3100/' \
+            --data '{"query":"query solvedCount($username: String!) { matchedUser(username: $username) { submitStatsGlobal { acSubmissionNum { difficulty count } } } }","variables":{"username":"yash3100"}}' \
+            -w '\n%{http_code}') || true
+          HTTP_CODE=$(printf '%s' "$RESPONSE" | tail -n1)
+          BODY=$(printf '%s' "$RESPONSE" | sed '$d')
+          echo "leetcode graphql http status: $HTTP_CODE"
+
+          LIVE=$(printf '%s' "$BODY" | python3 -c '
+          import json, sys
+          try:
+              data = json.load(sys.stdin)
+              entries = data["data"]["matchedUser"]["submitStatsGlobal"]["acSubmissionNum"]
+              count = next(e["count"] for e in entries if e["difficulty"] == "All")
+              print(int(count))
+          except Exception:
+              print("")
+          ')
+
+          if [ -z "$LIVE" ]; then
+            echo "::warning::Could not read a solved count from LeetCode (http $HTTP_CODE); leaving fallback at $CURRENT."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "live count on leetcode.com: $LIVE"
+
+          if ! echo "$LIVE" | grep -qE '^[0-9]+$' || [ "$LIVE" -lt "$CURRENT" ] || [ "$LIVE" -gt 10000 ]; then
+            echo "::warning::Live count $LIVE failed sanity checks against current fallback $CURRENT; leaving fallback unchanged."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$LIVE" -eq "$CURRENT" ]; then
+            echo "fallback already matches live count ($LIVE); nothing to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          python3 - "$CURRENT" "$LIVE" app/page.tsx <<'PYEOF'
+          import pathlib, re, sys
+          path = pathlib.Path(sys.argv[3])
+          text = path.read_text()
+          new_text, n = re.subn(
+              r"const LEETCODE_SOLVED_FALLBACK = " + re.escape(sys.argv[1]) + r";",
+              "const LEETCODE_SOLVED_FALLBACK = " + sys.argv[2] + ";",
+              text,
+          )
+          assert n == 1, f"expected exactly one fallback replacement, made {n}"
+          path.write_text(new_text)
+          print(f"updated fallback {sys.argv[1]} -> {sys.argv[2]}")
+          PYEOF
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "live=$LIVE" >> "$GITHUB_OUTPUT"
+
+      - name: Commit, push, and dispatch deploy
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIVE: ${{ steps.sync.outputs.live }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app/page.tsx
+          git commit -m "Sync LeetCode solved count to $LIVE"
+          git push origin main
+          gh workflow run deploy.yml --ref main
+          echo "Pushed sync commit and dispatched deploy.yml for count $LIVE."

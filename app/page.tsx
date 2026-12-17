@@ -11,12 +11,12 @@ export const metadata: Metadata = {
     'An open source community for understanding how people solve problems. Explore thought processes, multiple approaches, and interactive visualizations.',
 };
 
-export const revalidate = 86400;
+export const revalidate = 3600;
 
 const LEETCODE_USERNAME = 'yash3100';
 // Verified snapshot (17 Dec 2026), used only if the live LeetCode fetch is
 // unavailable at build/revalidation time.
-const LEETCODE_SOLVED_FALLBACK = 224;
+const LEETCODE_SOLVED_FALLBACK = 230;
 
 async function getLeetCodeSolvedCount(): Promise<number> {
   try {
@@ -25,20 +25,23 @@ async function getLeetCodeSolvedCount(): Promise<number> {
       headers: {
         'Content-Type': 'application/json',
         Referer: `https://leetcode.com/u/${LEETCODE_USERNAME}/`,
+        'User-Agent':
+          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
       },
       body: JSON.stringify({
         query:
           'query solvedCount($username: String!) { matchedUser(username: $username) { submitStatsGlobal { acSubmissionNum { difficulty count } } } }',
         variables: { username: LEETCODE_USERNAME },
       }),
-      next: { revalidate: 86400 },
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) return LEETCODE_SOLVED_FALLBACK;
     const data = await response.json();
     const all = data?.data?.matchedUser?.submitStatsGlobal?.acSubmissionNum?.find(
       (entry: { difficulty: string; count: number }) => entry.difficulty === 'All',
     )?.count;
-    return typeof all === 'number' ? all : LEETCODE_SOLVED_FALLBACK;
+    return typeof all === 'number' && Number.isFinite(all) && all > 0 ? all : LEETCODE_SOLVED_FALLBACK;
   } catch {
     return LEETCODE_SOLVED_FALLBACK;
   }
@@ -111,7 +114,7 @@ export default async function HomePage() {
             >
               @yash3100
             </a>{' '}
-            refreshes daily; walkthrough, visualization, and tag counts sync automatically from the problem data on this site.
+            refreshes hourly; walkthrough, visualization, and tag counts sync automatically from the problem data on this site.
           </p>
         </div>
       </section>
