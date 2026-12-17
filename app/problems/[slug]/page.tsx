@@ -55,13 +55,24 @@ export default async function ProblemDetailPage({
     ...(hasAnimation ? [{ id: 'visualization', title: 'Visualization' }] : []),
   ];
 
+  const allProblems = getAllProblems();
+  const currentIndex = allProblems.findIndex((p) => p.slug === slug);
+  const navProblem = (p: (typeof allProblems)[number] | undefined) =>
+    p ? { slug: p.slug, title: p.title, number: p.number, tags: p.tags } : undefined;
+
   return (
-    <>
-      <ProblemPageContent
-        problem={problem}
-        hasAnimation={hasAnimation}
-        tocItems={tocItems}
-      />
-    </>
+    <ProblemPageContent
+      problem={problem}
+      hasAnimation={hasAnimation}
+      tocItems={tocItems}
+      prevProblem={navProblem(allProblems[currentIndex - 1])}
+      nextProblem={navProblem(allProblems[currentIndex + 1])}
+      allProblems={allProblems.map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        number: p.number,
+        tags: p.tags,
+      }))}
+    />
   );
 }

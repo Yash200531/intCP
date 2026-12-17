@@ -82,7 +82,7 @@ export default function AboutPage() {
           Built by
         </p>
 
-        <div className="flex flex-col sm:flex-row items-start gap-8 bg-canvas border border-hairline rounded-xl p-8">
+        <div className="docs-card flex flex-col sm:flex-row items-start gap-8 p-8">
           {/* Avatar */}
           <div className="shrink-0">
             <Image
@@ -170,7 +170,7 @@ export default function AboutPage() {
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {SKILLS.map((s) => (
-            <div key={s.group} className="bg-canvas border border-hairline rounded-lg p-5">
+            <div key={s.group} className="docs-card p-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted-48 mb-3">
                 {s.group}
               </p>
@@ -226,7 +226,7 @@ export default function AboutPage() {
               rel="noopener noreferrer"
               className="block no-underline group"
             >
-              <div className="h-full bg-canvas border border-hairline rounded-lg p-5 transition-all hover:border-primary/50 hover:shadow-product">
+              <div className="docs-card h-full p-5">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <h3 className="text-[15px] font-semibold text-ink group-hover:text-primary transition-colors">
                     {p.name}
@@ -260,7 +260,7 @@ export default function AboutPage() {
           About intCP
         </p>
 
-        <div className="bg-canvas-parchment border border-hairline rounded-lg p-8 text-center mb-6">
+        <div className="rounded-xl border border-hairline bg-canvas-parchment p-8 text-center mb-6">
           <span className="text-primary text-4xl block mb-3">❝</span>
           <blockquote className="text-ink text-[clamp(18px,2.5vw,24px)] font-semibold tracking-tight mb-3">
             Understanding over memorization. Thought process over syntax.
@@ -271,7 +271,7 @@ export default function AboutPage() {
           </p>
         </div>
 
-        <div className="bg-canvas border border-hairline rounded-lg p-6">
+        <div className="docs-card p-6">
           <p className="text-ink-muted-80 text-[15px] leading-relaxed mb-3">
             intCP aims to be a community-driven knowledge base where learners explore thought
             processes, not just solutions. Every walkthrough answers:
@@ -298,7 +298,7 @@ export default function AboutPage() {
             { icon: '👁️', title: 'Build Visualizations', desc: 'Create GSAP animations that show how algorithms execute step by step.' },
             { icon: '🤝', title: 'Share Your Perspective', desc: 'Submit community insights: pitfalls, lessons learned, or how you spotted the pattern.' },
           ].map((c) => (
-            <div key={c.title} className="bg-canvas border border-hairline rounded-lg p-5 hover:shadow-product transition-shadow">
+            <div key={c.title} className="docs-card p-5">
               <span className="text-2xl block mb-2">{c.icon}</span>
               <h4 className="text-ink text-[15px] font-semibold mb-1.5">{c.title}</h4>
               <p className="text-ink-muted-80 text-[13px] leading-relaxed">{c.desc}</p>

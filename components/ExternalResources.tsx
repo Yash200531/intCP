@@ -58,7 +58,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
 
   return (
     <section id="further-reading" className="scroll-mt-24 mb-12" aria-label="Further reading">
-      <h2 className="mb-2 text-2xl font-semibold text-ink">Further Reading</h2>
+      <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">Further Reading</h2>
       <hr className="mb-2 border-hairline" />
       <p className="mb-6 text-sm text-ink-muted-48">
         Live web resources for this pattern, powered by TinySearch.
@@ -71,7 +71,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
           {state.results.map((result) => (
             <li
               key={result.url}
-              className="rounded-lg border border-hairline bg-surface-pearl p-5 shadow-sm"
+              className="docs-card p-5"
             >
               <a
                 href={result.url}

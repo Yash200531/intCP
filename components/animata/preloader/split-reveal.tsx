@@ -364,7 +364,9 @@ function SplitRevealRoot({
   const [loaded, setLoaded] = useState(0);
   const [total, setTotal] = useState(0);
 
-  phaseRef.current = phase;
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   const uniqueImages = useMemo(() => [...new Set(images.filter(Boolean))], [images]);
 

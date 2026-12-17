@@ -56,6 +56,8 @@ export default function PalindromeNumberAnimation({ problemSlug }: AnimationComp
     { scope: containerRef }
   );
 
+  // useGSAP requires contextSafe to wrap timeline creation for context cleanup.
+  // eslint-disable-next-line react-hooks/refs
   const play = contextSafe(() => {
     if (isPlaying) return;
 

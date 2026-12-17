@@ -32,8 +32,9 @@ export default function ScrollProgress() {
       }
     };
 
-    // Set initial progress on mount
-    handleScroll();
+    // Measure the initial position on the next animation frame rather than
+    // synchronously scheduling a render from the effect body.
+    requestAnimationFrame(onScroll);
 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);

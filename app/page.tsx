@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import HeroBadge from '@/components/HeroBadge';
-import TiltedCard from '@/components/TiltedCard';
 import { getAllProblems } from '@/lib/problems';
 import { animationMap } from '@/lib/animationMap';
 
@@ -57,7 +56,7 @@ export default async function HomePage() {
   return (
     <div>
       {/* Hero Section — White canvas */}
-      <section className="bg-canvas py-section text-center">
+      <section className="hero-mesh py-section text-center">
         <div className="max-w-container mx-auto px-6">
           {/* Hero headline: intCP [Rotating Badge] */}
           <div className="mb-4">
@@ -78,15 +77,22 @@ export default async function HomePage() {
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <Link
               href="/problems"
-              className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline"
+              className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
             >
               Explore thought processes
             </Link>
             <Link
               href="/lets-talk"
-              className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline"
+              className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
             >
               Community &amp; vision
+            </Link>
+            <Link
+              href="/problems#problems-search"
+              className="inline-flex items-center gap-2 rounded-pill px-[22px] py-[11px] text-[17px] font-normal text-ink-muted-80 no-underline transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+              Search problems
             </Link>
           </div>
         </div>
@@ -223,7 +229,7 @@ export default async function HomePage() {
         <div className="max-w-container mx-auto px-6">
           <Link
             href="/problems"
-            className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline"
+            className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
           >
             View all walkthroughs
           </Link>
@@ -237,7 +243,7 @@ export default async function HomePage() {
 
 function StatCard({ label, value, href }: { label: string; value: string; href?: string }) {
   return (
-    <div className="bg-canvas border border-hairline rounded-lg p-lg text-center">
+    <div className="docs-card p-lg text-center">
       <span className="block text-xs text-ink-muted-48 mb-1">{label}</span>
       {href ? (
         <a
@@ -258,7 +264,7 @@ function StatCard({ label, value, href }: { label: string; value: string; href?:
 
 function FeatureCard({ icon, title, description }: { icon: string; title: string; description: string }) {
   return (
-    <div className="bg-canvas border border-hairline rounded-lg p-lg">
+    <div className="docs-card p-lg">
       <span className="material-symbols-outlined text-2xl text-primary mb-3 block">{icon}</span>
       <h3 className="text-[17px] font-semibold text-ink mb-2">{title}</h3>
       <p className="text-sm text-ink-muted-80 leading-relaxed m-0">{description}</p>
@@ -268,18 +274,18 @@ function FeatureCard({ icon, title, description }: { icon: string; title: string
 
 function PatternCard({ href, label, name, desc }: { href: string; label: string; name: string; desc: string }) {
   return (
-    <Link href={href} className="block no-underline">
-      <TiltedCard
-        className="h-full bg-canvas border border-hairline rounded-lg p-lg cursor-pointer"
-        scaleOnHover={1.03}
-        rotateAmplitude={6}
-      >
-        <span className="block text-xs font-mono text-ink-muted-48 mb-1">{label}</span>
-        <span className="block text-[17px] font-semibold text-ink mb-1">
-          {name}
-        </span>
-        <span className="block text-sm text-ink-muted-80 leading-relaxed">{desc}</span>
-      </TiltedCard>
+    <Link
+      href={href}
+      className="docs-card docs-card-link group block rounded-xl p-lg no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+    >
+      <span className="mb-1 flex items-center justify-between gap-3">
+        <span className="block font-mono text-xs text-ink-muted-48">{label}</span>
+        <span aria-hidden="true" className="text-ink-muted-48 transition-all group-hover:translate-x-0.5 group-hover:text-primary">&rarr;</span>
+      </span>
+      <span className="mb-1 block text-[17px] font-semibold text-ink group-hover:text-primary">
+        {name}
+      </span>
+      <span className="block text-sm leading-relaxed text-ink-muted-80">{desc}</span>
     </Link>
   );
 }

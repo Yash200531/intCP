@@ -53,10 +53,20 @@ const DEFAULT_MODELS = [
   { id: 'default-1', author: 'Community', initials: '🧠', analogy: 'No community models yet. Be the first to share your mental model!', upvotes: 0 },
 ];
 
+interface NavProblem {
+  slug: string;
+  title: string;
+  number: number;
+  tags: string[];
+}
+
 interface ProblemPageContentProps {
   problem: ProblemData;
   hasAnimation: boolean;
   tocItems: { id: string; title: string }[];
+  prevProblem?: NavProblem;
+  nextProblem?: NavProblem;
+  allProblems?: NavProblem[];
 }
 
 function getDifficultyStyles(difficulty: 'Easy' | 'Medium' | 'Hard') {
@@ -90,7 +100,7 @@ function ContributeCTA() {
   );
 }
 
-export default function ProblemPageContent({ problem, hasAnimation, tocItems }: ProblemPageContentProps) {
+export default function ProblemPageContent({ problem, hasAnimation, tocItems, prevProblem, nextProblem, allProblems = [] }: ProblemPageContentProps) {
   const [activeTab, setActiveTab] = useState('walkthrough');
   const models = MENTAL_MODELS[problem.slug] || DEFAULT_MODELS;
 
@@ -98,33 +108,81 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
     <>
       <ScrollProgress />
 
-      <div className="mx-auto w-full max-w-7xl px-4 md:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Main content — Left column */}
-        <article className="lg:col-span-8 min-w-0">
+      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8">
+        {/* Left rail — walkthrough index (xl screens, docs-style) */}
+        <aside className="sticky top-[72px] hidden max-h-[calc(100vh-88px)] w-[200px] overflow-y-auto xl:block" aria-label="Walkthrough index">
+          <nav aria-label="All walkthroughs">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted-48">
+              Walkthroughs
+            </h2>
+            <ul className="m-0 list-none space-y-0.5 border-l border-hairline p-0">
+              {allProblems.map((item) => {
+                const isCurrent = item.slug === problem.slug;
+                return (
+                  <li key={item.slug}>
+                    <Link
+                      href={`/problems/${item.slug}`}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className={`block border-l-2 py-1.5 pl-3 pr-2 text-[13px] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                        isCurrent
+                          ? 'border-primary bg-canvas-parchment font-medium text-ink'
+                          : 'border-transparent text-ink-muted-80 hover:border-primary/40 hover:text-ink'
+                      }`}
+                    >
+                      <span className="mr-1.5 font-mono text-[11px] text-ink-muted-48">#{item.number}</span>
+                      {item.title}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          {problem.tags.length > 0 && (
+            <div className="mt-8">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted-48">
+                Patterns here
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {problem.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/problems?pattern=${encodeURIComponent(tag)}`}
+                    className="rounded-full border border-hairline bg-canvas-parchment px-2.5 py-1 text-xs text-ink-muted-80 no-underline transition-colors hover:border-primary/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* Main content — readable docs column (~760px) */}
+        <article className="mx-auto w-full min-w-0 max-w-[760px]">
           {/* Breadcrumb */}
-          <nav className="mb-6 flex items-center gap-2 text-sm text-ink-muted-80" aria-label="breadcrumb">
-            <Link href="/" className="transition-colors hover:text-primary">Home</Link>
-            <span className="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
-            <Link href="/problems" className="transition-colors hover:text-primary">Problems</Link>
-            <span className="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
-            <span className="text-ink">{problem.title}</span>
+          <nav className="mb-6 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-muted-80" aria-label="breadcrumb">
+            <Link href="/" className="rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">Home</Link>
+            <span className="material-symbols-outlined text-base text-ink-muted-48" aria-hidden="true">chevron_right</span>
+            <Link href="/problems" className="rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">Problems</Link>
+            <span className="material-symbols-outlined text-base text-ink-muted-48" aria-hidden="true">chevron_right</span>
+            <span aria-current="page" className="min-w-0 truncate font-medium text-ink">{problem.title}</span>
           </nav>
 
           {/* Header */}
           <header className="mb-10">
-            <div className="mb-4 flex items-center gap-4">
-              <span className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium ${getDifficultyStyles(problem.difficulty)}`}>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${getDifficultyStyles(problem.difficulty)}`}>
                 {problem.difficulty}
               </span>
-              <span className="inline-flex items-center rounded-md border border-hairline bg-canvas-parchment px-2.5 py-0.5 text-xs font-medium text-ink-muted-80">
+              <span className="inline-flex items-center rounded-full border border-hairline bg-canvas-parchment px-2.5 py-0.5 font-mono text-xs font-medium text-ink-muted-80">
                 #{problem.number}
               </span>
             </div>
-            <h1 className="text-3xl font-semibold text-ink tracking-tight">{problem.title}</h1>
+            <h1 className="text-[32px] font-semibold leading-[1.15] tracking-tight text-ink">{problem.title}</h1>
             {problem.tags.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {problem.tags.map((tag) => (
-                  <span key={tag} className="rounded-full bg-canvas-parchment px-3 py-1 text-xs text-ink-muted-80">{tag}</span>
+                  <span key={tag} className="rounded-full border border-hairline bg-canvas-parchment px-3 py-1 text-xs text-ink-muted-80">{tag}</span>
                 ))}
               </div>
             )}
@@ -132,11 +190,11 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
 
           {/* Controlled Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="mb-8 inline-flex h-9 items-center rounded-md bg-[#f2ead9] p-1 gap-0.5">
-              <TabsTrigger value="walkthrough" className="rounded-sm px-4 py-1.5 text-xs font-medium transition-all data-[state=active]:bg-surface-pearl data-[state=active]:text-ink data-[state=active]:shadow-sm data-[state=inactive]:text-ink-muted-48">
+            <TabsList className="mb-10 inline-flex h-auto flex-wrap items-center gap-0.5 rounded-full border border-hairline bg-canvas-parchment p-1">
+              <TabsTrigger value="walkthrough" className="rounded-full px-4 py-1.5 text-[13px] font-medium transition-all data-[state=active]:bg-surface-pearl data-[state=active]:text-ink data-[state=active]:shadow-sm data-[state=inactive]:text-ink-muted-48">
                 Official Walkthrough
               </TabsTrigger>
-              <TabsTrigger value="mental-models" className="rounded-sm px-4 py-1.5 text-xs font-medium transition-all data-[state=active]:bg-surface-pearl data-[state=active]:text-ink data-[state=active]:shadow-sm data-[state=inactive]:text-ink-muted-48">
+              <TabsTrigger value="mental-models" className="rounded-full px-4 py-1.5 text-[13px] font-medium transition-all data-[state=active]:bg-surface-pearl data-[state=active]:text-ink data-[state=active]:shadow-sm data-[state=inactive]:text-ink-muted-48">
                 Community Models
               </TabsTrigger>
             </TabsList>
@@ -145,8 +203,8 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
             <TabsContent value="walkthrough" className="mt-0">
               <ProblemContentSections sections={problem.sections} />
 
-              <section id="code" className="scroll-mt-24 mb-12">
-                <h2 className="mb-2 text-2xl font-semibold text-ink">Code Solutions</h2>
+              <section id="code" className="mb-14 scroll-mt-24">
+                <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">Code Solutions</h2>
                 <hr className="mb-6 border-hairline" />
                 <CodeTabs solutions={problem.solutions} />
                 {problem.annotationTarget && (
@@ -161,10 +219,10 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
               </section>
 
               {hasAnimation && (
-                <section id="visualization" className="scroll-mt-24 mb-12">
-                  <h2 className="mb-2 text-2xl font-semibold text-ink">Visualization</h2>
+                <section id="visualization" className="mb-14 scroll-mt-24">
+                  <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">Visualization</h2>
                   <hr className="mb-6 border-hairline" />
-                  <div className="rounded-lg border border-hairline bg-canvas-parchment p-6">
+                  <div className="docs-card overflow-hidden bg-canvas-parchment/60 p-4 sm:p-6">
                     <DynamicAnimation problemSlug={problem.slug} />
                   </div>
                 </section>
@@ -175,28 +233,28 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
 
             {/* Community Models */}
             <TabsContent value="mental-models" className="mt-0">
-              <p className="text-sm text-ink-muted-48 mb-4">
+              <p className="mb-5 text-sm leading-relaxed text-ink-muted-48">
                 Community-contributed analogies and mental models for understanding this problem.
               </p>
               <div className="flex flex-col gap-4">
                 {models.map((model) => (
-                  <div key={model.id} className="border border-hairline rounded-lg p-5 bg-surface-pearl shadow-sm">
-                    <div className="flex items-center gap-3 mb-3">
+                  <div key={model.id} className="docs-card p-5">
+                    <div className="mb-3 flex items-center gap-3">
                       <Avatar className="h-7 w-7">
                         <AvatarFallback className="text-[11px] font-medium">{model.initials}</AvatarFallback>
                       </Avatar>
                       <span className="text-sm font-medium text-ink">{model.author}</span>
                     </div>
-                    <p className="text-[15px] text-ink-muted-80 leading-relaxed italic">
+                    <p className="m-0 text-[15px] italic leading-relaxed text-ink-muted-80">
                       &ldquo;{model.analogy}&rdquo;
                     </p>
                     <div className="mt-3 flex items-center gap-1">
-                      <button type="button" className="inline-flex items-center gap-1 text-ink-muted-48 hover:text-ink hover:bg-canvas-parchment rounded-md px-2 py-1 text-xs transition-colors">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m18 15-6-6-6 6" /></svg>
+                      <button type="button" aria-label={`Upvote ${model.author}'s model`} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-muted-48 transition-colors hover:bg-canvas-parchment hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
                         <span>{model.upvotes}</span>
                       </button>
-                      <button type="button" className="inline-flex items-center gap-1 text-ink-muted-48 hover:text-ink hover:bg-canvas-parchment rounded-md px-2 py-1 text-xs transition-colors">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
+                      <button type="button" aria-label="Downvote this model" className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-muted-48 transition-colors hover:bg-canvas-parchment hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                       </button>
                     </div>
                   </div>
@@ -206,23 +264,42 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems }: 
           </Tabs>
 
           {/* LeetCode link */}
-          <div className="mt-8 mb-12">
-            <a href={problem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-primary transition-colors hover:text-primary-focus">
-              <span className="material-symbols-outlined text-base">open_in_new</span>
+          <div className="mb-10 mt-4">
+            <a href={problem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-primary transition-colors hover:text-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+              <span className="material-symbols-outlined text-base" aria-hidden="true">open_in_new</span>
               View original problem on LeetCode
             </a>
           </div>
+
+          {/* Prev / next footer navigation (docs-style) */}
+          {(prevProblem || nextProblem) && (
+            <nav aria-label="More walkthroughs" className="mb-4 grid gap-4 border-t border-hairline pt-8 sm:grid-cols-2">
+              {prevProblem ? (
+                <Link href={`/problems/${prevProblem.slug}`} className="docs-card docs-card-link group block p-5 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                  <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-muted-48">&larr; Previous</span>
+                  <span className="block text-[15px] font-semibold leading-snug text-ink group-hover:text-primary">{prevProblem.title}</span>
+                  <span className="mt-1 block font-mono text-xs text-ink-muted-48">#{prevProblem.number}</span>
+                </Link>
+              ) : <span aria-hidden="true" />}
+              {nextProblem && (
+                <Link href={`/problems/${nextProblem.slug}`} className="docs-card docs-card-link group block p-5 text-right no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                  <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-muted-48">Next &rarr;</span>
+                  <span className="block text-[15px] font-semibold leading-snug text-ink group-hover:text-primary">{nextProblem.title}</span>
+                  <span className="mt-1 block font-mono text-xs text-ink-muted-48">#{nextProblem.number}</span>
+                </Link>
+              )}
+            </nav>
+          )}
         </article>
 
-        {/* Sticky sidebar — Right column (context-aware) */}
-        <aside className="hidden lg:block lg:col-span-4 space-y-6 sticky top-[68px] self-start max-h-[calc(100vh-80px)] overflow-y-auto">
-          {/* Context-aware: TOC only on walkthrough */}
-          {activeTab === 'walkthrough' && <TableOfContents items={tocItems} />}
-
-          {/* Context-aware: Contribute CTA only on community models */}
+        {/* Right rail — "On this page" on xl, leaderboard from lg up */}
+        <aside className="sticky top-[72px] hidden w-[200px] shrink-0 space-y-8 self-start lg:block" aria-label="Page sidebar">
+          {activeTab === 'walkthrough' && (
+            <div className="hidden xl:block">
+              <TableOfContents items={tocItems} />
+            </div>
+          )}
           {activeTab === 'mental-models' && <ContributeCTA />}
-
-          {/* Always visible */}
           <OptimizationLeaderboard />
         </aside>
       </div>

@@ -35,9 +35,9 @@ export function useTabSelection({
   };
 
   useEffect(() => {
-    if (activeIndex >= 0) {
-      setFocusedIndex(activeIndex);
-    }
+    if (activeIndex < 0) return;
+    const frame = requestAnimationFrame(() => setFocusedIndex(activeIndex));
+    return () => cancelAnimationFrame(frame);
   }, [activeIndex]);
 
   return { activeIndex, setActiveIndex, focusedIndex, setFocusedIndex };

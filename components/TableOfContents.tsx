@@ -110,7 +110,7 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
               <a
                 href={`#${item.id}`}
                 onClick={(e) => handleClick(e, item.id)}
-                className={`block border-l-2 py-1.5 pl-4 text-sm transition-colors duration-200 ${
+                className={`block border-l-2 py-1.5 pl-4 pr-2 text-[13px] leading-snug transition-colors duration-200 rounded-r focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   isActive
                     ? 'border-primary font-medium text-primary'
                     : 'border-transparent text-ink-muted-80 hover:border-primary/50 hover:text-ink'
