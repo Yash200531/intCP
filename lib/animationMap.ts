@@ -24,6 +24,9 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'kth-largest-element': () => import('@/components/animations/KthLargestHeapAnimation'),
   'minimum-tracking-stack': () => import('@/components/animations/MinStackAnimation'),
   'rotated-array-lowest-point': () => import('@/components/animations/RotatedArrayMinAnimation'),
+  'nth-from-tail-node-removal': () => import('@/components/animations/NthFromTailNodeRemovalAnimation'),
+  'water-held-between-bars': () => import('@/components/animations/TrappingRainWaterAnimation'),
+  'ring-buffer-queue': () => import('@/components/animations/RingBufferQueueAnimation'),
 };
 
 /**

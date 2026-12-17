@@ -1418,6 +1418,372 @@ public:
     },
   },
 
+  'nth-from-tail-node-removal': {
+    slug: 'nth-from-tail-node-removal',
+    title: 'Nth-from-Tail Node Removal',
+    number: 19,
+    difficulty: 'Medium',
+    tags: ['Linked List', 'Two Pointers'],
+    description: 'Given the head of a linked list, remove the nth node from the end of the list and return its head.',
+    leetcodeUrl: 'https://leetcode.com/problems/remove-nth-node-from-end-of-list/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public ListNode removeNthFromEnd(ListNode head, int n) {
+        ListNode dummy = new ListNode(0, head);
+        ListNode fast = dummy;
+        ListNode slow = dummy;
+        for (int i = 0; i < n; i++) {
+            fast = fast.next;
+        }
+        while (fast.next != null) {
+            fast = fast.next;
+            slow = slow.next;
+        }
+        slow.next = slow.next.next;
+        return dummy.next;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    ListNode* removeNthFromEnd(ListNode* head, int n) {
+        ListNode* dummy = new ListNode(0, head);
+        ListNode* fast = dummy;
+        ListNode* slow = dummy;
+        for (int i = 0; i < n; i++) {
+            fast = fast->next;
+        }
+        while (fast->next != nullptr) {
+            fast = fast->next;
+            slow = slow->next;
+        }
+        slow->next = slow->next->next;
+        return dummy->next;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>head</code> of a linked list, remove the <code>n</code>-th node from the <strong>end</strong> of the list and return <code>head</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1,2,3,4,5], n = 2<br>Output: [1,2,3,5]</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1], n = 1<br>Output: []</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1,2], n = 1<br>Output: [1]</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the list is <code>sz</code> where <code>1 &lt;= sz &lt;= 30</code>.</li><li><code>0 &lt;= Node.val &lt;= 100</code></li><li><code>1 &lt;= n &lt;= sz</code></li><li><strong>Follow up:</strong> solve it in one pass with constant extra space if you can.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>The list only points forward, but <code>n</code> counts <em>backward</em> from the tail. Counting the length first (pass 1) and then walking to position <code>sz - n</code> (pass 2) works — that is the two-pass idea in the comparison below.</p><p>The one-pass trick: keep two pointers with a fixed gap of <code>n</code> nodes between them. Give <code>fast</code> that head start first, then move both together. The gap never changes, so the moment <code>fast</code> falls off the end (<code>fast.next == null</code>), <code>slow</code> is standing exactly <em>before</em> the node to remove — and all removal needs is <code>slow.next = slow.next.next</code>.</p><p>The dummy head node before the real head is the safety detail: when <code>n</code> equals the list length, the node to remove <em>is</em> the head, and <code>slow</code> starts on the dummy, so the same one-line cut handles it with no special case.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Two Pointers With an n-Node Gap',
+        content: `<p>Start both pointers on a dummy node placed before <code>head</code>, build the <code>n</code>-node gap, then slide the pair to the end.</p><ol><li>Create <code>dummy</code> pointing at <code>head</code>, and set both <code>fast</code> and <code>slow</code> to <code>dummy</code>.</li><li>Move <code>fast</code> forward <code>n</code> steps. <code>fast</code> is now exactly <code>n</code> nodes ahead of <code>slow</code>.</li><li>While <code>fast.next != null</code>, move both pointers one step. The gap stays <code>n</code>.</li><li>When the loop stops, <code>fast</code> is on the last node and <code>slow.next</code> is the node to remove.</li><li>Cut it out with <code>slow.next = slow.next.next</code> — the node after the removed one is preserved because <code>slow.next.next</code> is read before the link changes.</li><li>Return <code>dummy.next</code>, which is the real head whether or not the old head was removed.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>head = [1,2,3,4,5], n = 2</code> (positions written as node values, dummy first):</p><ol><li><strong>Start:</strong> <code>fast = slow = dummy</code>.</li><li><strong>Head start, step 1:</strong> <code>fast</code> moves dummy → 1.</li><li><strong>Head start, step 2:</strong> <code>fast</code> moves 1 → 2. Gap of 2 established.</li><li><strong>Both move:</strong> <code>fast</code> → 3, <code>slow</code> → 1.</li><li><strong>Both move:</strong> <code>fast</code> → 4, <code>slow</code> → 2.</li><li><strong>Both move:</strong> <code>fast</code> → 5, <code>slow</code> → 3. Now <code>fast.next</code> is null, so the loop stops.</li><li><strong>Cut:</strong> <code>slow.next</code> is node 4 (the 2nd from the end). <code>slow.next = slow.next.next</code> links 3 → 5. Return <code>dummy.next</code>: <strong>[1,2,3,5]</strong>.</li></ol><p style="margin-top:16px;">Head-removal check on <code>[1], n = 1</code>: the head-start loop moves <code>fast</code> dummy → 1, then <code>fast.next</code> is already null so <code>slow</code> never moves. <code>slow.next = slow.next.next</code> sets <code>dummy.next</code> to null, and the returned <code>dummy.next</code> is correctly empty. Without the dummy, this case needs its own branch.</p><p style="margin-top:12px;">Off-by-one warning: the head start is <code>n</code> steps from the dummy, not <code>n + 1</code>. Starting <code>fast</code> on <code>head</code> instead of the dummy shifts that count by one — the dummy-first setup keeps the arithmetic uniform for every <code>n</code> from 1 to the list length.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — <code>fast</code> walks the list once (the <code>n</code> head-start steps are part of that same walk), and <code>slow</code> trails behind it. Every node is visited a constant number of times.</p><p><strong>Space Complexity: O(1)</strong> — Two pointers plus one dummy node. No array, no length counter, no recursion.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Fixed-Gap Pointers:</strong> A constant distance between two pointers turns a from-the-end question into a from-the-start walk. The same gap idea finds the middle node and the cycle entry point.</li><li><strong>Dummy Head Removes Special Cases:</strong> Removing the first real node is usually the awkward branch. A dummy before the head makes every removal "cut after slow" — one code path for all positions.</li><li><strong>Read Before You Relink:</strong> <code>slow.next = slow.next.next</code> works because the right side is evaluated first, capturing the node after the removed one before the link changes. Reversing that order loses the tail.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Count length, then walk</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;">Two passes: count <code>sz</code>, then remove at position <code>sz - n</code>. Simple to see, but visits the list twice.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">One-pass gap pointers</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">One pass with an n-node gap; slow lands before the target. Meets the follow-up.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'for (int i = 0; i < n; i++)',
+      end: 'slow.next = slow.next.next;',
+      explanation: 'The loop opens the n-node gap, the while loop slides both pointers without changing it, and the final link jumps over slow.next. When fast reaches the last node, slow is guaranteed to stand just before the nth node from the end — the dummy makes that true even when the node to remove is the head.',
+    },
+  },
+
+  'water-held-between-bars': {
+    slug: 'water-held-between-bars',
+    title: 'Water Held Between Bars',
+    number: 42,
+    difficulty: 'Hard',
+    tags: ['Array', 'Two Pointers', 'Stack'],
+    description: 'Given n non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining.',
+    leetcodeUrl: 'https://leetcode.com/problems/trapping-rain-water/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int trap(int[] height) {
+        int left = 0;
+        int right = height.length - 1;
+        int leftMax = 0;
+        int rightMax = 0;
+        int water = 0;
+        while (left < right) {
+            if (height[left] < height[right]) {
+                if (height[left] >= leftMax) {
+                    leftMax = height[left];
+                } else {
+                    water += leftMax - height[left];
+                }
+                left++;
+            } else {
+                if (height[right] >= rightMax) {
+                    rightMax = height[right];
+                } else {
+                    water += rightMax - height[right];
+                }
+                right--;
+            }
+        }
+        return water;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int trap(vector<int>& height) {
+        int left = 0;
+        int right = (int)height.size() - 1;
+        int leftMax = 0;
+        int rightMax = 0;
+        int water = 0;
+        while (left < right) {
+            if (height[left] < height[right]) {
+                if (height[left] >= leftMax) {
+                    leftMax = height[left];
+                } else {
+                    water += leftMax - height[left];
+                }
+                left++;
+            } else {
+                if (height[right] >= rightMax) {
+                    rightMax = height[right];
+                } else {
+                    water += rightMax - height[right];
+                }
+                right--;
+            }
+        }
+        return water;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given <code>n</code> non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: height = [0,1,0,2,1,0,1,3,2,1,2,1]<br>Output: 6<br>Explanation: 6 units of rain water are trapped between the bars.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: height = [4,2,0,3,2,5]<br>Output: 9</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>n == height.length</code></li><li><code>1 &lt;= n &lt;= 2 × 10⁴</code></li><li><code>0 &lt;= height[i] &lt;= 10⁵</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Water resting on bar <code>i</code> is capped by the <strong>smaller</strong> of two walls: the tallest bar anywhere to its left, and the tallest bar anywhere to its right. Water at <code>i</code> is <code>min(leftHighest, rightHighest) - height[i]</code>, never below zero. The edge bars hold nothing — they have no wall on one side.</p><p>Precomputing every left-highest and right-highest array makes that formula direct but costs O(N) extra space (the comparison below). The pointer version asks a sharper question: <em>which side's wall is already decided?</em> If <code>height[left] &lt; height[right]</code>, then a wall of at least <code>height[right]</code> is guaranteed somewhere to the right of <code>left</code>, so for the left pointer the right wall can only be taller than needed — the <strong>left</strong> wall (<code>leftMax</code>) is the deciding cap, and the left bar can be settled right now. That one comparison is the whole algorithm.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Two Pointers, Settle the Shorter Side',
+        content: `<p>Walk <code>left</code> and <code>right</code> inward, tracking the tallest bar seen from each side, and finalize one bar per step.</p><ol><li>Set <code>left = 0</code>, <code>right = n - 1</code>, <code>leftMax = rightMax = 0</code>, and <code>water = 0</code>.</li><li>While <code>left &lt; right</code>, compare the two pointer bars.</li><li>If <code>height[left] &lt; height[right]</code>: the right wall for <code>left</code> is guaranteed at least <code>height[right]</code>, so decide by <code>leftMax</code>. If <code>height[left] &gt;= leftMax</code>, raise <code>leftMax</code> (no water on a record bar); otherwise add <code>leftMax - height[left]</code> to <code>water</code>. Then <code>left++</code>.</li><li>Otherwise work symmetrically from the right with <code>rightMax</code>, then <code>right--</code>.</li><li>Stop when the pointers meet. The meeting bar is the tallest one — it holds no water, and every bar has been settled exactly once.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>height = [0,1,0,2,1,0,1,3,2,1,2,1]</code>. Each step settles the pointer on the shorter side:</p><ol><li><strong>left=0 (0) &lt; right=11 (1):</strong> 0 is a new <code>leftMax</code>, no water. <code>left → 1</code>.</li><li><strong>left=1 (1) not &lt; right=11 (1):</strong> settle from the right — <code>rightMax = 1</code>. <code>right → 10</code>.</li><li><strong>left=1 (1) &lt; right=10 (2):</strong> <code>leftMax = 1</code>. <code>left → 2</code>.</li><li><strong>left=2 (0) &lt; right=10 (2), and 0 &lt; leftMax=1:</strong> water += 1 − 0 = 1 (total 1). <code>left → 3</code>.</li><li><strong>left=3 (2) not &lt; right=10 (2):</strong> <code>rightMax = 2</code>. <code>right → 9</code>.</li><li><strong>right=9 (1) &lt; rightMax=2:</strong> water += 2 − 1 = 1 (total 2). <code>right → 8</code>.</li><li><strong>right=8 (2) not below rightMax:</strong> <code>rightMax</code> stays 2. <code>right → 7</code>.</li><li><strong>left=3 (2) &lt; right=7 (3):</strong> <code>leftMax = 2</code>. <code>left → 4</code>.</li><li><strong>left=4 (1) &lt; leftMax=2:</strong> water += 1 (total 3). <code>left → 5</code>.</li><li><strong>left=5 (0) &lt; leftMax=2:</strong> water += 2 (total 5). <code>left → 6</code>.</li><li><strong>left=6 (1) &lt; leftMax=2:</strong> water += 1 (total 6). <code>left → 7</code>, meets <code>right</code> at the tallest bar (3) — stop.</li></ol><p style="margin-top:12px;">Return <strong>6</strong>. Cross-check with the per-bar formula: the water depths per index are <code>[0,0,1,0,1,2,1,0,0,1,0,0]</code>, which also sums to 6.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each step settles exactly one bar and moves one pointer inward, so every bar is examined once.</p><p><strong>Space Complexity: O(1)</strong> — Four integer variables; no prefix/suffix arrays and no stack.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Settle by the Smaller Side:</strong> Comparing <code>height[left]</code> with <code>height[right]</code> tells you which wall is already guaranteed. You never need both max arrays — the shorter pointer's own side is the cap that matters.</li><li><strong>Record Bars Raise the Max, Valleys Add Water:</strong> A bar at or above its side's max contributes 0 and becomes the new max; a bar below it traps exactly the difference. The two branches are the whole per-bar logic.</li><li><strong>Pointers Meet at the Tallest Bar:</strong> The loop ends when they cross, and that final tallest bar correctly holds nothing — it is a wall, never a valley.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Prefix + suffix max arrays</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">Water at i = <code>min(leftMax[i], rightMax[i]) - height[i]</code>. The most direct reading of the physics, at linear extra memory.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Two pointers</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Settle whichever side is shorter; its own running max is the cap. Same answer, constant space.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (height[left] < height[right])',
+      end: 'return water;',
+      explanation: 'That single comparison picks the side to settle: height[left] < height[right] guarantees a right wall of at least height[right] for the left bar, so leftMax alone caps its water. Each step finalizes one bar, raises that side max on record bars, and adds max - height on valleys.',
+    },
+  },
+
+  'ring-buffer-queue': {
+    slug: 'ring-buffer-queue',
+    title: 'Ring Buffer Queue',
+    number: 622,
+    difficulty: 'Medium',
+    tags: ['Queue', 'Design', 'Array'],
+    description: 'Design your implementation of the circular queue with a fixed size, supporting enQueue, deQueue, Front, Rear, isEmpty and isFull in constant time.',
+    leetcodeUrl: 'https://leetcode.com/problems/design-circular-queue/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class MyCircularQueue {
+    private int[] data;
+    private int front;
+    private int rear;
+    private int size;
+
+    public MyCircularQueue(int k) {
+        data = new int[k];
+        front = 0;
+        rear = 0;
+        size = 0;
+    }
+
+    public boolean enQueue(int value) {
+        if (isFull()) {
+            return false;
+        }
+        data[rear] = value;
+        rear = (rear + 1) % data.length;
+        size++;
+        return true;
+    }
+
+    public boolean deQueue() {
+        if (isEmpty()) {
+            return false;
+        }
+        front = (front + 1) % data.length;
+        size--;
+        return true;
+    }
+
+    public int Front() {
+        return isEmpty() ? -1 : data[front];
+    }
+
+    public int Rear() {
+        if (isEmpty()) {
+            return -1;
+        }
+        return data[(front + size - 1) % data.length];
+    }
+
+    public boolean isEmpty() {
+        return size == 0;
+    }
+
+    public boolean isFull() {
+        return size == data.length;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class MyCircularQueue {
+    vector<int> data;
+    int front;
+    int rear;
+    int size;
+
+public:
+    MyCircularQueue(int k) : data(k), front(0), rear(0), size(0) {}
+
+    bool enQueue(int value) {
+        if (isFull()) {
+            return false;
+        }
+        data[rear] = value;
+        rear = (rear + 1) % (int)data.size();
+        size++;
+        return true;
+    }
+
+    bool deQueue() {
+        if (isEmpty()) {
+            return false;
+        }
+        front = (front + 1) % (int)data.size();
+        size--;
+        return true;
+    }
+
+    int Front() {
+        return isEmpty() ? -1 : data[front];
+    }
+
+    int Rear() {
+        if (isEmpty()) {
+            return -1;
+        }
+        return data[(front + size - 1) % (int)data.size()];
+    }
+
+    bool isEmpty() {
+        return size == 0;
+    }
+
+    bool isFull() {
+        return size == (int)data.size();
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Design your implementation of the circular queue. The circular queue is a linear data structure in which the operations are performed based on FIFO (First In First Out) principle, and the last position is connected back to the first position to make a circle. It is also called the <strong>ring buffer</strong>.</p><p>Implement the <code>MyCircularQueue</code> class with a fixed capacity <code>k</code>:</p><ul style="list-style:disc;padding-left:20px;"><li><code>enQueue(value)</code> inserts <code>value</code> at the rear and returns <code>true</code> if the queue is not full, otherwise <code>false</code>.</li><li><code>deQueue()</code> deletes the front element and returns <code>true</code> if the queue is not empty, otherwise <code>false</code>.</li><li><code>Front()</code> returns the front element, or <code>-1</code> if the queue is empty.</li><li><code>Rear()</code> returns the rear element, or <code>-1</code> if the queue is empty.</li><li><code>isEmpty()</code> and <code>isFull()</code> report whether the queue has 0 or <code>k</code> elements.</li></ul><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: ["MyCircularQueue","enQueue","enQueue","enQueue","enQueue","Rear","isFull","deQueue","Front"]<br>[[3],[1],[2],[3],[4],[],[],[],[]]<br>Output: [null,true,true,true,false,3,true,true,2]</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= k &lt;= 1000</code></li><li><code>0 &lt;= Front, Rear, deQueue, enQueue, isEmpty, isFull &lt;= 2000</code> (call pattern limits in the original statement)</li><li>All the values sent <code>enQueue</code> to the queue are in the range <code>[0, 1000]</code>.</li><li>All the calls to <code>Front</code> and <code>Rear</code> are not called on an empty queue.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>A queue only ever adds at the rear and removes at the front. In a plain array that means every dequeue shifts all remaining elements one slot left — O(N) work to enforce a rule that should be O(1). The ring buffer removes the shifting: fix an array of size <code>k</code> and let the indices <strong>wrap around</strong> with modulo. After the last slot comes slot 0 again, so freed slots at the front are exactly where new rear writes land.</p><p>Two indices carry the whole structure: <code>front</code> (oldest element) and <code>rear</code> (next free slot to write). One subtlety decides the design: when the ring is full, <code>rear</code> wraps back onto <code>front</code> — the same index pair an empty ring shows. <code>front</code> and <code>rear</code> alone cannot tell full from empty, so keep a <code>size</code> counter. Then empty is <code>size == 0</code>, full is <code>size == k</code>, and the last written slot is computable as <code>(front + size - 1) % k</code>.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Fixed Array, Wrap Indices, Count Size',
+        content: `<p>Store one fixed array plus <code>front</code>, <code>rear</code>, and <code>size</code> — every operation is a constant amount of index arithmetic.</p><ol><li>Constructor: allocate <code>data</code> of length <code>k</code>; set <code>front = rear = size = 0</code>.</li><li><code>enQueue(value)</code>: if <code>isFull()</code> return <code>false</code>. Otherwise write <code>data[rear] = value</code>, advance <code>rear = (rear + 1) % k</code>, increment <code>size</code>, return <code>true</code>.</li><li><code>deQueue()</code>: if <code>isEmpty()</code> return <code>false</code>. Otherwise advance <code>front = (front + 1) % k</code>, decrement <code>size</code>, return <code>true</code>. The old slot's value is simply abandoned — it will be overwritten before it can be read.</li><li><code>Front()</code>: return <code>data[front]</code>, or <code>-1</code> when empty.</li><li><code>Rear()</code>: the last written slot is <code>(front + size - 1) % k</code> — count <code>size - 1</code> steps forward from <code>front</code> with wrap. Return <code>-1</code> when empty.</li><li><code>isEmpty()</code> is <code>size == 0</code>; <code>isFull()</code> is <code>size == k</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on capacity <code>k = 3</code> with the Example 1 calls, showing physical slots <code>data</code> plus <code>front / rear / size</code> after each call. <code>rear</code> is the next write slot:</p><ol><li><strong>Init:</strong> slots <code>[_, _, _]</code>, front=0, rear=0, size=0.</li><li><strong>enQueue(1) → true:</strong> write slot 0. Slots <code>[1, _, _]</code>, rear=1, size=1.</li><li><strong>enQueue(2) → true:</strong> write slot 1. Slots <code>[1, 2, _]</code>, rear=2, size=2.</li><li><strong>enQueue(3) → true:</strong> write slot 2, then <code>rear = (2+1) % 3 = 0</code>. Slots <code>[1, 2, 3]</code>, size=3. Note front == rear == 0, yet the ring is <em>full</em>, not empty — <code>size</code> is what tells them apart.</li><li><strong>enQueue(4) → false:</strong> <code>isFull()</code> (size == 3 == k), nothing changes.</li><li><strong>Rear() → 3:</strong> <code>(front + size - 1) % 3 = (0 + 3 - 1) % 3 = 2</code>, slot 2 holds 3. <strong>isFull() → true.</strong></li><li><strong>deQueue() → true:</strong> <code>front = 1</code>, size=2. Slots <code>[_, 2, 3]</code>; slot 0's old value 1 is abandoned.</li><li><strong>Front() → 2:</strong> slot 1, the oldest remaining value.</li></ol><p style="margin-top:16px;">Wrap-around reuse, continuing the same queue: <code>enQueue(4)</code> now writes at <code>rear = 0</code> — the freed slot — giving physical slots <code>[4, 2, 3]</code> with front=1, rear=1, size=3. Read logically from <code>front</code> the queue is <strong>2, 3, 4</strong>, and <code>Rear()</code> computes <code>(1 + 3 - 1) % 3 = 0</code> → <strong>4</strong>. The physical order looks scrambled; the logical FIFO order is exact.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(1) per operation</strong> — enQueue, deQueue, Front, Rear, isEmpty, and isFull each do a fixed amount of index arithmetic and at most one array access. No shifting, ever.</p><p><strong>Space Complexity: O(k)</strong> — The fixed array allocates exactly the queue capacity up front, and nothing grows afterwards.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Modulo Is the Wrap:</strong> <code>(index + 1) % k</code> turns a linear array into a ring. Every index advance in a circular structure goes through this one expression — forgetting the modulo is the classic index-out-of-bounds bug here.</li><li><strong>Size Disambiguates Full vs Empty:</strong> front == rear happens in both states. A size counter (or sacrificing one slot) is required; <code>size</code> also makes <code>Rear()</code> a formula instead of a stored pointer that must be maintained on every removal.</li><li><strong>Logical Order vs Physical Order:</strong> After wrap-around the array contents are not in queue order — reading from <code>front</code> for <code>size</code> steps (with modulo) is. Debugging this structure means thinking in the logical view.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">deQueue</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Array list, shift on remove</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(k)</span></td><td style="padding:12px 16px;font-size:13px;">Every dequeue copies all remaining elements one slot left to keep front at index 0.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Ring buffer (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(1)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(k)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">front just advances with modulo; freed slots are reused at the rear. Constant time, fixed memory.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'data[rear] = value;',
+      end: 'return data[(front + size - 1) % data.length];',
+      explanation: 'enQueue writes at rear and wraps it with modulo; size tracks how many slots are live, which resolves the front == rear ambiguity between full and empty. Rear() then needs no stored rear-element pointer: (front + size - 1) % k is always the most recently written slot.',
+    },
+  },
+
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {
