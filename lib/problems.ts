@@ -1784,6 +1784,443 @@ public:
     },
   },
 
+  'tree-height-measure': {
+    slug: 'tree-height-measure',
+    title: 'Tree Height Measure',
+    number: 104,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Depth-First Search', 'Breadth-First Search'],
+    description: 'Given the root of a binary tree, return its maximum depth — the number of nodes along the longest path from the root down to its farthest leaf.',
+    leetcodeUrl: 'https://leetcode.com/problems/maximum-depth-of-binary-tree/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int maxDepth(TreeNode root) {
+        if (root == null) {
+            return 0;
+        }
+        int leftHeight = maxDepth(root.left);
+        int rightHeight = maxDepth(root.right);
+        return 1 + Math.max(leftHeight, rightHeight);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int maxDepth(TreeNode* root) {
+        if (root == nullptr) {
+            return 0;
+        }
+        int leftHeight = maxDepth(root->left);
+        int rightHeight = maxDepth(root->right);
+        return 1 + max(leftHeight, rightHeight);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of a binary tree, return its maximum depth — the number of nodes on the longest path from the root down to the farthest leaf.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [3,9,20,null,null,15,7]<br>Output: 3<br>Explanation: The longest path is 3 → 20 → 15 (or 3 → 20 → 7), which has 3 nodes.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1,null,2]<br>Output: 2</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the tree is in the range <code>[0, 10⁴]</code>.</li><li><code>-1000 &lt;= Node.val &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Depth is measured in <strong>nodes</strong>, not edges: a tree with only the root has depth 1, and an empty tree has depth 0. That single fact handles the base case — <code>null</code> returns 0.</p><p>For any node, the longest downward path through it goes to whichever subtree is taller. So the height of a node is <code>1 + max(height of left child, height of right child)</code>. A leaf needs no special case: both children are null, so it returns <code>1 + max(0, 0) = 1</code>. Ask each child for its height (depth-first), take the bigger one, add one for the current node, and hand the answer up.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Post-Order Recursion',
+        content: `<p>The answer for a node depends on its children, so compute children first and combine on the way back up.</p><ol><li>If <code>root</code> is null, return <code>0</code>.</li><li>Recurse into the left child and store its height.</li><li>Recurse into the right child and store its height.</li><li>Return <code>1 + max(leftHeight, rightHeight)</code>. The <code>1</code> counts the current node.</li></ol><p style="margin-top:12px;">A breadth-first (level-order) version also works: count levels until the queue empties. Recursion is simpler here because the combine step is just a max plus one.</p>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>root = [3,9,20,null,null,15,7]</code>:</p><ol><li><strong>Node 9:</strong> both children null → <code>1 + max(0,0) = 1</code>.</li><li><strong>Node 15:</strong> leaf → <code>1</code>. <strong>Node 7:</strong> leaf → <code>1</code>.</li><li><strong>Node 20:</strong> <code>1 + max(1, 1) = 2</code>.</li><li><strong>Root 3:</strong> <code>1 + max(height(9)=1, height(20)=2) = 3</code>.</li></ol><p style="margin-top:12px;">Return <strong>3</strong>. Check the edge cases: an empty tree returns 0 immediately, and <code>[1,null,2]</code> gives <code>1 + max(0, 1) = 2</code> at the root.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Every node is visited exactly once, and each visit does constant work (one max and one addition).</p><p><strong>Space Complexity: O(H)</strong> — The recursion stack grows to the tree height <code>H</code>, which is O(log N) for a balanced tree and O(N) for a skewed one. No extra data structure is built.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Null Height Is 0:</strong> Defining the empty tree's height as 0 makes leaves fall out of the same formula — no leaf special case needed.</li><li><strong>Children First, Parent Combines:</strong> Post-order recursion is the pattern whenever a node's answer is built from its subtree answers (height, size, balance, diameter).</li><li><strong>Nodes, Not Edges:</strong> The +1 at every level counts nodes. Forgetting it answers in edges and is off by one on every test.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Level-order BFS counter</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(W)</span></td><td style="padding:12px 16px;font-size:13px;">Count levels as the queue drains; W is the widest level. Iterative, but needs a queue.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Post-order recursion (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(H)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Each node returns 1 + taller child height. The combine step is the whole algorithm.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (root == null)',
+      end: 'return 1 + Math.max(leftHeight, rightHeight);',
+      explanation: 'Null returns 0, so a leaf (both children null) returns 1 + max(0, 0) = 1 with no special case. Recursion computes both subtree heights first, then adds one for the current node — the taller side wins.',
+    },
+  },
+
+  'linked-list-midpoint-finder': {
+    slug: 'linked-list-midpoint-finder',
+    title: 'Linked List Midpoint Finder',
+    number: 876,
+    difficulty: 'Easy',
+    tags: ['Linked List', 'Two Pointers'],
+    description: 'Given the head of a singly linked list, return the middle node. If there are two middle nodes, return the second one.',
+    leetcodeUrl: 'https://leetcode.com/problems/middle-of-the-linked-list/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public ListNode middleNode(ListNode head) {
+        ListNode slow = head;
+        ListNode fast = head;
+        while (fast != null && fast.next != null) {
+            slow = slow.next;
+            fast = fast.next.next;
+        }
+        return slow;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    ListNode* middleNode(ListNode* head) {
+        ListNode* slow = head;
+        ListNode* fast = head;
+        while (fast != nullptr && fast->next != nullptr) {
+            slow = slow->next;
+            fast = fast->next->next;
+        }
+        return slow;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>head</code> of a singly linked list, return the middle node of the list. If there are two middle nodes, return the <strong>second</strong> middle node.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1,2,3,4,5]<br>Output: [3,4,5]<br>Explanation: The middle node is 3, so the returned list starts there.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: head = [1,2,3,4,5,6]<br>Output: [4,5,6]<br>Explanation: There are two middles, 3 and 4 — return the second one, 4.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the list is in the range <code>[1, 100]</code>.</li><li><code>1 &lt;= Node.val &lt;= 100</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>A linked list has no random access, so finding the middle the direct way means counting the length first, then walking to position <code>length / 2</code> — two passes (the comparison below). The one-pass trick is a race: let <code>fast</code> move <strong>two</strong> nodes per step while <code>slow</code> moves one. When <code>fast</code> reaches the end, <code>slow</code> has covered exactly half the list.</p><p>The loop guard decides which middle you get on even lengths. Guarding on <code>fast != null && fast.next != null</code> lets slow take the extra step, landing on the <strong>second</strong> middle — which is what the problem asks for.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Slow and Fast Pointers',
+        content: `<p>Start both pointers at the head, then race them to the end.</p><ol><li>Set <code>slow = fast = head</code>.</li><li>While <code>fast</code> can still move two steps (<code>fast != null && fast.next != null</code>): move <code>slow</code> one step and <code>fast</code> two steps.</li><li>When the loop stops, <code>fast</code> is at (or just past) the last node, so <code>slow</code> is on the middle node.</li><li>Return <code>slow</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>head = [1,2,3,4,5]</code> (positions as node values):</p><ol><li><strong>Start:</strong> slow = fast = 1.</li><li><strong>Round 1:</strong> slow → 2, fast → 3.</li><li><strong>Round 2:</strong> slow → 3, fast → 5. Now <code>fast.next</code> is null, so the loop stops.</li><li><strong>Return</strong> slow: <strong>3</strong>.</li></ol><p style="margin-top:12px;">Even-length check on <code>[1,2,3,4,5,6]</code>: rounds move (slow, fast) to (2,3), (3,5), (4, null). The loop stops with slow on <strong>4</strong> — the second middle, as required. A single node list never enters the loop and returns itself.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — <code>fast</code> visits every node once (in double steps), and <code>slow</code> visits half of them. One pass over the list.</p><p><strong>Space Complexity: O(1)</strong> — Two pointers, nothing else. No length counter and no array copy.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Speed Ratio Finds Fractions:</strong> Moving at speeds 2:1 lands slow at the halfway point. Speeds 3:1 would land at one third — the same race idea works for any fraction.</li><li><strong>The Guard Picks the Middle:</strong> On even lengths, <code>fast.next != null</code> in the guard means slow takes one more step and you get the second middle. Checking only <code>fast != null</code> would return the first middle instead.</li><li><strong>Guard Order Prevents Null Crashes:</strong> <code>fast != null && fast.next != null</code> short-circuits left to right — never dereference <code>fast.next</code> before confirming <code>fast</code> itself exists.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Count length, then walk</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;">Pass 1 counts nodes, pass 2 walks to index length/2. Simple, but visits the list twice.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Slow/fast race (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">One pass: fast at double speed marks the end, slow marks the middle.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'while (fast != null && fast.next != null)',
+      end: 'fast = fast.next.next;',
+      explanation: 'Each round fast gains one extra node on slow. When fast can no longer move two steps, slow has covered half the list. The fast.next check in the guard is what makes even-length lists land on the second middle node.',
+    },
+  },
+
+  'triple-odd-run-check': {
+    slug: 'triple-odd-run-check',
+    title: 'Triple Odd Run Check',
+    number: 1550,
+    difficulty: 'Easy',
+    tags: ['Array'],
+    description: 'Given an array of integers, return true if there are three consecutive odd numbers in the array, and false otherwise.',
+    leetcodeUrl: 'https://leetcode.com/problems/three-consecutive-odds/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean threeConsecutiveOdds(int[] arr) {
+        int count = 0;
+        for (int num : arr) {
+            if (num % 2 == 1) {
+                count++;
+                if (count == 3) {
+                    return true;
+                }
+            } else {
+                count = 0;
+            }
+        }
+        return false;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool threeConsecutiveOdds(vector<int>& arr) {
+        int count = 0;
+        for (int num : arr) {
+            if (num % 2 == 1) {
+                count++;
+                if (count == 3) {
+                    return true;
+                }
+            } else {
+                count = 0;
+            }
+        }
+        return false;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given an integer array <code>arr</code>, return <code>true</code> if there are three consecutive odd numbers in the array, or <code>false</code> otherwise.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: arr = [2,6,3,4]<br>Output: false<br>Explanation: The only odd number is 3, so there is no run of three.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: arr = [1,2,34,3,4,5,7,23,12]<br>Output: true<br>Explanation: 5, 7 and 23 are three consecutive odd numbers.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= arr.length &lt;= 1000</code></li><li><code>1 &lt;= arr[i] &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Strip the problem to one question per element: <em>is it odd?</em> Track how many odds are in a row <strong>right now</strong> with a single counter. An odd number extends the current run by one; an even number breaks it, so the counter resets to zero.</p><p>The moment the counter reaches 3, the answer is known — return true immediately without scanning the rest. If the scan ends first, no run of three ever formed, so the answer is false. There is no window to renegotiate and nothing to store: the counter is the whole algorithm.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Single Counter, Reset on Even',
+        content: `<p>Walk the array once, maintaining the current odd run length.</p><ol><li>Start with <code>count = 0</code>.</li><li>For each number: if it is odd (<code>num % 2 == 1</code>), increment <code>count</code>; if <code>count</code> reaches 3, return <code>true</code> right away.</li><li>If it is even, reset <code>count = 0</code> — the run is broken.</li><li>If the loop finishes, return <code>false</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>arr = [1,2,34,3,4,5,7,23,12]</code>:</p><ol><li><strong>1 (odd):</strong> count = 1. <strong>2 (even):</strong> count resets to 0.</li><li><strong>34 (even):</strong> count stays 0. <strong>3 (odd):</strong> count = 1.</li><li><strong>4 (even):</strong> reset to 0.</li><li><strong>5, 7, 23 (odd, odd, odd):</strong> count goes 1 → 2 → 3.</li><li>count reached 3 at 23 — return <strong>true</strong> (the trailing 12 is never examined).</li></ol><p style="margin-top:12px;">On <code>[2,6,3,4]</code> the counter goes 0, 0, 1, 0 and the loop ends, so the answer is <strong>false</strong>.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — One pass over the array, with an early exit the moment a run of three is found.</p><p><strong>Space Complexity: O(1)</strong> — A single integer counter. Nothing is copied or stored.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Run-Length State:</strong> Many "consecutive" problems reduce to one counter: increment on a match, reset on a break. The counter always answers "how long is the current run?"</li><li><strong>Early Exit Wins:</strong> Returning true the instant count hits 3 can skip most of the array. Checking after the loop would still be correct, just slower on easy inputs.</li><li><strong>False Is the Fallthrough:</strong> If no early return fires, the only remaining answer is false — no second pass needed to prove absence.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Check every window of 3</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;">Test arr[i], arr[i+1], arr[i+2] all odd at each start index. Correct, but re-tests elements.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Run counter (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Each element is classified once: extend the run or reset it. Exits as soon as a run completes.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (num % 2 == 1)',
+      end: 'count = 0;',
+      explanation: 'Odd extends the current run and checks for 3 immediately; even resets the run to zero. One counter is the entire state — reaching 3 returns true, finishing the scan returns false.',
+    },
+  },
+
+  'balance-point-integer': {
+    slug: 'balance-point-integer',
+    title: 'Balance Point Integer',
+    number: 2485,
+    difficulty: 'Easy',
+    tags: ['Array', 'Math', 'Prefix Sum'],
+    description: 'Given a positive integer n, find the pivot integer x such that the sum of all elements before x equals the sum of all elements after x in the array [1, 2, ..., n] — or return -1 if no such x exists.',
+    leetcodeUrl: 'https://leetcode.com/problems/find-the-pivot-integer/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int pivotInteger(int n) {
+        int total = n * (n + 1) / 2;
+        int leftSum = 0;
+        for (int x = 1; x <= n; x++) {
+            int rightSum = total - leftSum - x;
+            if (leftSum == rightSum) {
+                return x;
+            }
+            leftSum += x;
+        }
+        return -1;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int pivotInteger(int n) {
+        int total = n * (n + 1) / 2;
+        int leftSum = 0;
+        for (int x = 1; x <= n; x++) {
+            int rightSum = total - leftSum - x;
+            if (leftSum == rightSum) {
+                return x;
+            }
+            leftSum += x;
+        }
+        return -1;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a positive integer <code>n</code>, find a <strong>pivot integer</strong> <code>x</code> such that the sum of all elements before <code>x</code> equals the sum of all elements after <code>x</code> in the array <code>[1, 2, ..., n]</code>. Return <code>x</code>, or <code>-1</code> if no pivot exists.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: n = 8<br>Output: 6<br>Explanation: 1+2+3+4+5 = 15 and 7+8 = 15, so x = 6 balances the array.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: n = 1<br>Output: 1<br>Explanation: Both sides are empty (sum 0), so x = 1 is the pivot.</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: n = 4<br>Output: -1<br>Explanation: No x splits 1..4 into equal sums.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= n &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>For a candidate <code>x</code>, the right side is never worth re-summing: <code>right = total − left − x</code>, where <code>total = n(n+1)/2</code> and <code>left</code> is the sum of everything before <code>x</code>. Walk <code>x</code> from 1 upward, growing <code>left</code> by one term at a time, and test <code>left == right</code> at each step.</p><p>As <code>x</code> grows, <code>left</code> only increases and <code>right</code> only decreases, so the balance point (if any) is crossed exactly once — the scan finds it or proves there is none. The n = 1 case falls out for free: at x = 1, left = 0 and right = 1 − 0 − 1 = 0.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Running Left Sum Against the Total',
+        content: `<p>Precompute the total once, then sweep x while maintaining the left sum.</p><ol><li>Compute <code>total = n * (n + 1) / 2</code>.</li><li>Start with <code>leftSum = 0</code> (the sum before x = 1 is empty).</li><li>For each <code>x</code> from 1 to n: compute <code>rightSum = total - leftSum - x</code>. If <code>leftSum == rightSum</code>, return <code>x</code>.</li><li>Otherwise add x to <code>leftSum</code> and continue.</li><li>If the loop ends, return <code>-1</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>n = 8</code> — total = 36:</p><ol><li><strong>x=1:</strong> left = 0, right = 36 − 0 − 1 = 35. Not equal.</li><li><strong>x=3:</strong> left = 1+2 = 3, right = 36 − 3 − 3 = 30. Not equal.</li><li><strong>x=5:</strong> left = 10, right = 36 − 10 − 5 = 21. Not equal.</li><li><strong>x=6:</strong> left = 15, right = 36 − 15 − 6 = 15. Equal — return <strong>6</strong>.</li></ol><p style="margin-top:12px;">On <code>n = 4</code> (total = 10), left trails right at every x (0 vs 9, 1 vs 7, 3 vs 4, 6 vs 0), so the loop ends and the answer is <strong>-1</strong>.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — One sweep over x = 1..n with constant work per candidate. (The direct formula <code>x = sqrt(total)</code> is O(1); see the comparison.)</p><p><strong>Space Complexity: O(1)</strong> — Two running integers. The array [1..n] is never even built.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Right = Total − Left − X:</strong> Whenever a split point is tested repeatedly, precompute the total and derive the right side arithmetically instead of re-summing it.</li><li><strong>Monotone Sweep:</strong> Left grows and right shrinks as x advances, so balances are found in one pass — no binary search needed for correctness.</li><li><strong>Empty Sides Sum To 0:</strong> x = 1 has an empty left side, and the running-sum formulation handles it with no special case.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Re-sum both sides per x</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N²)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;">Sum 1..x-1 and x+1..n from scratch for every candidate. Correct but wasteful.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Running left sum (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">total − left − x gives the right side in O(1). (A sqrt(total) closed form is O(1) too, but needs a perfect-square check.)</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'int total = n * (n + 1) / 2;',
+      end: 'leftSum += x;',
+      explanation: 'total is fixed, so rightSum = total − leftSum − x replaces a re-scan of the right side. leftSum grows by exactly x each round, testing every candidate against the balance condition in one sweep.',
+    },
+  },
+
+  'magazine-cut-out-note': {
+    slug: 'magazine-cut-out-note',
+    title: 'Magazine Cut-Out Note',
+    number: 383,
+    difficulty: 'Easy',
+    tags: ['String', 'Hash Table', 'Counting'],
+    description: 'Given two strings ransomNote and magazine, return true if ransomNote can be constructed using the letters from magazine (each letter may be used at most once), and false otherwise.',
+    leetcodeUrl: 'https://leetcode.com/problems/ransom-note/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean canConstruct(String ransomNote, String magazine) {
+        int[] count = new int[26];
+        for (char ch : magazine.toCharArray()) {
+            count[ch - 'a']++;
+        }
+        for (char ch : ransomNote.toCharArray()) {
+            if (count[ch - 'a'] == 0) {
+                return false;
+            }
+            count[ch - 'a']--;
+        }
+        return true;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool canConstruct(string ransomNote, string magazine) {
+        int count[26] = {0};
+        for (char ch : magazine) {
+            count[ch - 'a']++;
+        }
+        for (char ch : ransomNote) {
+            if (count[ch - 'a'] == 0) {
+                return false;
+            }
+            count[ch - 'a']--;
+        }
+        return true;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given two strings <code>ransomNote</code> and <code>magazine</code>, return <code>true</code> if <code>ransomNote</code> can be constructed using the letters from <code>magazine</code> and <code>false</code> otherwise. Each letter in <code>magazine</code> can be used at most once in <code>ransomNote</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: ransomNote = "a", magazine = "b"<br>Output: false</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: ransomNote = "aa", magazine = "aab"<br>Output: true</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: ransomNote = "aa", magazine = "ab"<br>Output: false<br>Explanation: The magazine has only one "a", but the note needs two.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= ransomNote.length, magazine.length &lt;= 10⁵</code></li><li><code>ransomNote</code> and <code>magazine</code> consist of lowercase English letters.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Order does not matter — only <strong>how many</strong> of each letter the magazine supplies. Count the magazine into a pile: <code>count['a']</code>, <code>count['b']</code>, and so on. Then "cut" each letter of the note from the pile, decrementing its counter.</p><p>If a needed letter's counter is already 0, the magazine cannot supply it and the answer is false. If every letter of the note is spent successfully, the answer is true — leftover magazine letters are fine. Because both strings only contain lowercase letters, a 26-slot array replaces a hash map entirely.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Count the Magazine, Spend on the Note',
+        content: `<p>Two passes: build the pile, then spend it.</p><ol><li>Create <code>count[26]</code>, all zeros.</li><li>For each character in <code>magazine</code>, increment <code>count[ch - 'a']</code>.</li><li>For each character in <code>ransomNote</code>: if <code>count[ch - 'a'] == 0</code>, return <code>false</code> (nothing left to cut).</li><li>Otherwise decrement that counter — one letter used up.</li><li>After the note is fully spent, return <code>true</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>ransomNote = "aab"</code>, <code>magazine = "aabc"</code>:</p><ol><li><strong>Count the magazine:</strong> a=2, b=1, c=1.</li><li><strong>Note "a":</strong> a goes 2 → 1.</li><li><strong>Note "a" again:</strong> a goes 1 → 0.</li><li><strong>Note "b":</strong> b goes 1 → 0. The note is complete — return <strong>true</strong> (c is left over, which is fine).</li></ol><p style="margin-top:12px;">Failure check on <code>ransomNote = "aa"</code>, <code>magazine = "ab"</code>: counts start a=1, b=1. The first "a" spends the pile to a=0, and the second "a" finds count 0 — return <strong>false</strong>.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N + M)</strong> — One pass to count the magazine, one pass to spend on the note. Each character is touched a constant number of times.</p><p><strong>Space Complexity: O(1)</strong> — The count array has a fixed size of 26 counters, independent of the input lengths.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Counts, Not Positions:</strong> When order is irrelevant and reuse is limited, frequency counters turn a matching problem into arithmetic.</li><li><strong>Fixed Alphabet, Fixed Array:</strong> Lowercase-only input means <code>ch - 'a'</code> indexes a 26-slot array — no hashing, no collisions, O(1) space.</li><li><strong>Spend-and-Check:</strong> Decrementing as you go surfaces failure at the exact letter that cannot be supplied, with an immediate false.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Search each note letter in magazine</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N × M)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(M)</span></td><td style="padding:12px 16px;font-size:13px;">Scan the magazine for every note letter and remove it. Simple, but quadratic.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Count array (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N + M)</span></td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(1)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">26 counters are the whole state. Build in O(M), spend in O(N).</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'for (char ch : magazine.toCharArray())',
+      end: "count[ch - 'a']--;",
+      explanation: 'The first loop builds the magazine pile into 26 counters; the second spends them on the note. Hitting a zero counter means that letter is exhausted — return false immediately instead of continuing.',
+    },
+  },
+
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {

@@ -27,6 +27,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'nth-from-tail-node-removal': () => import('@/components/animations/NthFromTailNodeRemovalAnimation'),
   'water-held-between-bars': () => import('@/components/animations/TrappingRainWaterAnimation'),
   'ring-buffer-queue': () => import('@/components/animations/RingBufferQueueAnimation'),
+  'tree-height-measure': () => import('@/components/animations/TreeHeightMeasureAnimation'),
+  'linked-list-midpoint-finder': () => import('@/components/animations/LinkedListMidpointAnimation'),
+  'triple-odd-run-check': () => import('@/components/animations/TripleOddRunCheckAnimation'),
+  'balance-point-integer': () => import('@/components/animations/BalancePointIntegerAnimation'),
+  'magazine-cut-out-note': () => import('@/components/animations/MagazineCutOutNoteAnimation'),
 };
 
 /**
