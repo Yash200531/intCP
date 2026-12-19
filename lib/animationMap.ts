@@ -32,6 +32,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'triple-odd-run-check': () => import('@/components/animations/TripleOddRunCheckAnimation'),
   'balance-point-integer': () => import('@/components/animations/BalancePointIntegerAnimation'),
   'magazine-cut-out-note': () => import('@/components/animations/MagazineCutOutNoteAnimation'),
+  'reversible-array-match': () => import('@/components/animations/ReversibleArrayMatchAnimation'),
+  'palindrome-from-letters': () => import('@/components/animations/PalindromeFromLettersAnimation'),
+  'root-to-leaf-sum-check': () => import('@/components/animations/RootToLeafSumCheckAnimation'),
+  'subtree-pattern-hunt': () => import('@/components/animations/SubtreePatternHuntAnimation'),
+  'bit-difference-count': () => import('@/components/animations/BitDifferenceCountAnimation'),
 };
 
 /**

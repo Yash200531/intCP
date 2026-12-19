@@ -2221,6 +2221,477 @@ public:
     },
   },
 
+  'reversible-array-match': {
+    slug: 'reversible-array-match',
+    title: 'Reversible Array Match',
+    number: 1460,
+    difficulty: 'Easy',
+    tags: ['Array', 'Hash Table', 'Sorting'],
+    description: 'Given two arrays of equal length, return true if you can turn one into the other by reversing any subarrays any number of times.',
+    leetcodeUrl: 'https://leetcode.com/problems/make-two-arrays-equal-by-reversing-subarrays/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean canBeEqual(int[] target, int[] arr) {
+        Map<Integer, Integer> count = new HashMap<>();
+        for (int v : target) {
+            count.put(v, count.getOrDefault(v, 0) + 1);
+        }
+        for (int v : arr) {
+            int c = count.getOrDefault(v, 0);
+            if (c == 0) {
+                return false;
+            }
+            count.put(v, c - 1);
+        }
+        return true;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool canBeEqual(vector<int>& target, vector<int>& arr) {
+        unordered_map<int, int> count;
+        for (int v : target) {
+            count[v]++;
+        }
+        for (int v : arr) {
+            if (count[v] == 0) {
+                return false;
+            }
+            count[v]--;
+        }
+        return true;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given two integer arrays <code>target</code> and <code>arr</code> of equal length, in one step you can select any non-empty subarray of <code>arr</code> and reverse it. Return <code>true</code> if you can make <code>arr</code> equal to <code>target</code>, otherwise <code>false</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: target = [1,2,3,4], arr = [2,4,1,3]<br>Output: true<br>Explanation: Reverse [2,4,1] to get [1,4,2,3], then [4,2], then [4,3] — arr becomes [1,2,3,4]. Many other sequences also work.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: target = [7], arr = [7]<br>Output: true</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: target = [3,7,9], arr = [3,7,11]<br>Output: false<br>Explanation: arr has no 9, and reversing can never create one.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>target.length == arr.length</code></li><li><code>1 &lt;= target.length &lt;= 1000</code></li><li><code>1 &lt;= target[i], arr[i] &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Reversing a subarray only changes <strong>order</strong>. It preserves the multiset of values: every value in <code>arr</code> stays in <code>arr</code>, just somewhere else. So the goal is reachable exactly when both arrays hold the same values with the same multiplicities.</p><p>That turns a puzzle about rearrangement steps into a counting problem. Count what <code>target</code> needs, then spend those counts on <code>arr</code>. If a spend ever finds an empty pile, the multisets differ and no sequence of reversals can fix it.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Count Target, Spend on Arr',
+        content: `<p>Two passes: build the needed counts, then spend them.</p><ol><li>For each value in <code>target</code>, increment <code>count[v]</code>.</li><li>For each value in <code>arr</code>: if <code>count[v]</code> is 0 (or missing), return <code>false</code> — this value is not owed.</li><li>Otherwise decrement <code>count[v]</code> — one needed copy used up.</li><li>If every value of <code>arr</code> is spent successfully, return <code>true</code>. Lengths are equal, so all counts must reach exactly 0.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>target = [1,2,3,4]</code>, <code>arr = [2,4,1,3]</code>:</p><ol><li><strong>Count target:</strong> 1:1, 2:1, 3:1, 4:1.</li><li><strong>arr value 2:</strong> count 1 → 0.</li><li><strong>arr value 4:</strong> count 1 → 0.</li><li><strong>arr value 1:</strong> count 1 → 0.</li><li><strong>arr value 3:</strong> count 1 → 0. Return <strong>true</strong>.</li></ol><p style="margin-top:12px;">Failure check on <code>target = [3,7,9]</code>, <code>arr = [3,7,11]</code>: after spending 3 and 7, value 11 has count 0 — return <strong>false</strong>. No reversal sequence could ever invent a 9.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Two linear passes over arrays of length N, with constant-time hash map operations.</p><p><strong>Space Complexity: O(N)</strong> — The count map can hold up to N distinct values. (Values are bounded by 1000 here, so a fixed-size array would also work.)</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Operations Define Invariants:</strong> Ask what a step can never change (here, the multiset). The invariant is often the whole characterization of reachable states.</li><li><strong>Counts Beat Positions:</strong> When any ordering is reachable, comparing sorted arrays or frequency maps settles the question without simulating steps.</li><li><strong>Fail Fast on Spend:</strong> Decrement-as-you-go detects a mismatch at the first impossible value instead of after a full comparison.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Sort both arrays and compare</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N log N)</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;">Equal after sorting means equal multisets. Simple, but pays for sorting it never uses.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Frequency count and spend (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">O(N)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Count target, spend on arr, fail at the first unowed value.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'for (int v : arr)',
+      end: 'count.put(v, c - 1);',
+      explanation: 'The first loop records how many of each value target needs. The second spends them on arr: a value whose counter is already 0 can never be produced by reversals, so return false immediately.',
+    },
+  },
+
+  'palindrome-from-letters': {
+    slug: 'palindrome-from-letters',
+    title: 'Palindrome From Letters',
+    number: 409,
+    difficulty: 'Easy',
+    tags: ['String', 'Hash Table', 'Greedy'],
+    description: 'Given a string of lowercase and uppercase letters, return the length of the longest palindrome that can be built from those letters.',
+    leetcodeUrl: 'https://leetcode.com/problems/longest-palindrome/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int longestPalindrome(String s) {
+        Map<Character, Integer> count = new HashMap<>();
+        for (char ch : s.toCharArray()) {
+            count.put(ch, count.getOrDefault(ch, 0) + 1);
+        }
+        int length = 0;
+        boolean hasOdd = false;
+        for (int c : count.values()) {
+            length += (c / 2) * 2;
+            if (c % 2 == 1) {
+                hasOdd = true;
+            }
+        }
+        return length + (hasOdd ? 1 : 0);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int longestPalindrome(string s) {
+        unordered_map<char, int> count;
+        for (char ch : s) {
+            count[ch]++;
+        }
+        int length = 0;
+        bool hasOdd = false;
+        for (auto& p : count) {
+            length += (p.second / 2) * 2;
+            if (p.second % 2 == 1) {
+                hasOdd = true;
+            }
+        }
+        return length + (hasOdd ? 1 : 0);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a string <code>s</code> of lowercase and uppercase English letters, return the length of the longest palindrome that can be built with those letters. Letters are case sensitive: <code>"Aa"</code> is not a palindrome.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "abccccdd"<br>Output: 7<br>Explanation: One longest palindrome that can be built is "dccaccd".</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "a"<br>Output: 1</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= s.length &lt;= 2000</code></li><li><code>s</code> consists of lowercase and/or uppercase English letters only.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>A palindrome reads the same forwards and backwards, so every letter except possibly the single centre must appear in a <strong>mirrored pair</strong>. From a count of <code>c</code> for one letter, you can use <code>(c / 2) * 2</code> letters in pairs — the even part.</p><p>Leftovers are the odd counts. At most one leftover can become the centre, gaining exactly 1. So: sum the even parts, then add 1 if any letter had an odd count. Order of the input string never matters, only the counts.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Count, Pair the Evens, One Centre',
+        content: `<ol><li>Count every character in a hash map (case sensitive — <code>'A'</code> and <code>'a'</code> are different keys).</li><li>For each count <code>c</code>, add <code>(c / 2) * 2</code> to the length: the letters usable in mirrored pairs.</li><li>Remember whether any count was odd.</li><li>Return the paired length plus 1 if an odd count exists (one centre letter), else the paired length.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = "abccccdd"</code>:</p><ol><li><strong>Counts:</strong> a=1, b=1, c=4, d=2.</li><li><strong>a:</strong> (1/2)*2 = 0 paired; odd → remember a centre is possible.</li><li><strong>b:</strong> 0 paired; odd again (still just one centre allowed).</li><li><strong>c:</strong> (4/2)*2 = 4 paired.</li><li><strong>d:</strong> (2/2)*2 = 2 paired. Paired total = 6, plus 1 centre = <strong>7</strong>.</li></ol><p style="margin-top:12px;">One palindrome of length 7: <code>"dccaccd"</code> — d and c pairs mirror around the centre c. The unused a (or b) is simply left out.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — One pass to count the string, one pass over at most 52 distinct letters.</p><p><strong>Space Complexity: O(1)</strong> — At most 52 distinct keys (26 lowercase + 26 uppercase), independent of input length. Equivalently, a fixed-size array indexed by character works.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Structure First, Counts Second:</strong> A palindrome is pairs plus at most one centre. Naming that structure turns the problem into arithmetic on frequencies.</li><li><strong>Odd Counts Only Buy One:</strong> Ten odd-count letters still add just +1, not +10. The centre slot is unique.</li><li><strong>Case Is a Key:</strong> Hash maps keyed by <code>char</code> keep <code>'A'</code> and <code>'a'</code> separate automatically — lowercasing first would be a bug here.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Build and try palindromes</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N²) or worse</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;">Searching arrangements is unnecessary — only counts matter.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Count evens + one centre (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">O(1)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Pairs contribute (c/2)*2 each; a single odd count adds the centre.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'for (int c : count.values())',
+      end: 'if (c % 2 == 1) {',
+      explanation: 'Each count contributes its even part, (c / 2) * 2, as mirrored pairs. Any odd count only sets a flag: exactly one unpaired letter may sit in the centre, adding 1 at the end.',
+    },
+  },
+
+  'root-to-leaf-sum-check': {
+    slug: 'root-to-leaf-sum-check',
+    title: 'Root-to-Leaf Sum Check',
+    number: 112,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Depth-First Search', 'Breadth-First Search'],
+    description: 'Given a binary tree and a target sum, return true if some path from the root down to a leaf adds up exactly to the target.',
+    leetcodeUrl: 'https://leetcode.com/problems/path-sum/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean hasPathSum(TreeNode root, int targetSum) {
+        if (root == null) {
+            return false;
+        }
+        if (root.left == null && root.right == null) {
+            return root.val == targetSum;
+        }
+        int remaining = targetSum - root.val;
+        return hasPathSum(root.left, remaining) || hasPathSum(root.right, remaining);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool hasPathSum(TreeNode* root, int targetSum) {
+        if (root == nullptr) {
+            return false;
+        }
+        if (root->left == nullptr && root->right == nullptr) {
+            return root->val == targetSum;
+        }
+        int remaining = targetSum - root->val;
+        return hasPathSum(root->left, remaining) || hasPathSum(root->right, remaining);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of a binary tree and an integer <code>targetSum</code>, return <code>true</code> if the tree has a root-to-leaf path such that adding up all values along the path equals <code>targetSum</code>. A leaf is a node with no children.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [5,4,8,11,null,13,4,7,2,null,null,null,1], targetSum = 22<br>Output: true<br>Explanation: The path 5 -&gt; 4 -&gt; 11 -&gt; 2 sums to 22.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1,2,3], targetSum = 5<br>Output: false<br>Explanation: Path sums are 1+2=3 and 1+3=4; neither is 5.</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [], targetSum = 0<br>Output: false<br>Explanation: An empty tree has no root-to-leaf path.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes is in <code>[0, 5000]</code>.</li><li><code>-1000 &lt;= Node.val &lt;= 1000</code></li><li><code>-1000 &lt;= targetSum &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Instead of carrying a running sum down and comparing at the end, carry the <strong>remaining</strong> sum: at each node subtract its value, and ask the children to make up the rest. The question shrinks as you descend.</p><p>Two base cases finish it. A null node can never complete a path — return false, even if the remaining sum is 0, because an empty tree has no leaf. At a leaf, the path ends here, so it works exactly when the leaf value equals what remains.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Subtract on the Way Down',
+        content: `<ol><li>If <code>root</code> is null, return <code>false</code>.</li><li>If <code>root</code> is a leaf (both children null), return <code>root.val == targetSum</code>.</li><li>Otherwise recurse into both children with <code>targetSum - root.val</code> and return the logical OR: either side completing the path is enough.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace the successful branch on Example 1, <code>targetSum = 22</code>:</p><ol><li><strong>Root 5:</strong> not a leaf; remaining = 22 - 5 = 17 for its children.</li><li><strong>Node 4 (left):</strong> remaining = 17 - 4 = 13.</li><li><strong>Node 11 (left of 4):</strong> remaining = 13 - 11 = 2.</li><li><strong>Node 2 (right of 11):</strong> a leaf, and 2 == 2 — return <strong>true</strong>. Path sum 5+4+11+2 = 22.</li></ol><p style="margin-top:12px;">The other branches (through 8, 13, 7, 1) never satisfy the leaf equality, but one success is enough because of the OR.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — In the worst case every node is visited once; a successful leaf can end the search earlier via short-circuit OR.</p><p><strong>Space Complexity: O(H)</strong> — Recursion depth equals the tree height H: O(log N) balanced, O(N) skewed. Negative values mean you cannot prune by overshooting the target.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Subtract Instead of Accumulate:</strong> Passing "what is still needed" makes the leaf test a single equality and removes a sum parameter.</li><li><strong>Leaf Means Both Children Null:</strong> Testing only one null child mistakes internal nodes for leaves — the classic way to pass Example 1 and fail hidden cases.</li><li><strong>Null Is Not a Zero Leaf:</strong> An empty tree returns false even when targetSum is 0; there is no path at all.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Level-order BFS with path sums</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(W)</td><td style="padding:12px 16px;font-size:13px;">Carry each node's path sum in a queue; check leaves when dequeued. Iterative, needs a queue.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Remaining-sum recursion (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">O(H)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Subtract node.val as you descend; the leaf equality decides.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (root.left == null && root.right == null)',
+      end: 'return root.val == targetSum;',
+      explanation: 'Only a leaf can complete a root-to-leaf path. If both children are null, the path works exactly when the leaf value equals the remaining target passed down from the ancestors.',
+    },
+  },
+
+  'subtree-pattern-hunt': {
+    slug: 'subtree-pattern-hunt',
+    title: 'Subtree Pattern Hunt',
+    number: 572,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Depth-First Search', 'Binary Tree'],
+    description: 'Given two binary trees, return true if the second tree appears exactly — same shape and same values — as a subtree somewhere inside the first.',
+    leetcodeUrl: 'https://leetcode.com/problems/subtree-of-another-tree/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean isSubtree(TreeNode root, TreeNode subRoot) {
+        if (subRoot == null) {
+            return true;
+        }
+        if (root == null) {
+            return false;
+        }
+        if (isSameTree(root, subRoot)) {
+            return true;
+        }
+        return isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot);
+    }
+
+    private boolean isSameTree(TreeNode a, TreeNode b) {
+        if (a == null && b == null) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        if (a.val != b.val) {
+            return false;
+        }
+        return isSameTree(a.left, b.left) && isSameTree(a.right, b.right);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool isSubtree(TreeNode* root, TreeNode* subRoot) {
+        if (subRoot == nullptr) {
+            return true;
+        }
+        if (root == nullptr) {
+            return false;
+        }
+        if (isSameTree(root, subRoot)) {
+            return true;
+        }
+        return isSubtree(root->left, subRoot) || isSubtree(root->right, subRoot);
+    }
+
+private:
+    bool isSameTree(TreeNode* a, TreeNode* b) {
+        if (a == nullptr && b == nullptr) {
+            return true;
+        }
+        if (a == nullptr || b == nullptr) {
+            return false;
+        }
+        if (a->val != b->val) {
+            return false;
+        }
+        return isSameTree(a->left, b->left) && isSameTree(a->right, b->right);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the roots of two binary trees <code>root</code> and <code>subRoot</code>, return <code>true</code> if there is a subtree of <code>root</code> with the same structure and node values as <code>subRoot</code> and <code>false</code> otherwise. A subtree of a binary tree <code>tree</code> consists of a node in <code>tree</code> and all of its descendants. The tree <code>tree</code> itself is also a subtree of <code>tree</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [3,4,5,1,2], subRoot = [4,1,2]<br>Output: true<br>Explanation: The whole subtree rooted at node 4 matches [4,1,2] exactly.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [3,4,5,1,2,null,null,null,null,0], subRoot = [4,1,2]<br>Output: false<br>Explanation: Node 2 has an extra child 0, so the subtree at 4 is no longer exactly [4,1,2].</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in <code>root</code> is in <code>[1, 2000]</code>.</li><li>The number of nodes in <code>subRoot</code> is in <code>[1, 1000]</code>.</li><li><code>-1000 &lt;= root.val, subRoot.val &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>"Appears as a subtree" means somewhere inside <code>root</code> there is a node whose entire descendant pattern equals <code>subRoot</code>. So there are two jobs: <strong>search</strong> every node of <code>root</code> as a candidate top, and <strong>compare</strong> a candidate against <code>subRoot</code> exactly — values and nulls both.</p><p>The compare job is just two trees being identical, which is a familiar recursion: both null is a match, one null is a mismatch, different values mismatch, otherwise both children must match. The search job walks root depth-first, tries the compare at each node, and continues left/right if it fails.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Try Every Candidate, Compare Exactly',
+        content: `<ol><li>In <code>isSubtree(root, subRoot)</code>, handle empty cases: an empty pattern matches anywhere (<code>true</code>), an empty host with a non-empty pattern never matches (<code>false</code>).</li><li>Run <code>isSameTree(root, subRoot)</code>. If it matches here, return <code>true</code>.</li><li>Otherwise recurse into the left and right children of <code>root</code> with the same <code>subRoot</code> — every node gets its turn as candidate.</li><li><code>isSameTree(a, b)</code> returns true only for identical shape and values: both null, or equal values with both children identical.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>root = [3,4,5,1,2]</code>, <code>subRoot = [4,1,2]</code>:</p><ol><li><strong>Try node 3:</strong> compare 3 vs pattern top 4 — values differ, so no match at the root.</li><li><strong>Search left to node 4:</strong> values match (4 = 4). Compare children: left 1 = 1, right 2 = 2, and both sides end together (null vs null).</li><li><strong>isSameTree returns true</strong> — return <strong>true</strong>.</li></ol><p style="margin-top:12px;">Trap check (Example 2): if node 2 had a child 0, the exact compare would reach a spot where pattern has null but root has 0 — one-null mismatch. That is why a value-only preorder match is not enough; nulls must line up too.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(M × N)</strong> — In the worst case the exact compare (up to M nodes, the pattern size) runs at every one of the N nodes of root. Early value mismatches usually cut this down in practice.</p><p><strong>Space Complexity: O(H)</strong> — Recursion depth is bounded by tree height for both the search walk and the compare. (An O(M + N) string-encoding approach exists, but exact recursion is clearer here.)</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Split Search From Compare:</strong> "Find it somewhere" plus "is this candidate exact" are two clean recursions. Mixing them into one walk makes the null handling muddy.</li><li><strong>Nulls Are Part of the Pattern:</strong> Example 2 fails only because of an extra child. A subtree match is exact structure, not just matching values in preorder.</li><li><strong>One Null vs Both Null:</strong> In isSameTree, both-null is true and exactly-one-null is false — swapping those two lines breaks every extra-child case.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Preorder string encoding with markers</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(M + N)</span></td><td style="padding:12px 16px;font-size:13px;">O(M + N)</td><td style="padding:12px 16px;font-size:13px;">Serialize both trees with explicit null markers, then substring-search. Fast, but encoding edge cases bite.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">Search + exact compare (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(M × N)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">O(H)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Try isSameTree at every node; recurse left/right on failure.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (isSameTree(root, subRoot))',
+      end: 'return true;',
+      explanation: 'At each candidate node, run the exact structural compare. A match finishes immediately; otherwise the search recurses into both children so every node gets tried as the pattern top.',
+    },
+  },
+
+  'bit-difference-count': {
+    slug: 'bit-difference-count',
+    title: 'Bit Difference Count',
+    number: 461,
+    difficulty: 'Easy',
+    tags: ['Bit Manipulation'],
+    description: 'Given two integers, return how many bit positions differ between them — the count of positions where one has a 1 and the other has a 0.',
+    leetcodeUrl: 'https://leetcode.com/problems/hamming-distance/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int hammingDistance(int x, int y) {
+        int xor = x ^ y;
+        int count = 0;
+        while (xor != 0) {
+            count += xor & 1;
+            xor >>= 1;
+        }
+        return count;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int hammingDistance(int x, int y) {
+        int xr = x ^ y;
+        int count = 0;
+        while (xr != 0) {
+            count += xr & 1;
+            xr >>= 1;
+        }
+        return count;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>The <strong>Hamming distance</strong> between two integers is the number of positions at which the corresponding bits are different. Given two integers <code>x</code> and <code>y</code>, return the Hamming distance between them.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: x = 1, y = 4<br>Output: 2<br>Explanation:<br>&nbsp;&nbsp;&nbsp;&nbsp;1   (0001)<br>&nbsp;&nbsp;&nbsp;&nbsp;4   (0100)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↑&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↑<br>The above arrows point to positions where the corresponding bits are different.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: x = 3, y = 1<br>Output: 1</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>0 &lt;= x, y &lt;= 2<sup>31</sup> - 1</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Compare bits position by position: same bits contribute 0, different bits contribute 1. XOR does exactly this comparison for all positions at once — it produces 1 where the bits differ and 0 where they agree. So the Hamming distance is simply <strong>the number of 1 bits in the XOR</strong>.</p><p>For x = 1 (0001) and y = 4 (0100), the XOR is 0101: two 1 bits, two differing positions, answer 2. Counting set bits in a number is a small loop: take the lowest bit with <code>&amp; 1</code>, shift right, repeat until nothing is left.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: XOR, Then Count the 1 Bits',
+        content: `<ol><li>Compute <code>xor = x ^ y</code>. Every 1 in this result marks a position where x and y differ.</li><li>While <code>xor</code> is non-zero: add its lowest bit (<code>xor &amp; 1</code>) to the count, then shift right by one (<code>xor &gt;&gt;= 1</code>) to examine the next position.</li><li>Return the count. (Java also offers <code>Integer.bitCount(xor)</code> for the same job in one call.)</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>x = 1</code>, <code>y = 4</code>:</p><ol><li><strong>XOR:</strong> 0001 ^ 0100 = 0101. The 1 bits sit at positions 0 and 2 — exactly where 1 and 4 differ.</li><li><strong>Step 1:</strong> lowest bit of 0101 is 1 → count = 1; shift → 0010.</li><li><strong>Step 2:</strong> lowest bit of 0010 is 0 → count stays 1; shift → 0001.</li><li><strong>Step 3:</strong> lowest bit is 1 → count = 2; shift → 0, loop ends. Return <strong>2</strong>.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(B)</strong> — B is the number of bits examined, at most 31 for the given constraints (and only up to the highest set bit of the XOR in this loop). Effectively constant.</p><p><strong>Space Complexity: O(1)</strong> — One working XOR value and one counter.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>XOR Is a Difference Detector:</strong> Same bits cancel to 0, different bits become 1. Whenever a problem asks "where do these differ", XOR is the first move.</li><li><strong>Counting Set Bits:</strong> <code>x &amp; 1</code> reads the lowest bit; <code>x &gt;&gt;= 1</code> moves to the next. The loop naturally stops at the highest 1, no fixed 32 rounds needed.</li><li><strong>Equal Numbers Give Zero Fast:</strong> If x == y the XOR is 0 and the loop body never runs — the answer falls out without a special case.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border-color);"><td style="padding:12px 16px;font-weight:500;">Compare 32 bit pairs with masks</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(32)</span></td><td style="padding:12px 16px;font-size:13px;">O(1)</td><td style="padding:12px 16px;font-size:13px;">Extract bit i from both numbers with (n &gt;&gt; i) &amp; 1 and compare. Correct but verbose.</td></tr><tr><td style="padding:12px 16px;font-weight:500;">XOR + count set bits (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.07);padding:2px 8px;border-radius:4px;color:#c2410c;font-weight:500;">O(B)</span></td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">O(1)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">XOR marks every difference as a 1; count them.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'int xor = x ^ y;',
+      end: 'count += xor & 1;',
+      explanation: 'XOR produces a 1 exactly at positions where x and y differ, so the answer is the set-bit count of xor. The loop adds the lowest bit each round and shifts right to examine the next position.',
+    },
+  },
+
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {
