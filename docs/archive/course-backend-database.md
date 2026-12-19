@@ -1,4 +1,4 @@
-# 5. Backend & Database Logic
+# 6. Backend & Database Logic
 
 This file explains how our app talks to the database, how authentication works, and how data flows from the user's click to a stored record and back.
 

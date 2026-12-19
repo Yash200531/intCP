@@ -1,4 +1,4 @@
-# 3. Tailwind CSS & Styling System
+# 4. Tailwind CSS & Styling System
 
 Tailwind CSS is a utility-first CSS framework. Instead of writing CSS in a separate file, you add tiny classes directly to your HTML/JSX elements.
 

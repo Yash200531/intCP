@@ -1,11 +1,22 @@
-# intCP -- one-command deploy to Oracle Cloud
-# Usage (from anywhere):  cd C:\Users\yashkumar\Desktop\Coding\Website && .\deploy.ps1
-# Requires: SSH key at C:\Safe\.ssh\ssh-key-2026-09-18.key
+# intCP -- manual deploy to the Oracle Cloud VM (PowerShell fallback)
+# The canonical deploy is GitHub Actions: every push to main runs
+# .github/workflows/deploy.yml, which builds and ships to the server.
+# Use this script only when you cannot use that flow.
+#
+# Before running, set these environment variables (no paths/IPs are
+# hard-coded in this repo):
+#   $env:INTCP_SSH_KEY = "C:\path\to\your-ssh-key.key"   # your private SSH key
+#   $env:INTCP_SERVER  = "ubuntu@your-server-ip"          # user@server host/IP
+# Usage (from the repo root):  .\deploy\deploy.ps1
 
 $ErrorActionPreference = 'Stop'
-$KEY   = "C:\Safe\.ssh\ssh-key-2026-09-18.key"
-$SRV   = "ubuntu@130.210.6.130"
-$ROOT  = "C:\Users\yashkumar\Desktop\Coding\Website"
+
+if (-not $env:INTCP_SSH_KEY) { throw "Set INTCP_SSH_KEY to your SSH private key path first." }
+if (-not $env:INTCP_SERVER)  { throw "Set INTCP_SERVER (e.g. ubuntu@your-server-ip) first." }
+
+$KEY = $env:INTCP_SSH_KEY
+$SRV = $env:INTCP_SERVER
+$ROOT = Split-Path -Parent $PSScriptRoot
 
 function Remote($cmd) {
     ssh -i $KEY -o BatchMode=yes $SRV $cmd
@@ -24,7 +35,7 @@ Write-Host "[2/5] Committing..." -ForegroundColor Cyan
 git add -A
 $msg = Read-Host "  Commit message (press Enter to skip)"
 if ($msg) {
-    git -c user.name="yash200531" -c user.email="deewayyash@gmail.com" commit -m $msg
+    git commit -m $msg   # uses your repo-configured git identity
 }
 
 # 3. Push to GitHub
@@ -62,6 +73,6 @@ Remove-Item $archive -Force -ErrorAction SilentlyContinue
 
 # Verify
 Start-Sleep 2
-$r = Invoke-WebRequest "http://130.210.6.130/" -UseBasicParsing -TimeoutSec 10
+$r = Invoke-WebRequest ("http://" + ($SRV -split "@")[-1] + "/") -UseBasicParsing -TimeoutSec 10
 Write-Host "`nSite: HTTP $($r.StatusCode) -- $([math]::Round($r.RawContentLength/1KB)) KB" -ForegroundColor Green
 Write-Host "Done. intcp.online is updated.`n" -ForegroundColor Green

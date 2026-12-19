@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# intCP
 
-## Getting Started
+Interactive, animated walkthroughs for coding-practice problems — live at [intcp.online](https://intcp.online).
 
-First, run the development server:
+Every problem gets a full page: the intuition and approach steps with a dry run, easy-to-follow Java and C++ solutions, complexity notes, common pitfalls, an interactive step-by-step animation, a Manim video where one exists, and per-problem Further Reading links. No jumping straight to a readymade solution, and no googling tutorials one problem at a time.
+
+Built in the open — contributions, issues, suggestions and features are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Pages
+
+- `/` — home, with live counts (walkthroughs from site data; LeetCode solved count fetched hourly with a daily sync fallback)
+- `/problems` — all walkthroughs, searchable and filterable
+- `/problems/[slug]` — a single walkthrough with its animation and Further Reading
+- `/collections` — walkthroughs grouped into pattern collections, built together with the community on GitHub
+- `/manim` — Manim animation gallery; matching videos are also embedded on their walkthroughs
+- `/about` — about the project and its author
+- `/lets-talk` — community page (coming soon)
+
+## Stack
+
+- Next.js 16 (App Router), React 19, TypeScript
+- Tailwind CSS v4, shadcn/ui components, Lucide icons
+- GSAP and Motion for the interactive visualizations
+- TinyFish TinySearch (server-side) for per-problem Further Reading
+- Deployed on an Oracle Cloud VM behind Caddy; GitHub Actions builds and ships every push to `main`
+
+## Local setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.local.example .env.local   # set TINYFISH_API_KEY (server-side only, never commit it)
+npm run dev                        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Checks before any PR:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project structure
 
-## Learn More
+- `app/` — routes: home, problems, collections, manim, about, lets-talk, and the TinySearch API route
+- `lib/problems.ts` — walkthrough data (the source of truth for pages and counts)
+- `lib/collections.ts` — pattern collections, derived from problem tags
+- `lib/manim.ts` — Manim video registry for the gallery and walkthrough embeds
+- `lib/animationMap.ts` — maps each walkthrough slug to its interactive animation
+- `components/animations/` — one interactive animation per walkthrough
+- `manim/` — ManimCE scene sources; rendered videos live in `public/manim/`
+- `deploy/` — Caddyfile, systemd unit, server setup script and deploy notes
+- `docs/` — project analysis, course notes and roadmap (historical drafts in `docs/archive/`)
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pushing to `main` deploys automatically via GitHub Actions (`.github/workflows/deploy.yml`): it builds the app, ships the source to the Oracle Cloud VM, installs, rebuilds and restarts the service. See [deploy/DEPLOY.md](deploy/DEPLOY.md) for details, server layout and the manual fallback script.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Contributing
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the env/secrets rules, how to add a walkthrough or a Manim animation, and the required checks.

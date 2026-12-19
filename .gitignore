@@ -46,3 +46,6 @@ next-env.d.ts
 
 intcp-release.zip
 intcp-release.tar.gz
+
+# local build output
+/build.log

@@ -1,4 +1,4 @@
-# 6. Shadcn UI & Component Architecture
+# 8. Shadcn UI & Component Architecture
 
 Shadcn UI is completely different from traditional component libraries like Bootstrap or Material UI. **It is NOT an npm package.** You do not run `npm install shadcn-ui`. Instead, Shadcn provides a CLI (Command Line Interface) that copies raw, fully functional React code directly into your `components/ui/` folder. **Why?** Because it gives you 100% ownership. If you want a button to behave differently, you don't have to fight a library's rigid rules—you just open `button.tsx` and change the code.
 

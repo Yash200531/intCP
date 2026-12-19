@@ -1,4 +1,4 @@
-# 5. Database (Turso) & Auth (Clerk) Syntax
+# 7. Database (Turso) & Auth (Clerk) Syntax
 
 This is how our frontend talks to our backend to store permanent data (like Spaced Repetition scores).
 

@@ -1,4 +1,4 @@
-# 4. Framer Motion Syntax Breakdown
+# 5. Framer Motion Syntax Breakdown
 
 Framer Motion is the library we use to make things move. Instead of writing complex CSS keyframes, we replace standard HTML tags with `<motion.tag>` and give them simple instructions.
 

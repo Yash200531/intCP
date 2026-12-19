@@ -1,4 +1,4 @@
-# 2. Tailwind CSS Syntax Breakdown
+# 3. Tailwind CSS Syntax Breakdown
 
 Tailwind is a "utility-first" CSS framework. Instead of writing separate `.css` files, you apply tiny, single-purpose classes directly to your HTML elements.
 
