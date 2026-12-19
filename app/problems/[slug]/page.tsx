@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getProblemBySlug, getAllProblems } from '@/lib/problems';
 import { hasAnimationComponent } from '@/lib/animationMap';
+import { getManimByProblemSlug } from '@/lib/manim';
 import ProblemPageContent from '@/components/ProblemPageContent';
 
 // Generate static params for all 9 problem pages (SSG)
@@ -47,6 +48,7 @@ export default async function ProblemDetailPage({
 
   // Build TOC items from problem sections + code section
   const tocItems = [
+    ...(getManimByProblemSlug(slug) ? [{ id: 'manim-video', title: 'Watch: Manim Intuition' }] : []),
     ...problem.sections.map((section) => ({
       id: section.id,
       title: section.title,
