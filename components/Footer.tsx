@@ -3,6 +3,7 @@ import Link from 'next/link';
 const INTERNAL_LINKS = [
   { name: 'Home', href: '/' },
   { name: 'Problems', href: '/problems' },
+  { name: 'Collections', href: '/collections' },
   { name: "Let's Talk", href: '/lets-talk' },
   { name: 'About', href: '/about' },
 ];
