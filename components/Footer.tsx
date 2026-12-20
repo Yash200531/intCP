@@ -5,6 +5,7 @@ const INTERNAL_LINKS = [
   { name: 'Problems', href: '/problems' },
   { name: 'Collections', href: '/collections' },
   { name: 'Manim', href: '/manim' },
+  { name: 'Playground', href: '/playground' },
   { name: "Let's Talk", href: '/lets-talk' },
   { name: 'About', href: '/about' },
 ];

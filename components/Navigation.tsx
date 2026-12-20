@@ -11,6 +11,7 @@ const NAV_TABS = [
   { name: 'Problems', path: '/problems' },
   { name: 'Collections', path: '/collections' },
   { name: 'Manim', path: '/manim' },
+  { name: 'Playground', path: '/playground' },
   { name: "Let's Talk", path: '/lets-talk' },
   { name: 'About', path: '/about' },
 ];

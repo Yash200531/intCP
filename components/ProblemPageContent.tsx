@@ -12,6 +12,8 @@ import TableOfContents from '@/components/TableOfContents';
 import DynamicAnimation from '@/components/DynamicAnimation';
 import ExternalResources from '@/components/ExternalResources';
 import ManimEmbed from '@/components/ManimEmbed';
+import LogicPlayground from '@/components/compiler/LogicPlayground';
+import { getLogicTemplate } from '@/lib/logicMode';
 import ProblemContentSections from '@/app/problems/[slug]/ProblemContentSections';
 import { useToast } from '@/components/ToastProvider';
 import type { ProblemData } from '@/lib/problems';
@@ -219,6 +221,17 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
                   </div>
                 )}
               </section>
+
+              {(() => {
+                const logicTemplate = getLogicTemplate(problem.slug);
+                return logicTemplate ? (
+                  <section id="try-logic" className="mb-14 scroll-mt-24">
+                    <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">Try Your Logic</h2>
+                    <hr className="mb-6 border-hairline" />
+                    <LogicPlayground template={logicTemplate} />
+                  </section>
+                ) : null;
+              })()}
 
               {hasAnimation && (
                 <section id="visualization" className="mb-14 scroll-mt-24">

@@ -1,0 +1,93 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import JavaPlayground from '@/components/compiler/JavaPlayground';
+
+export const metadata: Metadata = {
+  title: 'Java Playground — intCP',
+  description:
+    'Write, compile and run Java entirely in your browser. Full-code mode with Scanner input, plus just-logic practice inside walkthroughs. No server execution, no upload.',
+};
+
+export default function PlaygroundPage() {
+  return (
+    <div className="mx-auto max-w-container px-6 py-12">
+      <header className="mb-10 max-w-[720px]">
+        <span className="font-mono text-sm text-ink-muted-48">{'// run java, right here'}</span>
+        <h1 className="mt-2 text-3xl font-semibold text-ink">
+          <span className="inline-flex items-baseline">
+            <span className="text-ink">int</span>
+            <span className="font-bold text-primary">CP</span>
+          </span>{' '}
+          playground
+        </h1>
+        <p className="mt-3 text-[17px] leading-[1.47] text-ink-muted-80">
+          Write a full Java program, give it Scanner input, and run it. Your code compiles and runs
+          entirely in your browser, inside an isolated worker — nothing is uploaded to a server and
+          no Java runs on the intCP server. The first load downloads the Java engine (about 7.9 MB)
+          once, behind the loading animation; after that it is cached in your browser and runs feel
+          smooth.
+        </p>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink-muted-80">
+          Want only the problem logic? Open any walkthrough with a logic editor (
+          <Link href="/problems/target-pair-match" className="font-medium text-primary underline-offset-4 hover:underline">
+            try Target Pair Match
+          </Link>
+          ) and edit just the Solution method — intCP supplies the imports, harness and helper
+          classes around it.
+        </p>
+      </header>
+
+      <JavaPlayground />
+
+      <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
+        <div className="docs-card p-5">
+          <h2 className="m-0 text-base font-semibold text-ink">How it stays safe</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
+            <li>Your code runs only inside a dedicated Web Worker, never on the main page thread.</li>
+            <li>Every run starts with a fresh in-memory file system. Nothing is saved between runs.</li>
+            <li>A hard timeout stops runaway code and terminates its worker.</li>
+            <li>Code and input sizes are capped, and output is always shown as plain text.</li>
+            <li>Nothing auto-runs from a link. Code runs only when you press Run.</li>
+          </ul>
+        </div>
+        <div className="docs-card p-5">
+          <h2 className="m-0 text-base font-semibold text-ink">Honest limits</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
+            <li>The first engine download is heavy, especially on slow connections.</li>
+            <li>Each run still pays compile + generate time in your browser.</li>
+            <li>The runtime is a browser subset of Java, anchored to Java 21 APIs even though the compiler takes newer syntax.</li>
+            <li>Logic-mode harness tests are visible on the walkthrough page, so use them for practice, not as an exam judge.</li>
+          </ul>
+        </div>
+      </section>
+
+      <p className="m-0 mt-8 text-xs leading-relaxed text-ink-muted-48">
+        Java engine:{' '}
+        <a
+          href="https://github.com/live-codes/java"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4 hover:text-primary"
+        >
+          @live-codes/java-wasm
+        </a>{' '}
+        (Apache-2.0; javac + TeaVM fork by Live Codes), self-hosted from{' '}
+        <a href="/java-wasm/LICENSE" className="underline underline-offset-4 hover:text-primary">
+          /java-wasm/LICENSE
+        </a>{' '}
+        and{' '}
+        <a
+          href="/java-wasm/THIRD-PARTY-NOTICES.md"
+          className="underline underline-offset-4 hover:text-primary"
+        >
+          THIRD-PARTY-NOTICES
+        </a>
+        . Prefer reading first?{' '}
+        <Link href="/problems" className="underline underline-offset-4 hover:text-primary">
+          Browse the walkthroughs
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}

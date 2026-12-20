@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored @live-codes/java-wasm engine bundle (served as static assets):
+    "public/java-wasm/**",
   ]),
 ]);
 
