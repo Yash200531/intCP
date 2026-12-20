@@ -79,8 +79,67 @@ function netBraces(maskedLine: string): number {
  * collapses runs of blank lines to one. Lines that sit fully inside a
  * string literal or block comment are left untouched.
  */
+/**
+ * Split crammed one-liner code onto separate lines at statement boundaries
+ * ({, } and depth-0 semicolons), decided on the masked copy so braces and
+ * semicolons inside strings/comments never split. Array initializers and
+ * empty blocks stay on one line. Positions map 1:1 onto the original.
+ */
+function splitStatements(source: string): string {
+  const masked = maskCode(source);
+  const n = source.length;
+  const breaks = new Set<number>(); // insert a newline before this index
+  const nextNonWs = (from: number): number => {
+    let j = from;
+    while (j < n && /\s/.test(masked[j])) j++;
+    return j;
+  };
+  const prevNonWs = (from: number): number => {
+    let j = from - 1;
+    while (j >= 0 && /\s/.test(masked[j])) j--;
+    return j;
+  };
+  let parenDepth = 0;
+  for (let i = 0; i < n; i++) {
+    const ch = masked[i];
+    if (ch === '(') parenDepth++;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    else if (ch === '{') {
+      const nx = nextNonWs(i + 1);
+      const pv = prevNonWs(i);
+      const prevChar = pv >= 0 ? masked[pv] : '';
+      const prevWord = /([A-Za-z_$][\w$]*)$/.exec(masked.slice(Math.max(0, pv - 20), pv + 1))?.[1] ?? '';
+      const isArrayInit = prevChar === ']' || prevChar === '=' || prevChar === ',' || prevChar === '(' || prevChar === '!' || prevChar === '&' || prevChar === '|';
+      if (nx < n && masked[nx] !== '}' && !isArrayInit && prevWord !== 'return') breaks.add(i + 1);
+    } else if (ch === '}') {
+      const pv = prevNonWs(i);
+      if (pv >= 0 && masked[pv] !== '{') breaks.add(i);
+      const nx = nextNonWs(i + 1);
+      const word = /^([A-Za-z_$][\w$]*)/.exec(masked.slice(nx, nx + 10))?.[1] ?? '';
+      if (['else', 'catch', 'finally', 'while'].includes(word)) breaks.add(i + 1);
+      else if (nx < n && masked[nx] !== '}') breaks.add(i + 1);
+    } else if (ch === ';' && parenDepth === 0) {
+      const nx = nextNonWs(i + 1);
+      if (nx < n && masked[nx] !== '}') breaks.add(i + 1);
+    }
+  }
+  if (breaks.size === 0) return source;
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    // Skip a break that would double an existing newline (allowing the
+    // indentation spaces already sitting after that newline).
+    if (breaks.has(i) && out.length > 0 && source[i] !== '\n') {
+      let j = i - 1;
+      while (j >= 0 && (source[j] === ' ' || source[j] === '\t')) j--;
+      if (j < 0 || source[j] !== '\n') out += '\n';
+    }
+    out += source[i];
+  }
+  return out;
+}
+
 export function formatJavaCode(source: string): string {
-  const normalized = source.replace(/\r\n?/g, '\n');
+  const normalized = splitStatements(source.replace(/\r\n?/g, '\n'));
   const maskedLines = maskCode(normalized).split('\n');
   const lines = normalized.split('\n');
   const out: string[] = [];
@@ -224,6 +283,17 @@ export function fixJavaCode(source: string, options: FixOptions): FixResult {
       return `class ${name}`;
     });
   } else {
+    const maskedNow = maskCode(code);
+    const allClasses = [...maskedNow.matchAll(/\bclass\s+(\w+)/g)].map((m) => m[1]);
+    if (!allClasses.includes(options.publicClassName) && allClasses.length === 1) {
+      const only = allClasses[0];
+      const at = maskedNow.search(new RegExp(`\\bclass\\s+${only}\\b`));
+      if (at >= 0) {
+        const nameAt = maskedNow.indexOf(only, at);
+        code = code.slice(0, nameAt) + options.publicClassName + code.slice(nameAt + only.length);
+        note(`Renamed class ${only} to class ${options.publicClassName}.`);
+      }
+    }
     const pub = code.match(/\bpublic\s+(?:final\s+)?class\s+(\w+)/);
     if (pub && pub[1] !== options.publicClassName) {
       code = code.replace(
