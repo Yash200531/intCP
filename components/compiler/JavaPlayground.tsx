@@ -134,6 +134,16 @@ export default function JavaPlayground() {
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [copied, setCopied] = useState(false);
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow the editor with the code (CSS max-height caps it; beyond the
+  // cap the textarea scrolls internally instead of stretching the page).
+  useEffect(() => {
+    const el = codeRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [code]);
 
   const initEngine = useCallback(async () => {
     setEngineFailed(null);
@@ -357,6 +367,7 @@ export default function JavaPlayground() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <EditorSideTools tools={tools} label="Code editor tools" />
         <textarea
+          ref={codeRef}
           id="java-playground-code"
           value={code}
           onChange={(event) => {
@@ -366,7 +377,7 @@ export default function JavaPlayground() {
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          className="min-h-[320px] w-full min-w-0 flex-1 resize-y rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
+          className="min-h-[420px] max-h-[70vh] w-full min-w-0 flex-1 resize-y overflow-y-auto rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 sm:min-h-[500px] sm:max-h-[640px]"
         />
       </div>
       <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
