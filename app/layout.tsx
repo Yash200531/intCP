@@ -8,9 +8,9 @@ import Footer from '@/components/Footer';
 import './globals.css';
 import { cn } from "@/lib/utils";
 
-const playfairDisplayHeading = Playfair_Display({subsets:['latin'],variable:'--font-heading'});
+const playfairDisplayHeading = Playfair_Display({subsets:['latin'],variable:'--font-heading',preload:false,display:'swap'});
 
-const notoSans = Noto_Sans({subsets:['latin'],variable:'--font-sans'});
+const notoSans = Noto_Sans({subsets:['latin'],variable:'--font-sans',preload:false,display:'swap'});
 
 const inter = Inter({
   subsets: ['latin'],

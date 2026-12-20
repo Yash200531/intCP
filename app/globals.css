@@ -789,6 +789,21 @@ pre code {
   }
 }
 
+/* Manim client-side player in fullscreen: the container (stage +
+   controls) fills the screen, the SVG stage letterboxes itself. */
+.manim-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+.manim-player:fullscreen .manim-player-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.manim-player:fullscreen .manim-player-controls {
+  flex-shrink: 0;
+}
+
 /* ----------------------------------------------------------
    ACCESSIBILITY — REDUCED MOTION
 ---------------------------------------------------------- */

@@ -22,7 +22,8 @@ export default function ManimEmbed({ slug }: { slug: string }) {
       <hr className="mb-6 border-hairline" />
       <p className="mb-5 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
         A short Manim animation for the feeling behind this problem, rendered
-        live in your browser, before the steps.{' '}
+        live in your browser — no video file is downloaded. Watch it here
+        first, before the steps.{' '}
         <Link
           href="/manim"
           className="font-medium text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"

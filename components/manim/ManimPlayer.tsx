@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Maximize, Minimize, Pause, Play, RotateCcw } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { manimAnimationMap, type ManimSceneProps } from '@/lib/manimAnimationMap';
 
@@ -32,6 +32,25 @@ function formatTime(totalSeconds: number): string {
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/**
+ * Cover-frame time (seconds) shown before the first play, per slug.
+ * Each value is the moment where the title, the main visual and the
+ * caption are all on screen but the final answer line has not appeared
+ * yet (checked against the old saved posters in git history only as a
+ * frame reference). The cover is the scene itself drawn live at that
+ * time in the browser — no poster/image/video files are stored or
+ * sent. Pressing play (or scrubbing) switches to the real timeline,
+ * which starts at 0.
+ */
+const POSTER_TIMES: Record<string, number> = {
+  'water-held-between-bars': 7.4,
+  'binary-signal-streak': 9.0,
+  'linked-list-cycle': 11.4,
+  'tree-height-measure': 9.3,
+  'target-pair-match': 7.8,
+  'bracket-balance': 10.9,
+};
+
 interface ManimPlayerProps {
   slug: string;
   title: string;
@@ -52,7 +71,14 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
   const timeRef = useRef(0);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  // False until the visitor presses play/scrubs: until then the stage
+  // shows the live cover frame (posterTime) instead of a black t=0.
+  const [started, setStarted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const duration = durationSeconds;
+  const posterTime = Math.min(POSTER_TIMES[slug] ?? 1.2, duration);
+  const sceneTime = started ? time : posterTime;
 
   useEffect(() => {
     if (!playing) return;
@@ -99,11 +125,50 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
     };
   }, []);
 
+  // Fullscreen is offered only where the browser supports element
+  // fullscreen (e.g. hidden on iPhone Safari, which lacks it).
+  // We fullscreen the whole player container — stage plus controls —
+  // and track fullscreenchange so the icon flips, including when the
+  // visitor exits with Esc (handled natively by the browser).
+  useEffect(() => {
+    const check = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      setFullscreenSupported(
+        document.fullscreenEnabled && typeof el.requestFullscreen === 'function',
+      );
+      setIsFullscreen(document.fullscreenElement === el);
+    };
+    check();
+    document.addEventListener('fullscreenchange', check);
+    return () => document.removeEventListener('fullscreenchange', check);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      } else {
+        const result = el.requestFullscreen();
+        if (result && typeof result.catch === 'function') {
+          void result.catch(() => undefined);
+        }
+      }
+    } catch {
+      // Unsupported or rejected by the browser: stay in normal view.
+    }
+  }, []);
+
   const togglePlay = useCallback(() => {
     if (playing) {
       setPlaying(false);
       return;
     }
+    // First play leaves the cover frame and starts from the beginning
+    // (timeRef is still 0, so the timeline runs normally from t=0).
+    setStarted(true);
     if (timeRef.current >= duration) {
       timeRef.current = 0;
       setTime(0);
@@ -112,26 +177,28 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
   }, [playing, duration]);
 
   const replay = useCallback(() => {
+    setStarted(true);
     timeRef.current = 0;
     setTime(0);
     setPlaying(true);
   }, []);
 
   const onScrub = useCallback((value: number) => {
+    setStarted(true);
     timeRef.current = value;
     setTime(value);
   }, []);
 
   if (!Scene) return null;
 
-  const ended = !playing && time >= duration;
+  const ended = started && !playing && time >= duration;
 
   return (
-    <div ref={containerRef} className="bg-black text-white">
-      <div className="aspect-video w-full" role="img" aria-label={`${title} animation`}>
-        <Scene time={time} />
+    <div ref={containerRef} className="manim-player bg-black text-white">
+      <div className="manim-player-stage aspect-video w-full" role="img" aria-label={`${title} animation`}>
+        <Scene time={sceneTime} />
       </div>
-      <div className="flex items-center gap-3 border-t border-white/10 px-4 py-3">
+      <div className="manim-player-controls flex items-center gap-3 border-t border-white/10 px-4 py-3">
         <button
           type="button"
           onClick={togglePlay}
@@ -153,14 +220,24 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
           min={0}
           max={duration}
           step={0.05}
-          value={time}
+          value={started ? time : 0}
           onChange={(event) => onScrub(Number(event.target.value))}
           aria-label={`${title} timeline`}
           className="min-w-0 flex-1 accent-emerald-400"
         />
         <span className="shrink-0 font-mono text-xs text-white/70">
-          {formatTime(time)} / {formatTime(duration)}
+          {formatTime(started ? time : 0)} / {formatTime(duration)}
         </span>
+        {fullscreenSupported && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? `Exit fullscreen ${title}` : `Enter fullscreen ${title}`}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 motion-reduce:transition-none"
+          >
+            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+          </button>
+        )}
       </div>
     </div>
   );

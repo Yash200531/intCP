@@ -41,8 +41,9 @@ export default function ManimPage() {
         </h1>
         <p className="mt-3 text-[17px] text-ink-muted-80 leading-[1.47]">
           Short Manim animations for the feeling behind a problem — before you
-          read a single step. Each one is drawn live in your browser (no
-          video files to download). {MANIM_ANIMATIONS.length} animations across{' '}
+          read a single step. Every animation here is rendered live in
+          your browser — no video is downloaded from the server.{' '}
+          {MANIM_ANIMATIONS.length} animations across{' '}
           {topics.length} topics, and every one links to its full walkthrough
           for the approach, dry run and code. The step-by-step interactive
           visualizations on those pages still do the detailed teaching; these
