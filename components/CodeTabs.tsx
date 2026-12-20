@@ -14,63 +14,75 @@ const LANGUAGE_LABELS: Record<string, string> = {
 
 /**
  * Basic syntax highlighting using token CSS classes from globals.css.
- * Handles keywords, strings, comments, numbers, types, and punctuation.
+ * Handles keywords, strings, comments, numbers, and types.
+ *
+ * Tokenizes the raw code in a single left-to-right pass and escapes each
+ * segment as it is emitted. The previous implementation ran sequential
+ * regex replacements over HTML it had already inserted, so later passes
+ * (e.g. the keyword pass, where `class` is a keyword) matched inside the
+ * `class="token-..."` attributes of its own spans and corrupted them.
+ * Browsers then rendered fragments like `class="token-number">0` as
+ * visible text in the snippets.
  */
-function highlightCode(code: string, language: string): string {
-  // Escape HTML first
-  let escaped = code
+function escapeHtml(text: string): string {
+  return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
 
-  // Apply syntax highlighting with token classes
-  // Order matters: comments and strings first to avoid highlighting inside them
+const JAVA_KEYWORDS = new Set(
+  'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null'.split(
+    '|'
+  )
+);
+const CPP_KEYWORDS = new Set(
+  'alignas|alignof|and|and_eq|asm|auto|bitand|bitor|bool|break|case|catch|char|char8_t|char16_t|char32_t|class|compl|concept|const|consteval|constexpr|constinit|const_cast|continue|co_await|co_return|co_yield|decltype|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|false|float|for|friend|goto|if|inline|int|long|mutable|namespace|new|noexcept|not|not_eq|nullptr|operator|or|or_eq|private|protected|public|register|reinterpret_cast|requires|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|thread_local|throw|true|try|typedef|typeid|typename|union|unsigned|using|virtual|void|volatile|wchar_t|while|xor|xor_eq|string|vector|unordered_map|map|set'.split(
+    '|'
+  )
+);
 
-  // Single-line comments
-  escaped = escaped.replace(
-    /(\/\/[^\n]*)/g,
-    '<span class="token-comment">$1</span>'
-  );
+// One pass over the raw code: comments and strings first (so their contents
+// are never re-tokenized), then numbers, then identifiers/keywords.
+const TOKEN_REGEX =
+  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|([A-Za-z_][A-Za-z0-9_]*)/g;
 
-  // Multi-line comments
-  escaped = escaped.replace(
-    /(\/\*[\s\S]*?\*\/)/g,
-    '<span class="token-comment">$1</span>'
-  );
+function highlightCode(code: string, language: string): string {
+  const keywords = language === 'java' ? JAVA_KEYWORDS : CPP_KEYWORDS;
+  let result = '';
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
 
-  // Strings (double-quoted)
-  escaped = escaped.replace(
-    /("(?:[^"\\]|\\.)*")/g,
-    '<span class="token-string">$1</span>'
-  );
+  TOKEN_REGEX.lastIndex = 0;
+  while ((match = TOKEN_REGEX.exec(code)) !== null) {
+    result += escapeHtml(code.slice(lastIndex, match.index));
+    const [, comment, stringLiteral, number, identifier] = match;
 
-  // Strings (single-quoted)
-  escaped = escaped.replace(
-    /('(?:[^'\\]|\\.)*')/g,
-    '<span class="token-string">$1</span>'
-  );
+    if (comment) {
+      result += `<span class="token-comment">${escapeHtml(comment)}</span>`;
+    } else if (stringLiteral) {
+      result += `<span class="token-string">${escapeHtml(stringLiteral)}</span>`;
+    } else if (number) {
+      result += `<span class="token-number">${escapeHtml(number)}</span>`;
+    } else if (identifier) {
+      if (keywords.has(identifier)) {
+        result += `<span class="token-keyword">${escapeHtml(identifier)}</span>`;
+      } else if (/^[A-Z]/.test(identifier)) {
+        result += `<span class="token-type">${escapeHtml(identifier)}</span>`;
+      } else {
+        result += escapeHtml(identifier);
+      }
+    }
 
-  // Numbers
-  escaped = escaped.replace(
-    /\b(\d+(?:\.\d+)?)\b/g,
-    '<span class="token-number">$1</span>'
-  );
+    lastIndex = TOKEN_REGEX.lastIndex;
+    if (match[0] === '') {
+      TOKEN_REGEX.lastIndex += 1;
+      lastIndex = TOKEN_REGEX.lastIndex;
+    }
+  }
 
-  // Language keywords
-  const javaKeywords = 'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null';
-  const cppKeywords = 'alignas|alignof|and|and_eq|asm|auto|bitand|bitor|bool|break|case|catch|char|char8_t|char16_t|char32_t|class|compl|concept|const|consteval|constexpr|constinit|const_cast|continue|co_await|co_return|co_yield|decltype|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|false|float|for|friend|goto|if|inline|int|long|mutable|namespace|new|noexcept|not|not_eq|nullptr|operator|or|or_eq|private|protected|public|register|reinterpret_cast|requires|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|thread_local|throw|true|try|typedef|typeid|typename|union|unsigned|using|virtual|void|volatile|wchar_t|while|xor|xor_eq|string|vector|unordered_map|map|set';
-
-  const keywords = language === 'java' ? javaKeywords : cppKeywords;
-  const keywordRegex = new RegExp(`\\b(${keywords})\\b`, 'g');
-  escaped = escaped.replace(keywordRegex, '<span class="token-keyword">$1</span>');
-
-  // Common types (capitalized identifiers like Map, Integer, Solution, etc.)
-  escaped = escaped.replace(
-    /\b([A-Z][a-zA-Z0-9]*)\b/g,
-    '<span class="token-type">$1</span>'
-  );
-
-  return escaped;
+  result += escapeHtml(code.slice(lastIndex));
+  return result;
 }
 
 export default function CodeTabs({ solutions }: CodeTabsProps) {
