@@ -37,6 +37,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'root-to-leaf-sum-check': () => import('@/components/animations/RootToLeafSumCheckAnimation'),
   'subtree-pattern-hunt': () => import('@/components/animations/SubtreePatternHuntAnimation'),
   'bit-difference-count': () => import('@/components/animations/BitDifferenceCountAnimation'),
+  'bucket-splash-fill': () => import('@/components/animations/BucketSplashFillAnimation'),
+  'letter-rows-on-keyboard': () => import('@/components/animations/LetterRowsOnKeyboardAnimation'),
+  'island-edge-measure': () => import('@/components/animations/IslandEdgeMeasureAnimation'),
+  'regrouped-key-format': () => import('@/components/animations/RegroupedKeyFormatAnimation'),
+  'balanced-tree-check': () => import('@/components/animations/BalancedTreeCheckAnimation'),
 };
 
 /**

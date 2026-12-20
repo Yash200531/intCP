@@ -2692,6 +2692,555 @@ public:
     },
   },
 
+  'bucket-splash-fill': {
+    slug: 'bucket-splash-fill',
+    title: 'Bucket Splash Fill',
+    number: 733,
+    difficulty: 'Easy',
+    tags: ['Array', 'Depth-First Search', 'Breadth-First Search', 'Matrix'],
+    description: 'Recolour the connected patch of same-colour cells touching a start pixel to a new colour, leaving every other cell untouched.',
+    leetcodeUrl: 'https://leetcode.com/problems/flood-fill/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int[][] floodFill(int[][] image, int sr, int sc, int color) {
+        int oldColor = image[sr][sc];
+        if (oldColor != color) {
+            dfs(image, sr, sc, oldColor, color);
+        }
+        return image;
+    }
+
+    private void dfs(int[][] image, int r, int c, int oldColor, int color) {
+        if (r < 0 || r >= image.length || c < 0 || c >= image[0].length) {
+            return;
+        }
+        if (image[r][c] != oldColor) {
+            return;
+        }
+        image[r][c] = color;
+        dfs(image, r + 1, c, oldColor, color);
+        dfs(image, r - 1, c, oldColor, color);
+        dfs(image, r, c + 1, oldColor, color);
+        dfs(image, r, c - 1, oldColor, color);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    vector<vector<int>> floodFill(vector<vector<int>>& image, int sr, int sc, int color) {
+        int oldColor = image[sr][sc];
+        if (oldColor != color) {
+            dfs(image, sr, sc, oldColor, color);
+        }
+        return image;
+    }
+
+private:
+    void dfs(vector<vector<int>>& image, int r, int c, int oldColor, int color) {
+        if (r < 0 || r >= (int)image.size() || c < 0 || c >= (int)image[0].size()) {
+            return;
+        }
+        if (image[r][c] != oldColor) {
+            return;
+        }
+        image[r][c] = color;
+        dfs(image, r + 1, c, oldColor, color);
+        dfs(image, r - 1, c, oldColor, color);
+        dfs(image, r, c + 1, oldColor, color);
+        dfs(image, r, c - 1, oldColor, color);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>An image is an <code>m x n</code> grid of integers. You are given a starting pixel <code>(sr, sc)</code> and a new <code>color</code>. Recolour the entire connected area that has the same colour as the starting pixel — connected means sharing a side (up, down, left, right), not just a corner — and return the updated image.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: image = [[1,1,1],[1,1,0],[1,0,1]], sr = 1, sc = 1, color = 2<br>Output: [[2,2,2],[2,2,0],[2,0,1]]<br>Explanation: The splash repaints the six connected 1s around the start. The 1 at the bottom-right is cut off by 0s, so it stays 1.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: image = [[0,0,0],[0,0,0]], sr = 0, sc = 0, color = 0<br>Output: [[0,0,0],[0,0,0]]</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= m, n &lt;= 50</code></li><li><code>0 &lt;= image[i][j], color &lt; 2^16</code></li><li><code>0 &lt;= sr &lt; m</code>, <code>0 &lt;= sc &lt; n</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Think of a paint bucket in a graphics editor: it repaints one connected patch of one colour. The patch is exactly the cells reachable from the start by stepping side-to-side through cells that still hold the old colour.</p><p>Two details carry the whole solution. First, paint a cell <strong>before</strong> stepping to its neighbours — the new colour then doubles as the visited mark, because a painted cell no longer equals the old colour and is never processed twice. Second, if the new colour already equals the old colour, do nothing at all: painting would change nothing visually, but the search would loop forever because painted cells would still look unpainted.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Depth-First Splash',
+        content: `<ol><li>Read <code>oldColor = image[sr][sc]</code>. If it already equals the new <code>color</code>, return the image unchanged.</li><li>Run a DFS from <code>(sr, sc)</code> carrying <code>oldColor</code> and <code>color</code>.</li><li>In the DFS, stop if the cell is out of bounds or its value is not <code>oldColor</code> — that cell is outside the patch, or already painted.</li><li>Otherwise paint the cell, then recurse into its four neighbours.</li></ol><p style="margin-top:12px;">A queue-based BFS in four directions does the identical repaint; only the visit order changes.</p>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on Example 1, start <code>(1, 1)</code>, old colour 1, new colour 2:</p><ol><li><strong>Paint (1,1)</strong> — the cell becomes 2. Neighbours: up (0,1) is 1, left (1,0) is 1, right (1,2) is 0, down (2,1) is 0.</li><li><strong>From (0,1):</strong> paint it; its neighbours (0,0) and (0,2) are still 1 — paint both.</li><li><strong>From (1,0):</strong> paint it; its down neighbour (2,0) is 1 — paint it. Bottom row (2,1) is 0, so the spread stops.</li><li><strong>Result:</strong> six cells repainted. The corner 1 at (2,2) was never reached — every path to it crosses a 0.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(M × N)</strong> — Each cell is painted at most once and examined a constant number of times from its neighbours.</p><p><strong>Space Complexity: O(M × N)</strong> — Worst case the recursion stack depth reaches the size of the painted patch (a skewed call chain). The grid itself is modified in place.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Painting Is Visiting:</strong> Recolouring before recursing marks the cell visited for free. No separate visited set is needed when the new colour differs from the old.</li><li><strong>The Equal-Colour Trap:</strong> If old and new colours match, the same trick breaks — painted cells still pass the colour test and the DFS never ends. Guard it once at the top.</li><li><strong>Connectivity Is Reachability:</strong> "Connected area" on a grid always means "reachable by 4-direction steps through matching cells". Flood fill, island counting and grid DFS are this one idea in different costumes.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">DFS paint-on-entry (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(M × N)</span></td><td style="padding:12px 16px;font-size:13px;">O(M × N) stack</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Paint first, then spread. The new colour is the visited mark.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fdfaf3;"><td style="padding:12px 16px;font-weight:500;">BFS with a queue</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(M × N)</span></td><td style="padding:12px 16px;font-size:13px;">O(M × N) queue</td><td style="padding:12px 16px;font-size:13px;">Same repaint, level by level instead of diving deep.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'image[r][c] = color;',
+      end: 'dfs(image, r + 1, c, oldColor, color);',
+      explanation: 'Paint before spreading. The repainted cell no longer equals oldColor, so the colour check at the top stops neighbours from painting it a second time — the new colour doubles as the visited mark.',
+    },
+  },
+
+  'letter-rows-on-keyboard': {
+    slug: 'letter-rows-on-keyboard',
+    title: 'Letter Rows on Keyboard',
+    number: 500,
+    difficulty: 'Easy',
+    tags: ['Array', 'Hash Table', 'String'],
+    description: 'Return the words that can be typed using letters from only one row of the American keyboard, treating upper and lower case as the same row.',
+    leetcodeUrl: 'https://leetcode.com/problems/keyboard-row/',
+    solutions: [
+      {
+        language: 'java',
+        code: `import java.util.*;
+
+class Solution {
+    public String[] findWords(String[] words) {
+        int[] rowOf = new int[26];
+        String[] rows = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+        for (int r = 0; r < rows.length; r++) {
+            for (char ch : rows[r].toCharArray()) {
+                rowOf[ch - 'a'] = r;
+            }
+        }
+        List<String> result = new ArrayList<>();
+        for (String word : words) {
+            int firstRow = rowOf[Character.toLowerCase(word.charAt(0)) - 'a'];
+            boolean oneRow = true;
+            for (char ch : word.toCharArray()) {
+                if (rowOf[Character.toLowerCase(ch) - 'a'] != firstRow) {
+                    oneRow = false;
+                    break;
+                }
+            }
+            if (oneRow) {
+                result.add(word);
+            }
+        }
+        return result.toArray(new String[0]);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `#include <string>
+#include <vector>
+using namespace std;
+
+class Solution {
+public:
+    vector<string> findWords(vector<string>& words) {
+        int rowOf[26] = {};
+        string rows[3] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+        for (int r = 0; r < 3; r++) {
+            for (char ch : rows[r]) {
+                rowOf[ch - 'a'] = r;
+            }
+        }
+        vector<string> result;
+        for (string& word : words) {
+            int firstRow = rowOf[tolower(word[0]) - 'a'];
+            bool oneRow = true;
+            for (char ch : word) {
+                if (rowOf[tolower(ch) - 'a'] != firstRow) {
+                    oneRow = false;
+                    break;
+                }
+            }
+            if (oneRow) {
+                result.push_back(word);
+            }
+        }
+        return result;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given an array of strings <code>words</code>, return the words that can be typed using letters of the alphabet on <strong>only one row</strong> of an American keyboard. The rows are <code>qwertyuiop</code>, <code>asdfghjkl</code> and <code>zxcvbnm</code>. Comparison is case-insensitive: <code>A</code> and <code>a</code> sit on the same row.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: words = ["Hello","Alaska","Dad","Peace"]<br>Output: ["Alaska","Dad"]<br>Explanation: Alaska and Dad use only home-row letters. Hello mixes the top row (H is not top — e, o are) with the home row, and Peace mixes rows too.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: words = ["omk"]<br>Output: []</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: words = ["adsdf","sfd"]<br>Output: ["adsdf","sfd"]</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= words.length &lt;= 20</code></li><li><code>1 &lt;= words[i].length &lt;= 100</code></li><li><code>words[i]</code> consists of English letters, upper and lower case.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>The whole problem is a lookup table wearing a costume. Every letter already knows its row — there are only 26 letters — so precompute <code>rowOf[letter]</code> once. After that, a word qualifies exactly when every letter reports the <strong>same row number</strong> as its first letter.</p><p>Lowercasing before lookup is the only subtlety: <code>A</code> must land in the same bucket as <code>a</code>. Subtracting <code>'a'</code> turns a letter into an array index, which keeps the table a plain array instead of a hash map.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Row Table + Same-Row Check',
+        content: `<ol><li>Build <code>rowOf[26]</code> by walking the three row strings and stamping each letter with its row index (0, 1 or 2).</li><li>For each word, record the row of its first letter, lowercased.</li><li>Scan the rest of the word: if any letter belongs to a different row, reject the word immediately.</li><li>If the scan finishes without a mismatch, the word uses one row — add it to the result.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on Example 1, <code>words = ["Hello", "Alaska", "Dad", "Peace"]</code>:</p><ol><li><strong>Hello:</strong> first letter H is row 1 (home). Next letter e is row 0 — mismatch, reject.</li><li><strong>Alaska:</strong> A is row 1. l, a, s, k, a are all row 1 — keep <code>"Alaska"</code>.</li><li><strong>Dad:</strong> D is row 1, a is row 1, d is row 1 — keep <code>"Dad"</code>.</li><li><strong>Peace:</strong> P is row 0, e is row 0, but a is row 1 — mismatch, reject.</li></ol><p style="margin-top:12px;">Result: <code>["Alaska", "Dad"]</code>, in the original input order.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(total letters)</strong> — Building the table is O(26); each word is scanned once and can stop at its first mismatch.</p><p><strong>Space Complexity: O(26) + O(answer)</strong> — The row table is constant; the returned list holds the qualifying words.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Precompute the Classification:</strong> When the universe is tiny (26 letters, 3 rows), a lookup table beats repeated <code>contains</code> checks on row strings.</li><li><strong>Normalise Case Once, Centrally:</strong> Lowercase every letter at lookup time so case handling never leaks into the word logic.</li><li><strong>First Letter Sets the Standard:</strong> Comparing every later letter to the first letter's row is the one comparison that decides membership — no need to test against all three rows.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Row-string contains checks</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(L × row length)</span></td><td style="padding:12px 16px;font-size:13px;">O(1)</td><td style="padding:12px 16px;font-size:13px;">Works, but rescans the row strings for every letter.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fdfaf3;"><td style="padding:12px 16px;font-weight:500;">rowOf[26] table (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(L)</span></td><td style="padding:12px 16px;font-size:13px;">O(1) table</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Stamp each letter's row once; then one comparison per letter.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'int firstRow = rowOf[Character.toLowerCase(word.charAt(0)) - \'a\'];',
+      end: 'if (oneRow) {',
+      explanation: 'The first letter fixes the row every other letter must match. Lowercasing before the table lookup makes upper and lower case land on the same row, exactly as the keyboard does.',
+    },
+  },
+
+  'island-edge-measure': {
+    slug: 'island-edge-measure',
+    title: 'Island Edge Measure',
+    number: 463,
+    difficulty: 'Easy',
+    tags: ['Array', 'Depth-First Search', 'Breadth-First Search', 'Matrix', 'Counting'],
+    description: 'Given a grid holding exactly one island of 1s, count the island perimeter: every side of a land cell that faces water or the grid edge.',
+    leetcodeUrl: 'https://leetcode.com/problems/island-perimeter/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int islandPerimeter(int[][] grid) {
+        int perimeter = 0;
+        int rows = grid.length;
+        int cols = grid[0].length;
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c] != 1) {
+                    continue;
+                }
+                for (int[] d : dirs) {
+                    int nr = r + d[0];
+                    int nc = c + d[1];
+                    if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || grid[nr][nc] == 0) {
+                        perimeter++;
+                    }
+                }
+            }
+        }
+        return perimeter;
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int islandPerimeter(vector<vector<int>>& grid) {
+        int perimeter = 0;
+        int rows = grid.size();
+        int cols = grid[0].size();
+        int dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c] != 1) {
+                    continue;
+                }
+                for (auto& d : dirs) {
+                    int nr = r + d[0];
+                    int nc = c + d[1];
+                    if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || grid[nr][nc] == 0) {
+                        perimeter++;
+                    }
+                }
+            }
+        }
+        return perimeter;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>You are given <code>rows x cols</code> grid of non-negative integers where <code>grid[i][j] = 1</code> means land and <code>0</code> means water. The grid contains <strong>exactly one island</strong> (connected land cells), with no lakes inside it. Return the perimeter of the island — the total length of its boundary.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: grid = [[0,1,0,0],[1,1,1,0],[0,1,0,0],[1,1,0,0]]<br>Output: 16</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: grid = [[1]]<br>Output: 4<br>Explanation: The single cell has four sides, all on the boundary.</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: grid = [[1,0]]<br>Output: 4</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>rows, cols &lt;= 100</code></li><li><code>grid[i][j]</code> is <code>0</code> or <code>1</code></li><li>The number of cells with <code>grid[i][j] = 1</code> is at most <code>16</code>.</li><li>There is exactly one island.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Forget tracing the outline as a shape. The perimeter is just a sum over land cells: each land cell has 4 sides, and a side counts exactly when the neighbour across it is <strong>not land</strong> — water or off the grid.</p><p>That turns a geometry question into a counting question. Walk every cell; for each land cell, look at its four neighbours and add 1 for every neighbour that is missing or water. Shared sides between two land cells are counted by neither, which is exactly right: interior edges are not perimeter.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Count Exposed Sides',
+        content: `<ol><li>Initialise <code>perimeter = 0</code>.</li><li>For every cell holding land (<code>1</code>), check its four neighbours (down, up, right, left).</li><li>A side adds 1 when the neighbour is outside the grid or is water (<code>0</code>).</li><li>A side adds 0 when the neighbour is land — that edge is shared inside the island.</li><li>Return the total.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on the small island <code>[[1,1],[1,0]]</code> (perimeter 8):</p><ol><li><strong>Cell (0,0):</strong> up is off-grid (+1), left is off-grid (+1), right is land (0), down is land (0). Running total: 2.</li><li><strong>Cell (0,1):</strong> up off-grid (+1), right off-grid (+1), left land (0), down is water (+1). Total: 5.</li><li><strong>Cell (1,0):</strong> down off-grid (+1), left off-grid (+1), up land (0), right is water (+1). Total: 8.</li></ol><p style="margin-top:12px;">The water cell contributes nothing. Three land cells, eight exposed sides — and no outline tracing anywhere.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(rows × cols)</strong> — One pass over the grid with four constant neighbour checks per land cell.</p><p><strong>Space Complexity: O(1)</strong> — Only the running total and the direction list are stored (the grid is read, never modified).</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Count Contributions, Not Shapes:</strong> Many grid answers are sums of per-cell contributions. Asking "what does this cell add?" is simpler than tracing the global shape.</li><li><strong>Shared Edges Cancel:</strong> Two land cells sharing a side hide that side from both counts — the local rule produces the global perimeter for free.</li><li><strong>Read-Only Beats Marking:</strong> Unlike flood fill, this needs no visited marking at all. Not every grid problem needs a DFS; sometimes a plain scan is the whole algorithm.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">DFS boundary walk</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(cells)</span></td><td style="padding:12px 16px;font-size:13px;">O(cells) stack</td><td style="padding:12px 16px;font-size:13px;">Visit only island cells and count exposed sides — same count, extra traversal machinery.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fdfaf3;"><td style="padding:12px 16px;font-weight:500;">Per-cell side counting (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(rows × cols)</span></td><td style="padding:12px 16px;font-size:13px;">O(1)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Every land cell adds its exposed sides; shared sides add nothing.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || grid[nr][nc] == 0) {',
+      end: 'perimeter++;',
+      explanation: 'A land side belongs to the perimeter exactly when the neighbour across it is off the grid or water. Land neighbours add nothing — that shared edge is interior to the island.',
+    },
+  },
+
+  'regrouped-key-format': {
+    slug: 'regrouped-key-format',
+    title: 'Regrouped Key Format',
+    number: 482,
+    difficulty: 'Medium',
+    tags: ['String', 'Counting'],
+    description: 'Strip the dashes from a licence key, uppercase it, then regroup the characters from the right in blocks of k, joined by dashes.',
+    leetcodeUrl: 'https://leetcode.com/problems/license-key-formatting/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public String licenseKeyFormatting(String s, int k) {
+        StringBuilder cleaned = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (ch != '-') {
+                cleaned.append(Character.toUpperCase(ch));
+            }
+        }
+        StringBuilder result = new StringBuilder();
+        int count = 0;
+        for (int i = cleaned.length() - 1; i >= 0; i--) {
+            result.append(cleaned.charAt(i));
+            count++;
+            if (count == k && i > 0) {
+                result.append('-');
+                count = 0;
+            }
+        }
+        return result.reverse().toString();
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `#include <string>
+using namespace std;
+
+class Solution {
+public:
+    string licenseKeyFormatting(string s, int k) {
+        string cleaned;
+        for (char ch : s) {
+            if (ch != '-') {
+                cleaned.push_back(toupper(ch));
+            }
+        }
+        string result;
+        int count = 0;
+        for (int i = (int)cleaned.size() - 1; i >= 0; i--) {
+            result.push_back(cleaned[i]);
+            count++;
+            if (count == k && i > 0) {
+                result.push_back('-');
+                count = 0;
+            }
+        }
+        reverse(result.begin(), result.end());
+        return result;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>You are given a licence key string <code>s</code> and an integer <code>k</code>. The key may contain lowercase letters, uppercase letters, digits and dashes. Reformat it in the standard format: <strong>all letters uppercase</strong>, no dashes except as group separators, and characters grouped <strong>from the right</strong> in groups of at most <code>k</code> characters. The first (leftmost) group may be shorter than <code>k</code>.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "5F3Z-2e-9-w", k = 4<br>Output: "5F3Z-2E9W"</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "2-5g-3-J", k = 2<br>Output: "2-5G-3J"</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = "--a-a-a-a--", k = 2<br>Output: "AA-AA"</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= s.length &lt;= 10^5</code></li><li><code>s</code> consists of alphanumeric characters and <code>'-'</code>.</li><li><code>1 &lt;= k &lt;= 10^4</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Grouping is anchored at the <strong>right</strong> — every group except possibly the first has exactly <code>k</code> characters. That single fact decides the algorithm: build the answer from the right end, counting characters, and drop a dash after every <code>k</code> characters.</p><p>Before grouping, normalise the key: remove every old dash and uppercase every letter. Building backwards then reversing at the end is the comfortable way to lay down the rightmost group first; the leftover partial group naturally ends up at the front after the reverse.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Clean, Then Group From the Right',
+        content: `<ol><li>Scan <code>s</code> once, keeping only non-dash characters, uppercased, into a cleaned string.</li><li>Walk the cleaned string right-to-left, appending each character to the result and counting characters in the current group.</li><li>Every time the count reaches <code>k</code> (and characters remain), append a dash and reset the count. The <code>i &gt; 0</code> guard prevents a trailing dash at the very front.</li><li>Reverse the result — groups that were built right-to-left now read correctly left-to-right.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on Example 1, <code>s = "5F3Z-2e-9-w"</code>, <code>k = 4</code>:</p><ol><li><strong>Clean:</strong> drop dashes and uppercase: <code>"5F3Z2E9W"</code> (8 characters).</li><li><strong>Walk from the right:</strong> append W, 9, E, 2 — count reaches 4, insert a dash. Result so far (backwards): <code>"W9E2-"</code>.</li><li><strong>Keep walking:</strong> append Z, 3, F, 5 — count reaches 4 again but no characters remain, so no dash.</li><li><strong>Reverse:</strong> <code>"5F3Z-2E9W"</code>. Return it.</li></ol><p style="margin-top:12px;">Example 3 shows the guard earning its keep: four cleaned letters with <code>k = 2</code> would end with count hitting 2 exactly at the first character — without <code>i &gt; 0</code> the answer would start with a stray dash.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Two linear passes: one to clean, one to group backwards.</p><p><strong>Space Complexity: O(N)</strong> — The cleaned string and the result are both linear in the key length.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Grouping Direction Is the Problem:</strong> "First group may be shorter" always means count from the right. Building backwards turns the awkward short group into the natural leftover.</li><li><strong>Guard the Boundary:</strong> The dash condition needs both "count full" and "more characters exist". Missing the second guard produces a leading dash on exact-multiple lengths.</li><li><strong>Normalise Before Formatting:</strong> Removing old separators and fixing case up front means the grouping loop only ever sees clean data.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Compute first-group size, chunk forward</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;">Correct, but the modulo arithmetic for the first group is easy to get wrong.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fdfaf3;"><td style="padding:12px 16px;font-weight:500;">Backward grouping (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Count from the right; the short first group is just what remains.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (count == k && i > 0) {',
+      end: "result.append('-');",
+      explanation: 'A dash goes after every k characters counted from the right — but only when characters remain ahead (i > 0). That guard stops a leading dash when the cleaned length is an exact multiple of k.',
+    },
+  },
+
+  'balanced-tree-check': {
+    slug: 'balanced-tree-check',
+    title: 'Balanced Tree Check',
+    number: 110,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Binary Tree', 'Depth-First Search'],
+    description: 'Return true when, at every node, the heights of the left and right subtrees differ by at most one.',
+    leetcodeUrl: 'https://leetcode.com/problems/balanced-binary-tree/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public boolean isBalanced(TreeNode root) {
+        return height(root) != -1;
+    }
+
+    private int height(TreeNode node) {
+        if (node == null) {
+            return 0;
+        }
+        int leftHeight = height(node.left);
+        if (leftHeight == -1) {
+            return -1;
+        }
+        int rightHeight = height(node.right);
+        if (rightHeight == -1) {
+            return -1;
+        }
+        if (Math.abs(leftHeight - rightHeight) > 1) {
+            return -1;
+        }
+        return 1 + Math.max(leftHeight, rightHeight);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    bool isBalanced(TreeNode* root) {
+        return height(root) != -1;
+    }
+
+private:
+    int height(TreeNode* node) {
+        if (node == nullptr) {
+            return 0;
+        }
+        int leftHeight = height(node->left);
+        if (leftHeight == -1) {
+            return -1;
+        }
+        int rightHeight = height(node->right);
+        if (rightHeight == -1) {
+            return -1;
+        }
+        if (abs(leftHeight - rightHeight) > 1) {
+            return -1;
+        }
+        return 1 + max(leftHeight, rightHeight);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of a binary tree, return <code>true</code> if the tree is <strong>height-balanced</strong>: for every node, the height difference between its left and right subtrees is at most 1. Height here means the number of edges on the longest downward path from that node (a lone node has height 0, an empty tree has height -1 in some conventions and 0-height children are used consistently below).</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [3,9,20,null,null,15,7]<br>Output: true<br>Explanation: At the root the subtree heights are 1 and 2 — difference 1. Every other node is a leaf or has one leaf child.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1,2,2,3,3,null,null,4,4]<br>Output: false<br>Explanation: At node 2 (left child of the root) the left subtree has height 2 and the right is empty — difference 2, so the tree is unbalanced even though the root itself looks fine.</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = []<br>Output: true</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes is in <code>[0, 5000]</code>.</li><li><code>-10^4 &lt;= Node.val &lt;= 10^4</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Balanced is a promise every node must keep, not just the root — Example 2's root looks fine while its left child already breaks the rule. So the check has to visit every node, and at each node it needs the heights of both subtrees.</p><p>Heights are computed bottom-up, exactly like the tree-height pattern: a node's height is 1 plus the taller child's height. The trick is what to return when a subtree is already unbalanced: return a sentinel <code>-1</code> that propagates straight up, so ancestors stop doing useless work and the final answer is simply "did -1 ever appear".</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Height With an Unbalanced Sentinel',
+        content: `<ol><li>Define <code>height(node)</code>: a null node has height 0.</li><li>Recurse into the left child. If it returns <code>-1</code>, return <code>-1</code> immediately — unbalanced below means unbalanced, full stop.</li><li>Recurse into the right child with the same early exit.</li><li>If the two heights differ by more than 1, return <code>-1</code>; otherwise return <code>1 + max(leftHeight, rightHeight)</code>.</li><li><code>isBalanced</code> is just <code>height(root) != -1</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on Example 1, <code>root = [3,9,20,null,null,15,7]</code>:</p><ol><li><strong>Leaves 9, 15, 7:</strong> both children null (height 0), difference 0 — each returns height 1.</li><li><strong>Node 20:</strong> left height 1 (node 15), right height 1 (node 7) — difference 0, returns height 2.</li><li><strong>Root 3:</strong> left height 1 (node 9), right height 2 (node 20) — difference 1, allowed. Returns height 3.</li><li><strong>Answer:</strong> height 3 is not -1, so return <strong>true</strong>.</li></ol><p style="margin-top:12px;">In Example 2, node 2's left subtree (height 2) vs its empty right subtree (height 0) differs by 2, so that call returns -1 — and the root receives -1 from its left child and unwinds immediately without checking the right side.</p>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each node is visited once; heights are computed once and reused by parents, with early exit once a violation is found.</p><p><strong>Space Complexity: O(H)</strong> — Recursion depth equals the tree height H: O(log N) balanced, O(N) for a skewed tree.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Every Node Promises:</strong> Checking only the root's balance is the classic wrong answer. The condition is per-node, so the recursion must verify all of them.</li><li><strong>Sentinel Propagation:</strong> Returning -1 for "already broken" lets one return value carry both the height and the verdict — no separate boolean threading.</li><li><strong>Early Exit Falls Out Naturally:</strong> If a child reports -1, the parent returns -1 without touching the other subtree. The short-circuit is structural, not bolted on.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Recompute height at every node</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N²)</span></td><td style="padding:12px 16px;font-size:13px;">O(H)</td><td style="padding:12px 16px;font-size:13px;">Simple to see, but subtree heights are recomputed for every ancestor.</td></tr><tr style="border-bottom:1px solid #f0f0f0;background:#fdfaf3;"><td style="padding:12px 16px;font-weight:500;">Single pass with -1 sentinel (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(H)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Height and verdict travel up together; -1 means stop.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'int leftHeight = height(node.left);',
+      end: 'if (leftHeight == -1) {',
+      explanation: 'If the left subtree already reported -1 (unbalanced somewhere below), return -1 immediately. The sentinel propagates the failure to the root without visiting the rest of the tree.',
+    },
+  },
+
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {

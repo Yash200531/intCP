@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 const LEETCODE_USERNAME = 'yash3100';
-// Verified snapshot (17 Dec 2026), used only if the live LeetCode fetch is
+// Verified snapshot (20 Dec 2026), used only if the live LeetCode fetch is
 // unavailable at build/revalidation time.
-const LEETCODE_SOLVED_FALLBACK = 242;
+const LEETCODE_SOLVED_FALLBACK = 248;
 
 async function getLeetCodeSolvedCount(): Promise<number> {
   try {
