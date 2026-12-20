@@ -1,7 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw } from 'lucide-react';
+import {
+  AlignLeft,
+  Check,
+  Copy,
+  Eraser,
+  Play,
+  RotateCcw,
+  Trash2,
+  Undo2,
+  Wrench,
+} from 'lucide-react';
+import EditorSideTools, { type EditorTool } from '@/components/compiler/EditorSideTools';
+import { fixJavaCode, formatJavaCode } from '@/lib/editorTools';
 import EngineLoading from '@/components/compiler/EngineLoading';
 import {
   ensureJavaRuntime,
@@ -27,6 +39,19 @@ class Main {
 
 const STARTER_INPUT = `5
 1 2 3 4 5`;
+
+const ERASED_SKELETON = `class Main {
+    public static void main(String[] args) {
+        // Write your code here, then press Run.
+    }
+}
+`;
+
+type PendingConfirm = {
+  message: string;
+  confirmLabel: string;
+  run: () => void;
+};
 
 const EXAMPLES: { name: string; code: string; input: string }[] = [
   {
@@ -105,6 +130,10 @@ export default function JavaPlayground() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<JavaRunResult | null>(null);
   const initStarted = useRef(false);
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const initEngine = useCallback(async () => {
     setEngineFailed(null);
@@ -153,9 +182,124 @@ export default function JavaPlayground() {
     }
   }
 
+  function applyCode(next: string, message?: string) {
+    if (next === code) {
+      setNotice(message ?? 'No change.');
+      setConfirm(null);
+      return;
+    }
+    setUndoStack((stack) => [...stack.slice(-19), code]);
+    setCode(next);
+    setResult(null);
+    setConfirm(null);
+    setCopied(false);
+    if (message) setNotice(message);
+  }
+
+  function guardOverwrite(pending: PendingConfirm) {
+    if (code !== STARTER_CODE && code.trim().length > 0) {
+      setConfirm(pending);
+      setNotice(null);
+    } else {
+      pending.run();
+    }
+  }
+
+  function handleFormat() {
+    const formatted = formatJavaCode(code);
+    if (formatted === code) {
+      setNotice('Already formatted.');
+      return;
+    }
+    applyCode(formatted, 'Formatted.');
+  }
+
+  function handleFix() {
+    const { code: fixed, changes } = fixJavaCode(code, { publicClassName: 'Main' });
+    if (fixed === code) {
+      setNotice('Fix found nothing to change. It tidies imports and the class name only - logic mistakes still need a run to see.');
+      return;
+    }
+    applyCode(fixed, changes.length > 0 ? `Fixed: ${changes.join(' ')}` : 'Fixed imports / class name.');
+  }
+
+  function handleReset() {
+    if (code === STARTER_CODE && input === STARTER_INPUT) {
+      setNotice('Already at the starter code and input.');
+      return;
+    }
+    guardOverwrite({
+      message: 'Reset code and input back to the starter? Your current edits will be replaced (Undo brings the code back).',
+      confirmLabel: 'Reset it',
+      run: () => {
+        applyCode(STARTER_CODE, 'Reset to the starter code and input.');
+        setInput(STARTER_INPUT);
+      },
+    });
+  }
+
+  function handleClean() {
+    setResult(null);
+    setInput('');
+    setConfirm(null);
+    setNotice('Output and input cleared. Your code is untouched.');
+  }
+
+  function handleErase() {
+    if (code === ERASED_SKELETON) {
+      setNotice('Already erased.');
+      return;
+    }
+    guardOverwrite({
+      message: 'Erase your code? The editor goes back to an empty Main skeleton (Undo brings your code back).',
+      confirmLabel: 'Erase it',
+      run: () => applyCode(ERASED_SKELETON, 'Erased to an empty Main skeleton.'),
+    });
+  }
+
+  function handleUndo() {
+    const previous = undoStack[undoStack.length - 1];
+    if (previous === undefined) {
+      setNotice('Nothing to undo.');
+      return;
+    }
+    setUndoStack((stack) => stack.slice(0, -1));
+    setCode(previous);
+    setResult(null);
+    setConfirm(null);
+    setCopied(false);
+    setNotice('Undone.');
+  }
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setNotice('Code copied.');
+    } catch {
+      setNotice('The browser blocked copying - select the code and copy it manually.');
+    }
+  }
+
+  const tools: EditorTool[] = [
+    { id: 'format', label: 'Format', title: 'Format code (reindent, tidy blank lines)', icon: AlignLeft, onClick: handleFormat, disabled: running },
+    { id: 'fix', label: 'Fix', title: 'Fix imports and class name', icon: Wrench, onClick: handleFix, disabled: running },
+    { id: 'reset', label: 'Reset', title: 'Reset to the starter code and input', icon: RotateCcw, onClick: handleReset, disabled: running },
+    { id: 'clean', label: 'Clean', title: 'Clean output and input (keep your code)', icon: Eraser, onClick: handleClean, disabled: running },
+    { id: 'erase', label: 'Erase', title: 'Erase your code to an empty Main skeleton', icon: Trash2, onClick: handleErase, disabled: running },
+    { id: 'undo', label: 'Undo', title: 'Undo the last editor tool change', icon: Undo2, onClick: handleUndo, disabled: running || undoStack.length === 0 },
+    { id: 'copy', label: copied ? 'Copied' : 'Copy', title: 'Copy code', icon: copied ? Check : Copy, onClick: () => void handleCopy(), disabled: running || code.trim().length === 0 },
+  ];
+
   function loadExample(index: number) {
     const example = EXAMPLES[index];
     if (!example) return;
+    if (example.code !== code) {
+      setUndoStack((stack) => [...stack.slice(-19), code]);
+      setCopied(false);
+    }
+    setConfirm(null);
+    setNotice(null);
     setCode(example.code);
     setInput(example.input);
     setResult(null);
@@ -210,15 +354,53 @@ export default function JavaPlayground() {
       <label htmlFor="java-playground-code" className="mb-2 block text-sm font-semibold text-ink">
         Your Java code
       </label>
-      <textarea
-        id="java-playground-code"
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        className="min-h-[320px] w-full resize-y rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
-      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <EditorSideTools tools={tools} label="Code editor tools" />
+        <textarea
+          id="java-playground-code"
+          value={code}
+          onChange={(event) => {
+            setCode(event.target.value);
+            setCopied(false);
+          }}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          className="min-h-[320px] w-full min-w-0 flex-1 resize-y rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+      <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
+        Side tools: Format, Fix (imports and class name only - it cannot fix logic mistakes), Reset,
+        Clean, Erase, Undo and Copy.
+      </p>
+
+      {confirm && (
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-3">
+          <p className="m-0 text-sm leading-relaxed text-ink">{confirm.message}</p>
+          <span className="inline-flex gap-2">
+            <button
+              type="button"
+              onClick={confirm.run}
+              className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              {confirm.confirmLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirm(null)}
+              className="rounded-full border border-hairline px-4 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-primary/50 hover:text-primary"
+            >
+              Cancel
+            </button>
+          </span>
+        </div>
+      )}
+
+      {notice && !confirm && (
+        <p aria-live="polite" className="m-0 mt-3 text-[13px] leading-relaxed text-ink-muted-80">
+          {notice}
+        </p>
+      )}
 
       <div className="mt-5 grid gap-5 md:grid-cols-[1fr_auto] md:items-start">
         <div>

@@ -228,7 +228,10 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
                   <section id="try-logic" className="mb-14 scroll-mt-24">
                     <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">Try Your Logic</h2>
                     <hr className="mb-6 border-hairline" />
-                    <LogicPlayground template={logicTemplate} />
+                    <LogicPlayground
+                      template={logicTemplate}
+                      solutionCode={problem.solutions.find((s) => s.language === 'java')?.code}
+                    />
                   </section>
                 ) : null;
               })()}

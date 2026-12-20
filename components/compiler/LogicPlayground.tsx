@@ -1,9 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Play, XCircle } from 'lucide-react';
+import {
+  AlignLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  Eraser,
+  Play,
+  RotateCcw,
+  Trash2,
+  Undo2,
+  Wrench,
+  XCircle,
+} from 'lucide-react';
+import EditorSideTools, { type EditorTool } from '@/components/compiler/EditorSideTools';
 import EngineLoading from '@/components/compiler/EngineLoading';
 import { runJava, truncateForDisplay, type JavaProgress, type JavaRunResult } from '@/lib/javaRunner';
+import { extractEditableSolution, fixJavaCode, formatJavaCode } from '@/lib/editorTools';
 import type { LogicTemplate } from '@/lib/logicMode';
 
 function normalizeLines(text: string): string[] {
@@ -17,12 +32,157 @@ function normalizeLines(text: string): string[] {
 
 type LogicStatus = 'idle' | 'running' | 'passed' | 'failed' | 'error';
 
-export default function LogicPlayground({ template }: { template: LogicTemplate }) {
+type PendingConfirm = {
+  message: string;
+  confirmLabel: string;
+  run: () => void;
+};
+
+const ERASED_STUB = `class Solution {
+    // Your logic was erased. Write it here, then press Run.
+}
+`;
+
+export default function LogicPlayground({
+  template,
+  solutionCode,
+}: {
+  template: LogicTemplate;
+  /** The walkthrough's Java solution from the Code Solutions section above,
+   * for the "Import from above" tool. */
+  solutionCode?: string;
+}) {
   const [code, setCode] = useState(template.starter);
   const [status, setStatus] = useState<LogicStatus>('idle');
   const [progress, setProgress] = useState<JavaProgress | null>(null);
   const [result, setResult] = useState<JavaRunResult | null>(null);
   const [hasRunOnce, setHasRunOnce] = useState(false);
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const running = status === 'running';
+  const modifiedFromStarter = code !== template.starter;
+  const importedSolution = solutionCode ? extractEditableSolution(solutionCode) : null;
+
+  function resetRunState() {
+    setResult(null);
+    setStatus('idle');
+  }
+
+  /** Replace the editable logic, keeping a one-click undo point first. */
+  function applyCode(next: string, message?: string) {
+    if (next === code) {
+      setNotice(message ?? 'No change.');
+      setConfirm(null);
+      return;
+    }
+    setUndoStack((stack) => [...stack.slice(-19), code]);
+    setCode(next);
+    resetRunState();
+    setConfirm(null);
+    setCopied(false);
+    if (message) setNotice(message);
+  }
+
+  /** Ask first only when the step would overwrite work that differs from the starter. */
+  function guardOverwrite(pending: PendingConfirm) {
+    if (modifiedFromStarter && code.trim().length > 0) {
+      setConfirm(pending);
+      setNotice(null);
+    } else {
+      pending.run();
+    }
+  }
+
+  function handleFormat() {
+    const formatted = formatJavaCode(code);
+    if (formatted === code) {
+      setNotice('Already formatted.');
+      return;
+    }
+    applyCode(formatted, 'Formatted.');
+  }
+
+  function handleFix() {
+    const { code: fixed, changes } = fixJavaCode(code, {
+      publicClassName: 'Solution',
+      logicMode: true,
+    });
+    if (fixed === code) {
+      setNotice('Fix found nothing to change. It tidies imports and the class name only - logic mistakes still need a run to see.');
+      return;
+    }
+    applyCode(fixed, changes.length > 0 ? `Fixed: ${changes.join(' ')}` : 'Fixed imports / class name.');
+  }
+
+  function handleImport() {
+    if (!importedSolution) return;
+    if (importedSolution === code) {
+      setNotice('That is already the solution from above.');
+      return;
+    }
+    guardOverwrite({
+      message: 'Import the solution from the Code Solutions section above? Your current logic will be replaced (Undo brings it back).',
+      confirmLabel: 'Import it',
+      run: () => applyCode(importedSolution, 'Imported the Java solution from above. Press Run to check it against the harness.'),
+    });
+  }
+
+  function handleReset() {
+    if (!modifiedFromStarter) {
+      setNotice('Already at the starter logic.');
+      return;
+    }
+    guardOverwrite({
+      message: 'Reset back to the starter logic? Your current edits will be replaced (Undo brings them back).',
+      confirmLabel: 'Reset it',
+      run: () => applyCode(template.starter, 'Reset to the starter logic.'),
+    });
+  }
+
+  function handleClean() {
+    resetRunState();
+    setConfirm(null);
+    setNotice('Output cleared. Your code is untouched.');
+  }
+
+  function handleErase() {
+    if (code === ERASED_STUB) {
+      setNotice('Already erased.');
+      return;
+    }
+    guardOverwrite({
+      message: 'Erase your logic? Only the Solution part is cleared - the fixed imports and harness stay (Undo brings your logic back).',
+      confirmLabel: 'Erase it',
+      run: () => applyCode(ERASED_STUB, 'Erased. The fixed harness is untouched - write your logic, then Run.'),
+    });
+  }
+
+  function handleUndo() {
+    const previous = undoStack[undoStack.length - 1];
+    if (previous === undefined) {
+      setNotice('Nothing to undo.');
+      return;
+    }
+    setUndoStack((stack) => stack.slice(0, -1));
+    setCode(previous);
+    resetRunState();
+    setConfirm(null);
+    setCopied(false);
+    setNotice('Undone.');
+  }
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setNotice('Code copied.');
+    } catch {
+      setNotice('The browser blocked copying - select the code and copy it manually.');
+    }
+  }
 
   async function handleRun() {
     if (status === 'running') return;
@@ -50,7 +210,25 @@ export default function LogicPlayground({ template }: { template: LogicTemplate 
     setStatus(passed ? 'passed' : 'failed');
   }
 
-  const running = status === 'running';
+  const tools: EditorTool[] = [
+    { id: 'format', label: 'Format', title: 'Format code (reindent, tidy blank lines)', icon: AlignLeft, onClick: handleFormat, disabled: running },
+    { id: 'fix', label: 'Fix', title: 'Fix imports and class name', icon: Wrench, onClick: handleFix, disabled: running },
+    ...(importedSolution
+      ? [{
+          id: 'import',
+          label: 'Import',
+          title: 'Import the Java solution from the Code Solutions section above',
+          icon: Download,
+          onClick: handleImport,
+          disabled: running,
+        } satisfies EditorTool]
+      : []),
+    { id: 'reset', label: 'Reset', title: 'Reset to the starter logic', icon: RotateCcw, onClick: handleReset, disabled: running },
+    { id: 'clean', label: 'Clean', title: 'Clean output (keep your code)', icon: Eraser, onClick: handleClean, disabled: running },
+    { id: 'erase', label: 'Erase', title: 'Erase your logic (fixed harness stays)', icon: Trash2, onClick: handleErase, disabled: running },
+    { id: 'undo', label: 'Undo', title: 'Undo the last editor tool change', icon: Undo2, onClick: handleUndo, disabled: running || undoStack.length === 0 },
+    { id: 'copy', label: copied ? 'Copied' : 'Copy', title: 'Copy code', icon: copied ? Check : Copy, onClick: () => void handleCopy(), disabled: running || code.trim().length === 0 },
+  ];
 
   return (
     <section id="logic-playground" aria-label={template.title} className="docs-card p-4 sm:p-6">
@@ -74,18 +252,55 @@ export default function LogicPlayground({ template }: { template: LogicTemplate 
       <label htmlFor={`logic-code-${template.slug}`} className="mb-2 mt-5 block text-sm font-semibold text-ink">
         Your Solution logic
       </label>
-      <textarea
-        id={`logic-code-${template.slug}`}
-        value={code}
-        onChange={(event) => {
-          setCode(event.target.value);
-          if (status === 'passed' || status === 'failed' || status === 'error') setStatus('idle');
-        }}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        className="min-h-[260px] w-full resize-y rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
-      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <EditorSideTools tools={tools} label="Solution editor tools" />
+        <textarea
+          id={`logic-code-${template.slug}`}
+          value={code}
+          onChange={(event) => {
+            setCode(event.target.value);
+            setCopied(false);
+            if (status === 'passed' || status === 'failed' || status === 'error') setStatus('idle');
+          }}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          className="min-h-[260px] w-full min-w-0 flex-1 resize-y rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+      <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
+        Side tools: Format, Fix (imports and class name only - it cannot fix logic mistakes),{' '}
+        {importedSolution ? 'Import pulls the solution from the Code Solutions section above, ' : ''}Reset, Clean,
+        Erase, Undo and Copy. Erase and Import never touch the fixed harness.
+      </p>
+
+      {confirm && (
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-3">
+          <p className="m-0 text-sm leading-relaxed text-ink">{confirm.message}</p>
+          <span className="inline-flex gap-2">
+            <button
+              type="button"
+              onClick={confirm.run}
+              className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              {confirm.confirmLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirm(null)}
+              className="rounded-full border border-hairline px-4 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-primary/50 hover:text-primary"
+            >
+              Cancel
+            </button>
+          </span>
+        </div>
+      )}
+
+      {notice && !confirm && (
+        <p aria-live="polite" className="m-0 mt-3 text-[13px] leading-relaxed text-ink-muted-80">
+          {notice}
+        </p>
+      )}
 
       <details className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
         <summary className="cursor-pointer text-sm font-medium text-ink">
