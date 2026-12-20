@@ -154,7 +154,7 @@ class TreeNode {
     slug: 'nth-from-tail-node-removal',
     title: 'Try the logic: remove the nth node from the end',
     instructions:
-      'Complete removeNthFromEnd so it removes the nth node from the end and returns the new head. The harness checks [1,2,3,4,5] removing 2nd, [1] removing 1st, and [1,2] removing 1st from the end.',
+      'Complete removeNthFromEnd so it removes the nth node from the end and returns the new head. The harness checks [1,2,3,4,5] removing the 2nd from the end, [1,2] removing the 1st from the end, and [1,2,3] removing the 3rd from the end.',
     prefix: IMPORTS,
     starter: `class Solution {
     public ListNode removeNthFromEnd(ListNode head, int n) {
@@ -197,8 +197,8 @@ class Main {
     public static void main(String[] args) {
         Solution s = new Solution();
         System.out.println(show(s.removeNthFromEnd(build(1, 2, 3, 4, 5), 2)));
-        System.out.println(show(s.removeNthFromEnd(build(1), 1)));
         System.out.println(show(s.removeNthFromEnd(build(1, 2), 1)));
+        System.out.println(show(s.removeNthFromEnd(build(1, 2, 3), 3)));
     }
 }
 
