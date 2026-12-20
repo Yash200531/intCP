@@ -58,6 +58,57 @@ export default function ProblemsPage() {
     setPatternFilter('');
   }
 
+  const quickActionClass =
+    'rounded-pill border border-hairline bg-canvas-parchment px-3 py-1.5 text-sm text-ink-muted-80 transition-colors hover:border-primary/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
+
+  // Suggestions for the empty state: closest matches first (pattern/difficulty
+  // they picked, then title/tag/number near-matches for typos like "lik"),
+  // falling back to a small spread of starter walkthroughs across difficulties.
+  const suggestedProblems: ProblemData[] = (() => {
+    const tokens = searchQuery
+      .toLowerCase()
+      .replace(/[-_/]+/g, ' ')
+      .split(/\s+/)
+      .map((token) => token.replace(/^#/, ''))
+      .filter(Boolean);
+    const scored = getAllProblems()
+      .map((problem) => {
+        let score = 0;
+        if (patternFilter && problem.tags.includes(patternFilter)) score += 5;
+        if (difficultyFilter && problem.difficulty === difficultyFilter) score += 2;
+        const title = problem.title.toLowerCase();
+        const slug = problem.slug.toLowerCase();
+        const tags = problem.tags.map((tag) => tag.toLowerCase());
+        for (const token of tokens) {
+          if (String(problem.number) === token) score += 10;
+          if (title.includes(token)) score += 3;
+          if (slug.includes(token)) score += 2;
+          if (tags.some((tag) => tag.includes(token))) score += 3;
+        }
+        return { problem, score };
+      })
+      .sort(
+        (a, b) =>
+          b.score - a.score || a.problem.title.localeCompare(b.problem.title)
+      );
+    if (scored[0] && scored[0].score > 0) {
+      return scored
+        .filter((entry) => entry.score > 0)
+        .slice(0, 3)
+        .map((entry) => entry.problem);
+    }
+    const starters: ProblemData[] = [];
+    for (const difficulty of ['Easy', 'Medium', 'Hard'] as const) {
+      const pick = getAllProblems().find(
+        (problem) =>
+          problem.difficulty === difficulty &&
+          !starters.some((starter) => starter.slug === problem.slug)
+      );
+      if (pick) starters.push(pick);
+    }
+    return starters.slice(0, 3);
+  })();
+
   const difficultyOptions: { label: string; value: DifficultyFilter }[] = [
     { label: 'All', value: '' },
     { label: 'Easy', value: 'Easy' },
@@ -201,17 +252,97 @@ export default function ProblemsPage() {
           Showing {filteredProblems.length} of {totalProblems}
         </p>
         {filteredProblems.length === 0 ? (
-          <div className="docs-card px-6 py-16 text-center">
+          <div className="docs-card px-6 py-12 text-center sm:py-16">
             <p className="text-ink text-lg font-semibold">No problems match your search</p>
-            <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-ink-muted-80">
+            {/* max-w-[42rem], not max-w-md: the legacy spacing.md token (17px)
+                hijacks max-w-md here, which collapsed this hint to one word per line. */}
+            <p className="mx-auto mt-2 max-w-[42rem] text-balance text-sm leading-relaxed text-ink-muted-80">
               Try a problem number, a title word, or a pattern like “Two Pointers” — or clear the filters to see every walkthrough.
             </p>
-            <button
-              onClick={clearAllFilters}
-              className="mt-4 text-primary hover:text-primary-focus underline text-sm"
-            >
-              Reset filters
-            </button>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                className={quickActionClass}
+                onClick={() => {
+                  setSearchQuery('1');
+                  setDifficultyFilter('');
+                  setPatternFilter('');
+                }}
+              >
+                Try #1
+              </button>
+              <button
+                type="button"
+                className={quickActionClass}
+                onClick={() => {
+                  setSearchQuery('Tree');
+                  setDifficultyFilter('');
+                  setPatternFilter('');
+                }}
+              >
+                Try “Tree”
+              </button>
+              <button
+                type="button"
+                className={quickActionClass}
+                onClick={() => {
+                  setSearchQuery('Two Pointers');
+                  setDifficultyFilter('');
+                  setPatternFilter('');
+                }}
+              >
+                Try “Two Pointers”
+              </button>
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="rounded-pill bg-primary px-4 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                Clear all filters
+              </button>
+            </div>
+            {suggestedProblems.length > 0 && (
+              <>
+                <p className="mt-10 text-sm font-semibold text-ink">
+                  Start with one of these
+                </p>
+                <div className="mx-auto mt-3 grid max-w-[56rem] gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">
+                  {suggestedProblems.map((problem) => (
+                    <Link
+                      key={problem.slug}
+                      href={`/problems/${problem.slug}`}
+                      className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    >
+                      <div className="docs-card docs-card-link h-full p-4 transition-colors group-hover:border-primary/40">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="font-mono text-xs text-ink-muted-48">
+                            #{problem.number}
+                          </span>
+                          <span
+                            className={`inline-block rounded border px-2 py-0.5 text-xs font-medium ${DIFFICULTY_COLORS[problem.difficulty]}`}
+                          >
+                            {problem.difficulty}
+                          </span>
+                        </div>
+                        <h3 className="mb-2 text-base font-semibold leading-snug text-ink">
+                          {problem.title}
+                        </h3>
+                        <div className="flex flex-wrap gap-1.5">
+                          {problem.tags.slice(0, 2).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded border border-hairline bg-canvas-parchment px-2 py-0.5 text-xs text-ink-muted-80"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
