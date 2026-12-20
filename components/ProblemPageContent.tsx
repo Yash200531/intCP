@@ -12,7 +12,6 @@ import TableOfContents from '@/components/TableOfContents';
 import DynamicAnimation from '@/components/DynamicAnimation';
 import ExternalResources from '@/components/ExternalResources';
 import ManimEmbed from '@/components/ManimEmbed';
-import OptimizationLeaderboard from '@/components/OptimizationLeaderboard';
 import ProblemContentSections from '@/app/problems/[slug]/ProblemContentSections';
 import { useToast } from '@/components/ToastProvider';
 import type { ProblemData } from '@/lib/problems';
@@ -303,7 +302,6 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
             </div>
           )}
           {activeTab === 'mental-models' && <ContributeCTA />}
-          <OptimizationLeaderboard />
         </aside>
       </div>
     </>
