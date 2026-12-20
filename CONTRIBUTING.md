@@ -38,9 +38,11 @@ npm run build
 
 ## Adding a Manim animation
 
-1. Write the ManimCE scene in `manim/` and render it.
-2. Put the compressed video and a poster frame in `public/manim/`.
-3. Register it in `lib/manim.ts` with the matching walkthrough slug in `problemSlug`. The `/manim` gallery and the walkthrough embed both pick entries up from there automatically — no other wiring needed.
+The shipped Manim animations are client-side: each scene is recreated in JS/SVG and drawn live in the visitor's browser — no video or poster files are deployed. The ManimCE sources in `manim/` are the design reference, not a runtime step.
+
+1. Write (or update) the ManimCE scene in `manim/` as the design spec.
+2. Recreate it faithfully in `components/manim/scenes/<SceneName>Scene.tsx` — a pure function of `time` (seconds) with the same example, order, labels and values. The shared `components/manim/ManimPlayer.tsx` already provides play/pause/replay/scrub, so scenes only draw.
+3. Register the scene in `lib/manimAnimationMap.ts` under the walkthrough slug (one lazy chunk per scene), and add its entry to `lib/manim.ts` (`problemSlug`, `sourceFile`, `durationSeconds`, …). The `/manim` gallery and the walkthrough embed both pick entries up from there automatically — no other wiring needed, and no media files in `public/`.
 
 ## Pull request flow
 

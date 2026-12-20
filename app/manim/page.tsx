@@ -3,16 +3,17 @@ import Link from 'next/link';
 import { getProblemBySlug } from '@/lib/problems';
 import {
   MANIM_TOPICS,
-  MANIM_VIDEOS,
+  MANIM_ANIMATIONS,
   formatManimDuration,
   getManimByTopic,
-  type ManimVideo,
+  type ManimAnimation,
 } from '@/lib/manim';
+import ManimPlayer from '@/components/manim/ManimPlayer';
 
 export const metadata: Metadata = {
   title: 'Manim Visuals — intCP',
   description:
-    'Short Manim animations for the intuition behind classic coding problems: water between bars, linked-list cycles, tree heights, hash-map pair matching and bracket stacks — each linked to its full walkthrough.',
+    'Short Manim animations for the intuition behind classic coding problems — water between bars, linked-list cycles, tree heights, hash-map pair matching and bracket stacks — drawn live in your browser, each linked to its full walkthrough.',
 };
 
 const GITHUB_REPO_URL = 'https://github.com/Yash200531/intCP';
@@ -22,8 +23,8 @@ const GITHUB_MANIM_DIR_URL = 'https://github.com/Yash200531/intCP/tree/main/mani
 export default function ManimPage() {
   const topics = MANIM_TOPICS.map((topic) => ({
     topic,
-    videos: getManimByTopic(topic.id),
-  })).filter(({ videos }) => videos.length > 0);
+    animations: getManimByTopic(topic.id),
+  })).filter(({ animations }) => animations.length > 0);
 
   return (
     <div className="mx-auto max-w-container px-6 py-12">
@@ -40,7 +41,8 @@ export default function ManimPage() {
         </h1>
         <p className="mt-3 text-[17px] text-ink-muted-80 leading-[1.47]">
           Short Manim animations for the feeling behind a problem — before you
-          read a single step. {MANIM_VIDEOS.length} animations across{' '}
+          read a single step. Each one is drawn live in your browser (no
+          video files to download). {MANIM_ANIMATIONS.length} animations across{' '}
           {topics.length} topics, and every one links to its full walkthrough
           for the approach, dry run and code. The step-by-step interactive
           visualizations on those pages still do the detailed teaching; these
@@ -50,7 +52,7 @@ export default function ManimPage() {
 
       <nav aria-label="Manim topic index" className="mb-12">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {topics.map(({ topic, videos }) => (
+          {topics.map(({ topic, animations }) => (
             <a
               key={topic.id}
               href={`#${topic.id}`}
@@ -60,7 +62,7 @@ export default function ManimPage() {
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-mono text-ink-muted-48">{'// topic'}</span>
                   <span className="text-xs font-medium text-primary">
-                    {videos.length} {videos.length === 1 ? 'animation' : 'animations'}
+                    {animations.length} {animations.length === 1 ? 'animation' : 'animations'}
                   </span>
                 </div>
                 <h2 className="text-base font-semibold text-ink leading-snug mb-2">{topic.name}</h2>
@@ -77,7 +79,7 @@ export default function ManimPage() {
       </nav>
 
       <div className="space-y-8">
-        {topics.map(({ topic, videos }) => (
+        {topics.map(({ topic, animations }) => (
           <section
             key={topic.id}
             id={topic.id}
@@ -90,7 +92,7 @@ export default function ManimPage() {
                 {topic.name}
               </h2>
               <p className="text-sm text-ink-muted-48">
-                {videos.length} {videos.length === 1 ? 'animation' : 'animations'}
+                {animations.length} {animations.length === 1 ? 'animation' : 'animations'}
               </p>
             </div>
             <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
@@ -98,8 +100,8 @@ export default function ManimPage() {
             </p>
 
             <div className="mt-6 grid gap-6 md:grid-cols-2">
-              {videos.map((video) => (
-                <ManimCard key={video.id} video={video} />
+              {animations.map((animation) => (
+                <ManimCard key={animation.id} animation={animation} />
               ))}
             </div>
           </section>
@@ -112,11 +114,15 @@ export default function ManimPage() {
           Made an animation? Add yours.
         </h2>
         <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
-          Every Manim here is open source: the scene code sits in the{' '}
+          Every Manim here is open source: the original ManimCE scene code
+          sits in the{' '}
           <code className="font-fragment text-[0.9em]">manim/</code> folder of
-          the repo, next to the rendered video. Render one for a walkthrough
-          that does not have one yet and open a pull request — or suggest the
-          next animation in an issue.
+          the repo as the design reference, and the shipped animation is its
+          recreation in{' '}
+          <code className="font-fragment text-[0.9em]">components/manim/scenes/</code>,
+          drawn live in your browser. Add one for a walkthrough that does not
+          have one yet and open a pull request — or suggest the next
+          animation in an issue.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a
@@ -161,20 +167,16 @@ export default function ManimPage() {
   );
 }
 
-function ManimCard({ video }: { video: ManimVideo }) {
-  const problem = getProblemBySlug(video.problemSlug);
-  const duration = formatManimDuration(video.durationSeconds);
+function ManimCard({ animation }: { animation: ManimAnimation }) {
+  const problem = getProblemBySlug(animation.problemSlug);
+  const duration = formatManimDuration(animation.durationSeconds);
 
   return (
     <article className="overflow-hidden rounded-xl border border-hairline bg-canvas">
-      <video
-        controls
-        playsInline
-        preload="none"
-        poster={video.posterUrl}
-        src={video.videoUrl}
-        title={`${video.title} — Manim animation`}
-        className="block aspect-video w-full bg-black"
+      <ManimPlayer
+        slug={animation.problemSlug}
+        title={animation.title}
+        durationSeconds={animation.durationSeconds}
       />
       <div className="p-5">
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted-48">
@@ -195,17 +197,17 @@ function ManimCard({ video }: { video: ManimVideo }) {
             </span>
           )}
         </div>
-        <h3 className="text-[17px] font-semibold text-ink leading-snug">{video.title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">{video.description}</p>
+        <h3 className="text-[17px] font-semibold text-ink leading-snug">{animation.title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">{animation.description}</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <Link
-            href={`/problems/${video.problemSlug}`}
+            href={`/problems/${animation.problemSlug}`}
             className="font-medium text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             Full walkthrough →
           </Link>
           <a
-            href={`https://github.com/Yash200531/intCP/blob/main/manim/${video.sourceFile}`}
+            href={`https://github.com/Yash200531/intCP/blob/main/manim/${animation.sourceFile}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-ink-muted-80 no-underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"

@@ -1,25 +1,28 @@
 import Link from 'next/link';
 import { getManimByProblemSlug } from '@/lib/manim';
+import ManimPlayer from '@/components/manim/ManimPlayer';
 
 /**
- * The Manim intuition video for a walkthrough, shown above the written steps.
- * It complements — never replaces — the step-by-step interactive animation
- * further down the page: Manim is the passive first watch, the step
- * animation afterwards is for stepping through the code.
+ * The Manim intuition animation for a walkthrough, shown above the
+ * written steps. It is drawn live in the browser by ManimPlayer (no
+ * video file). It complements — never replaces — the step-by-step
+ * interactive animation further down the page: Manim is the passive
+ * first watch, the step animation afterwards is for stepping through
+ * the code.
  */
 export default function ManimEmbed({ slug }: { slug: string }) {
-  const video = getManimByProblemSlug(slug);
-  if (!video) return null;
+  const animation = getManimByProblemSlug(slug);
+  if (!animation) return null;
 
   return (
-    <section id="manim-video" aria-label={`Manim animation: ${video.title}`} className="mb-14 scroll-mt-24">
+    <section id="manim-video" aria-label={`Manim animation: ${animation.title}`} className="mb-14 scroll-mt-24">
       <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">
         Watch first: the intuition
       </h2>
       <hr className="mb-6 border-hairline" />
       <p className="mb-5 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
-        A short Manim animation for the feeling behind this problem, before the
-        steps.{' '}
+        A short Manim animation for the feeling behind this problem, rendered
+        live in your browser, before the steps.{' '}
         <Link
           href="/manim"
           className="font-medium text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
@@ -28,17 +31,13 @@ export default function ManimEmbed({ slug }: { slug: string }) {
         </Link>
       </p>
       <div className="docs-card overflow-hidden bg-black p-0">
-        <video
-          controls
-          playsInline
-          preload="none"
-          poster={video.posterUrl}
-          src={video.videoUrl}
-          title={`${video.title} — Manim animation`}
-          className="block aspect-video w-full"
+        <ManimPlayer
+          slug={animation.problemSlug}
+          title={animation.title}
+          durationSeconds={animation.durationSeconds}
         />
       </div>
-      <p className="mt-3 text-sm leading-relaxed text-ink-muted-48">{video.description}</p>
+      <p className="mt-3 text-sm leading-relaxed text-ink-muted-48">{animation.description}</p>
     </section>
   );
 }
