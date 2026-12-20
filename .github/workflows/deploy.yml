@@ -50,6 +50,9 @@ jobs:
           ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 bash << 'REMOTE'
           set -e
           sudo rm -rf /opt/intcp/node_modules /opt/intcp/.next
+          # Manim media is no longer in the repo (animations render client-side);
+          # clear the stale folder, which tar-overwrite would otherwise leave behind.
+          sudo rm -rf /opt/intcp/public/manim
           sudo tar -xzf ~/intcp-release.tar.gz -C /opt/intcp
           sudo chown -R www-data:www-data /opt/intcp
           sudo -u www-data HOME=/var/www npm ci --prefix /opt/intcp
