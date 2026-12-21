@@ -42,6 +42,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'island-edge-measure': () => import('@/components/animations/IslandEdgeMeasureAnimation'),
   'regrouped-key-format': () => import('@/components/animations/RegroupedKeyFormatAnimation'),
   'balanced-tree-check': () => import('@/components/animations/BalancedTreeCheckAnimation'),
+  'shortest-root-to-leaf-path': () => import('@/components/animations/ShortestRootToLeafAnimation'),
+  'root-first-tree-walk': () => import('@/components/animations/RootFirstTreeWalkAnimation'),
+  'each-word-backwards': () => import('@/components/animations/EachWordBackwardsAnimation'),
+  'children-first-nary-walk': () => import('@/components/animations/ChildrenFirstNaryWalkAnimation'),
+  'left-leaf-sum-tally': () => import('@/components/animations/LeftLeafSumTallyAnimation'),
 };
 
 /**

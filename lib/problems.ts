@@ -3241,6 +3241,463 @@ private:
     },
   },
 
+  'shortest-root-to-leaf-path': {
+    slug: 'shortest-root-to-leaf-path',
+    title: 'Shortest Root-to-Leaf Path',
+    number: 111,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Binary Tree', 'Depth-First Search'],
+    description: 'Return the number of nodes on the shortest path from the root down to the nearest leaf.',
+    leetcodeUrl: 'https://leetcode.com/problems/minimum-depth-of-binary-tree/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int minDepth(TreeNode root) {
+        if (root == null) {
+            return 0;
+        }
+        if (root.left == null) {
+            return 1 + minDepth(root.right);
+        }
+        if (root.right == null) {
+            return 1 + minDepth(root.left);
+        }
+        return 1 + Math.min(minDepth(root.left), minDepth(root.right));
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int minDepth(TreeNode* root) {
+        if (root == nullptr) {
+            return 0;
+        }
+        if (root->left == nullptr) {
+            return 1 + minDepth(root->right);
+        }
+        if (root->right == nullptr) {
+            return 1 + minDepth(root->left);
+        }
+        return 1 + min(minDepth(root->left), minDepth(root->right));
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of a binary tree, return its <strong>minimum depth</strong>: the number of nodes on the shortest path from the root down to the nearest leaf. A leaf is a node with no children, and an empty tree has depth 0.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [3,9,20,null,null,15,7]<br>Output: 2<br>Explanation: The shortest root-to-leaf path is 3 -> 9, which has 2 nodes.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [2,null,3,null,4,null,5,null,6]<br>Output: 5<br>Explanation: Every node has only a right child, so the only root-to-leaf path goes through all 5 nodes.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the tree is in the range <code>[0, 10^5]</code>.</li><li><code>-1000 &lt;= Node.val &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>This is the mirror image of the maximum-depth pattern: instead of the longest root-to-leaf path, we want the shortest one.</p><p>The trap is a node with only one child. That missing side must not count as a shortcut — a null child is not a leaf, so when one side is absent the answer is forced down the side that exists. Only when both children exist do we get to choose the smaller side.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Follow the Existing Child When One Side Is Missing',
+        content: `<ol><li><code>minDepth(null)</code> returns 0.</li><li>If the left child is missing, the root is not a leaf yet, so return <code>1 + minDepth(root.right)</code>.</li><li>If the right child is missing, return <code>1 + minDepth(root.left)</code> for the same reason.</li><li>If both children exist, return <code>1 + min(minDepth(left), minDepth(right))</code>.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>root = [3,9,20,null,null,15,7]</code>:</p><ol><li><strong>Node 9:</strong> both children are null, so both missing-side rules fall through to the only-child answers of 0 — it returns <code>1 + 0 = 1</code>.</li><li><strong>Node 20:</strong> children 15 and 7 are leaves returning 1 each, so it returns <code>1 + min(1, 1) = 2</code>.</li><li><strong>Root 3:</strong> left depth 1, right depth 2, so the answer is <code>1 + min(1, 2) = 2</code>.</li><li><strong>Answer:</strong> <strong>2</strong>.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — In the worst case every node is visited once.</p><p><strong>Space Complexity: O(H)</strong> — Recursion depth equals the tree height H: O(log N) balanced, O(N) skewed. A level-order search can stop at the first leaf, but recursion is clearer here.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Null Is Not a Leaf:</strong> A missing child has depth 0, but taking <code>min(0, right)</code> would wrongly report the current node as the end of the path. One-child nodes must follow the existing child.</li><li><strong>Shortest vs Longest:</strong> Maximum depth always adds the taller side. Minimum depth adds the smaller side — except that a single-child node has only one side to add.</li><li><strong>Leaf Definition Drives the Cases:</strong> Writing the three cases (empty, one child, two children) from the definition of a leaf prevents the classic wrong answer on skewed trees.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Take min including null as 0</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(H)</td><td style="padding:12px 16px;font-size:13px;">Smallest-looking code, but a one-child node answers 1 instead of following its only path.</td></tr><tr><td style="padding:12px 16px;font-weight:500;background:rgba(194,65,12,0.08);color:#c2410c;">Handle the one-child cases (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;background:rgba(194,65,12,0.08);color:#c2410c;">O(H)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Checks the leaf definition first: a missing side forces the walk down the side that exists.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (root.left == null) {',
+      end: 'return 1 + minDepth(root.right);',
+      explanation: 'If the left child is missing, this node is not a leaf, so the shortest path must go through the right subtree. Returning 1 + minDepth(right) avoids treating the null side as a depth-0 shortcut.',
+    },
+  },
+  'root-first-tree-walk': {
+    slug: 'root-first-tree-walk',
+    title: 'Root-First Tree Walk',
+    number: 144,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Binary Tree', 'Stack', 'Depth-First Search'],
+    description: 'Return the node values in preorder: root first, then the left subtree, then the right subtree.',
+    leetcodeUrl: 'https://leetcode.com/problems/binary-tree-preorder-traversal/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public List<Integer> preorderTraversal(TreeNode root) {
+        List<Integer> result = new ArrayList<>();
+        visit(root, result);
+        return result;
+    }
+
+    private void visit(TreeNode node, List<Integer> result) {
+        if (node == null) {
+            return;
+        }
+        result.add(node.val);
+        visit(node.left, result);
+        visit(node.right, result);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    vector<int> preorderTraversal(TreeNode* root) {
+        vector<int> result;
+        visit(root, result);
+        return result;
+    }
+
+private:
+    void visit(TreeNode* node, vector<int>& result) {
+        if (node == nullptr) {
+            return;
+        }
+        result.push_back(node->val);
+        visit(node->left, result);
+        visit(node->right, result);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of a binary tree, return the values of its nodes in <strong>preorder</strong>: visit the root first, then the left subtree, then the right subtree.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1,null,2,3]<br>Output: [1,2,3]<br>Explanation: Visit 1, then (no left subtree), then the right subtree rooted at 2: visit 2, then (no left subtree), then 3.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1]<br>Output: [1]</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = []<br>Output: []</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the tree is in the range <code>[0, 100]</code>.</li><li><code>-100 &lt;= Node.val &lt;= 100</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Preorder is one sentence: <strong>root, left, right</strong>. The whole problem is arranging the visit so that sentence holds at every node, not just the top one.</p><p>Recursion gives that for free. Each call handles one node: record it, then run the same three steps on its left child, then on its right child. A null check at the top handles empty subtrees and missing children in one place.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Append the Root Before Visiting Children',
+        content: `<ol><li>Keep one result list that the whole traversal appends to.</li><li>For a node: if it is null, return immediately.</li><li>Add the node value to the result <strong>first</strong> — that is what makes this preorder rather than inorder or postorder.</li><li>Recurse into the left child, then into the right child.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>root = [1,null,2,3]</code>:</p><ol><li><strong>Visit 1:</strong> append 1. Result: [1].</li><li><strong>Left of 1:</strong> null — return at once.</li><li><strong>Right of 1 (node 2):</strong> append 2. Result: [1, 2]. Its left is null, so nothing happens there.</li><li><strong>Right of 2 (node 3):</strong> append 3. Result: [1, 2, 3].</li><li><strong>Answer:</strong> <strong>[1, 2, 3]</strong>.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Every node is visited and appended exactly once.</p><p><strong>Space Complexity: O(N)</strong> — The result list holds N values, plus O(H) call stack for the tree height H.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Order Is the Whole Algorithm:</strong> Preorder, inorder and postorder use the identical recursion — only the position of the append changes. Root first means preorder.</li><li><strong>Null Guards at Entry:</strong> Checking null at the top of the helper means callers never special-case missing children.</li><li><strong>Pass the List Down:</strong> One shared result list keeps the helper simple and avoids merging sublists on the way back up.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Collect all nodes, then sort them</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N log N)</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;">Sorts by value, which has nothing to do with tree order — wrong answer, slower too.</td></tr><tr><td style="padding:12px 16px;font-weight:500;background:rgba(194,65,12,0.08);color:#c2410c;">Recursive root-left-right walk (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;background:rgba(194,65,12,0.08);color:#c2410c;">O(N)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Appends the root, then recurses left and right — the visit order is the definition itself.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'result.add(node.val);',
+      end: 'visit(node.left, result);',
+      explanation: 'Appending before recursing into either child is what makes this preorder. Move this line between the two recursive calls for inorder, or after both for postorder.',
+    },
+  },
+  'each-word-backwards': {
+    slug: 'each-word-backwards',
+    title: 'Each Word, Backwards',
+    number: 557,
+    difficulty: 'Easy',
+    tags: ['String', 'Two Pointers'],
+    description: 'Reverse the characters inside each word while keeping the word order unchanged.',
+    leetcodeUrl: 'https://leetcode.com/problems/reverse-words-in-a-string-iii/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public String reverseWords(String s) {
+        String[] words = s.split(" ");
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            if (i > 0) {
+                result.append(' ');
+            }
+            result.append(new StringBuilder(words[i]).reverse());
+        }
+        return result.toString();
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    string reverseWords(string s) {
+        stringstream ss(s);
+        string word;
+        string result;
+        while (ss >> word) {
+            if (!result.empty()) {
+                result += ' ';
+            }
+            reverse(word.begin(), word.end());
+            result += word;
+        }
+        return result;
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given a string <code>s</code>, reverse the order of characters <strong>within each word</strong>, without changing the order of the words themselves. Words are separated by a single space, with no leading or trailing spaces.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = &quot;God Ding&quot;<br>Output: &quot;doG gniD&quot;<br>Explanation: God becomes doG and Ding becomes gniD. The two words stay in the same order.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: s = &quot;Mr Ding&quot;<br>Output: &quot;rM gniD&quot;</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li><code>1 &lt;= s.length &lt;= 5 * 10^4</code></li><li><code>s</code> contains printable ASCII characters.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Two separate jobs hide in this problem: split the sentence into words, then flip each word on its own. Mixing them into one character pass makes the code harder for no reason.</p><p>Once the words are separate pieces, reversing one word is a solved sub-problem — a builder walked backward, or an in-place two-pointer swap. Joining the flipped words back with single spaces finishes it.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Split, Flip Each Word, Join Again',
+        content: `<ol><li>Split <code>s</code> on the space character to get the words.</li><li>For each word, build a reversed copy and append it to the answer, adding one space before every word except the first.</li><li>Return the joined string.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>s = &quot;God Ding&quot;</code>:</p><ol><li><strong>Split:</strong> words are [&quot;God&quot;, &quot;Ding&quot;].</li><li><strong>Word God:</strong> no leading space (it is first), append its reverse: <code>doG</code>.</li><li><strong>Word Ding:</strong> append a space, then its reverse: <code> gniD</code>.</li><li><strong>Answer:</strong> <strong>&quot;doG gniD&quot;</strong>. The word order never changed — only the letters inside each word flipped.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Each character is copied once into a word and once into the reversed output.</p><p><strong>Space Complexity: O(N)</strong> — The split words and the result together hold the whole string.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Decompose First:</strong> Splitting into words turns a sentence problem into a tiny per-word problem you already know how to solve.</li><li><strong>Reverse Within, Not Across:</strong> Reversing the whole string flips the word order too — that is a different problem. The spaces must survive in place.</li><li><strong>Join Deliberately:</strong> Adding the separator before every word except the first avoids trailing spaces and leading spaces in one rule.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Reverse the entire string</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;">Flips the letters correctly but also reverses the word order — a different answer.</td></tr><tr><td style="padding:12px 16px;font-weight:500;background:rgba(194,65,12,0.08);color:#c2410c;">Split, reverse each word, rejoin (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;background:rgba(194,65,12,0.08);color:#c2410c;">O(N)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Handles reversal at word level, where the spaces naturally stay put.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'result.append(new StringBuilder(words[i]).reverse());',
+      end: 'return result.toString();',
+      explanation: 'Each word is reversed on its own and appended in original order. The word sequence is preserved because only the inside of each word is flipped.',
+    },
+  },
+  'children-first-nary-walk': {
+    slug: 'children-first-nary-walk',
+    title: 'Children-First N-ary Walk',
+    number: 590,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Depth-First Search'],
+    description: 'Return the node values in postorder: every child subtree first, then the node itself.',
+    leetcodeUrl: 'https://leetcode.com/problems/n-ary-tree-postorder-traversal/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public List<Integer> postorder(Node root) {
+        List<Integer> result = new ArrayList<>();
+        visit(root, result);
+        return result;
+    }
+
+    private void visit(Node node, List<Integer> result) {
+        if (node == null) {
+            return;
+        }
+        for (Node child : node.children) {
+            visit(child, result);
+        }
+        result.add(node.val);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    vector<int> postorder(Node* root) {
+        vector<int> result;
+        visit(root, result);
+        return result;
+    }
+
+private:
+    void visit(Node* node, vector<int>& result) {
+        if (node == nullptr) {
+            return;
+        }
+        for (Node* child : node->children) {
+            visit(child, result);
+        }
+        result.push_back(node->val);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of an N-ary tree (each node can have many children, kept in order), return the values of its nodes in <strong>postorder</strong>: visit every child subtree first, from left to right, and visit the node itself last.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1,null,3,2,4,null,5,6]<br>Output: [5,6,3,2,4,1]<br>Explanation: Node 1 has children 3, 2 and 4. Node 3 has children 5 and 6, who come before 3, and 1 comes last of all.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1,null,2,3,4,5,null,null,6,7,null,8,null,9,10,null,null,11,null,12,null,13,null,null,14]<br>Output: [2,6,14,11,7,3,12,8,4,13,9,10,5,1]</div><p><strong>Example 3:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = []<br>Output: []</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes is in the range <code>[0, 100]</code>.</li><li><code>1 &lt;= Node.val &lt;= 100</code></li><li>N-ary tree input is serialized in level order.</li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Postorder is the children-first promise: no node is reported until everything below it has been reported. With an N-ary tree there can be any number of children, so the left / right pair from binary trees becomes a loop over the children list, kept in order.</p><p>The recursion is otherwise identical to a binary postorder: handle a null node, walk each child subtree completely, and only then append the node. Swapping the append to the end is the entire difference from preorder.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Visit Every Child, Then the Node',
+        content: `<ol><li>Keep one result list shared by the whole traversal.</li><li>If the node is null, return immediately.</li><li>Visit each child in <code>node.children</code> order, fully finishing one subtree before starting the next.</li><li>Append the node value after all children are done.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on Example 1, where 1 has children 3, 2, 4 and 3 has children 5, 6:</p><ol><li><strong>Child 3:</strong> its children 5 and 6 are leaves, so they are appended first: [5, 6]. Then 3 itself: [5, 6, 3].</li><li><strong>Child 2:</strong> a leaf, appended next: [5, 6, 3, 2].</li><li><strong>Child 4:</strong> a leaf, appended next: [5, 6, 3, 2, 4].</li><li><strong>Root 1:</strong> appended last of all: [5, 6, 3, 2, 4, 1].</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Every node is visited and appended exactly once.</p><p><strong>Space Complexity: O(N)</strong> — The result list holds N values, plus O(H) call stack for the tree height H.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Loop Replaces Left/Right:</strong> An N-ary tree has no fixed two children, so the child visits become one ordered loop over the children list.</li><li><strong>Append Position Defines the Order:</strong> After all children means postorder. The same skeleton with the append moved before, between or after the child loop gives the other traversals.</li><li><strong>Subtrees Finish Completely:</strong> The recursion finishes 3 and its whole subtree before touching 2 — that completeness is what postorder promises.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Sort node values ascending</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N log N)</span></td><td style="padding:12px 16px;font-size:13px;">O(N)</td><td style="padding:12px 16px;font-size:13px;">Value order is not tree order — Example 1 would give [1,2,3,4,5,6], not the required postorder.</td></tr><tr><td style="padding:12px 16px;font-weight:500;background:rgba(194,65,12,0.08);color:#c2410c;">Children-first recursive walk (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;background:rgba(194,65,12,0.08);color:#c2410c;">O(N)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Visits each subtree fully, then the node — exactly the postorder definition, for any fan-out.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'result.add(node.val);',
+      end: '}',
+      explanation: 'Appending after the child loop is the defining move of postorder: every descendant, from every child, is already in the list before this node appears.',
+    },
+  },
+  'left-leaf-sum-tally': {
+    slug: 'left-leaf-sum-tally',
+    title: 'Left Leaf Sum Tally',
+    number: 404,
+    difficulty: 'Easy',
+    tags: ['Tree', 'Binary Tree', 'Depth-First Search'],
+    description: 'Return the sum of the values of all leaves that are left children of their parents.',
+    leetcodeUrl: 'https://leetcode.com/problems/sum-of-left-leaves/',
+    solutions: [
+      {
+        language: 'java',
+        code: `class Solution {
+    public int sumOfLeftLeaves(TreeNode root) {
+        if (root == null) {
+            return 0;
+        }
+        int leftSum = 0;
+        if (root.left != null) {
+            if (root.left.left == null && root.left.right == null) {
+                leftSum = root.left.val;
+            } else {
+                leftSum = sumOfLeftLeaves(root.left);
+            }
+        }
+        return leftSum + sumOfLeftLeaves(root.right);
+    }
+}`,
+      },
+      {
+        language: 'cpp',
+        code: `class Solution {
+public:
+    int sumOfLeftLeaves(TreeNode* root) {
+        if (root == nullptr) {
+            return 0;
+        }
+        int leftSum = 0;
+        if (root->left != nullptr) {
+            if (root->left->left == nullptr && root->left->right == nullptr) {
+                leftSum = root->left->val;
+            } else {
+                leftSum = sumOfLeftLeaves(root->left);
+            }
+        }
+        return leftSum + sumOfLeftLeaves(root->right);
+    }
+};`,
+      },
+    ],
+    sections: [
+      {
+        id: 'problem',
+        title: 'Problem Statement',
+        content: `<p>Given the <code>root</code> of a binary tree, return the sum of the values of all its <strong>left leaves</strong>. A leaf is a node with no children, and it counts as a left leaf only when it is the left child of its parent.</p><p><strong>Example 1:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [3,9,20,null,null,15,7]<br>Output: 24<br>Explanation: 9 is a left leaf. 15 is a left leaf under 20. 7 is a leaf but a right child, so it does not count. 9 + 15 = 24.</div><p><strong>Example 2:</strong></p><div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:12px 16px;margin:8px 0;font-family:var(--font-mono);font-size:13px;">Input: root = [1]<br>Output: 0<br>Explanation: The only node is the root — it is nobody's left child, so nothing counts.</div><p><strong>Constraints:</strong></p><ul style="list-style:disc;padding-left:20px;"><li>The number of nodes in the tree is in the range <code>[1, 1000]</code>.</li><li><code>-1000 &lt;= Node.val &lt;= 1000</code></li></ul>`,
+      },
+      {
+        id: 'intuition',
+        title: 'Intuition',
+        content: `<p>Two conditions must hold at once: the node is a leaf, and it arrived as a left child. A leaf on the right side contributes nothing, and a left child with children of its own contributes only through its descendants.</p><p>That split suggests handling the left child specially at each node: if it is a leaf, take its value; otherwise ask the left subtree for its own left-leaf sum. The right subtree is always asked normally, because left leaves can hide anywhere inside it.</p>`,
+      },
+      {
+        id: 'approach',
+        title: 'Approach: Take a Left Leaf, Otherwise Recurse',
+        content: `<ol><li>An empty tree contributes 0.</li><li>Look at the left child. If it exists and is a leaf (both its children are null), add its value.</li><li>If the left child exists but is not a leaf, recurse into it and take its left-leaf sum.</li><li>Return that left contribution plus the left-leaf sum of the right subtree.</li></ol>`,
+      },
+      {
+        id: 'walkthrough',
+        title: 'Dry Run / Walkthrough',
+        content: `<p>Trace on <code>root = [3,9,20,null,null,15,7]</code>:</p><ol><li><strong>Root 3:</strong> left child 9 is a leaf, so the left contribution is 9. Then add the right subtree (node 20).</li><li><strong>Node 20:</strong> left child 15 is a leaf, contributing 15. Its right child 7 is a leaf, but right-side leaves never count.</li><li><strong>Below the count:</strong> 15 is a leaf so the recursion into it adds nothing further; the same holds for 9.</li><li><strong>Answer:</strong> 9 + 15 = <strong>24</strong>.</li></ol>`,
+      },
+      {
+        id: 'complexity',
+        title: 'Complexity',
+        content: `<p><strong>Time Complexity: O(N)</strong> — Every node is visited once.</p><p><strong>Space Complexity: O(H)</strong> — Recursion depth equals the tree height H: O(log N) balanced, O(N) skewed.</p>`,
+      },
+      {
+        id: 'learnings',
+        title: 'Key Learnings',
+        content: `<ul style="display:flex;flex-direction:column;gap:12px;"><li><strong>Leaf Plus Position:</strong> Both halves of the term matter. A right leaf is still a leaf, but it is not a left leaf — checking only leaf-ness overcounts.</li><li><strong>Handle Left, Recurse Right:</strong> The left child gets a leaf test because it may itself be the answer. The right subtree is only ever recursed into.</li><li><strong>The Root Cannot Count:</strong> With no parent, the root can never be a left leaf — Example 2 returns 0 even though the single node is a leaf.</li></ul>`,
+      },
+      {
+        id: 'comparison',
+        title: 'Approach Comparison',
+        content: `<div style="overflow-x:auto;margin:8px 0;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="border-bottom:1px solid var(--border-color);"><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Approach</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Time</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">Space</th><th style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;">The Insight</th></tr></thead><tbody><tr><td style="padding:12px 16px;font-weight:500;">Sum every leaf value</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:#f2ead9;padding:2px 8px;border-radius:4px;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;">O(H)</td><td style="padding:12px 16px;font-size:13px;">Counts 7 in Example 1 as well, giving 31 instead of 24 — position is ignored.</td></tr><tr><td style="padding:12px 16px;font-weight:500;background:rgba(194,65,12,0.08);color:#c2410c;">Test the left child, recurse both sides (this page)</td><td style="padding:12px 16px;"><span style="font-family:var(--font-mono);font-size:12px;background:rgba(194,65,12,0.08);padding:2px 8px;border-radius:4px;color:#c2410c;">O(N)</span></td><td style="padding:12px 16px;font-size:13px;background:rgba(194,65,12,0.08);color:#c2410c;">O(H)</td><td style="padding:12px 16px;font-size:13px;color:#c2410c;font-weight:500;">Takes a left child only when it is a leaf; everything else is handled by recursion.</td></tr></tbody></table></div>`,
+      },
+    ],
+    annotationTarget: {
+      start: 'if (root.left.left == null && root.left.right == null) {',
+      end: 'leftSum = root.left.val;',
+      explanation: 'Both halves are checked here: root.left is the left child, and it counts only when it has no children of its own — that is exactly a left leaf.',
+    },
+  },
+
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {
