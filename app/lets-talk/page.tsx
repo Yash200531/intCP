@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: "Let's Talk — intCP",
-  description: 'Community discussions, code reviews, and shared learning.',
+  description: 'A preview of intCP’s upcoming community space for sharing approaches, asking questions, and learning together.',
 };
 
 export default function LetsTalkPage() {

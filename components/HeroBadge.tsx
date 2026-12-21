@@ -18,7 +18,7 @@ export default function HeroBadge() {
         className="inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-primary overflow-hidden"
       >
         <RotatingText
-          texts={['Debug', 'Optimize', 'Visualize', 'Understand', 'Refactor']}
+          texts={['Practice', 'Optimize', 'Visualize', 'Understand', 'Refactor']}
           rotationInterval={2000}
           staggerDuration={0.03}
           staggerFrom="first"

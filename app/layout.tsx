@@ -27,9 +27,9 @@ const fragmentMono = Fragment_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'intCP',
+  title: 'intCP — Coding Problems & Algorithm Walkthroughs',
   description:
-    'Interactive algorithm visualizations and LeetCode problem walkthroughs with step-by-step GSAP animations.',
+    'Explore coding problems through step-by-step algorithm walkthroughs, multiple approaches, and interactive visualizations.',
 };
 
 export default function RootLayout({
