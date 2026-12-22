@@ -127,7 +127,7 @@ export function LongestSentenceCountScene({ time }: ManimSceneProps) {
           <g key={sentence.text} opacity={p}>
             <rect x={145} y={190 + i * 132} width={990} height={102} rx={12} fill={done && sentence.words === maximum ? 'rgba(143,227,136,0.14)' : 'rgba(255,255,255,0.05)'} stroke={active ? C.yellow : done && sentence.words === maximum ? C.green : C.grey} strokeWidth={active ? 5 : 2} />
             <text x={185} y={248 + i * 132} fontSize={27} fontFamily={SERIF} fill={C.white}>{sentence.text}</text>
-            {done && <text x={1040} y={252 + i * 132} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={sentence.words === maximum ? C.green : C.blue}>{sentence.spaces} spaces + 1 = {sentence.words}</text>}
+            {done && <text x={1103} y={252 + i * 132} textAnchor="end" fontSize={30} fontFamily={SERIF} fill={sentence.words === maximum ? C.green : C.blue}>{sentence.spaces} spaces + 1 = {sentence.words}</text>}
           </g>
         );
       })}

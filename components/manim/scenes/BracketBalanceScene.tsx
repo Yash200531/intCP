@@ -78,15 +78,15 @@ export default function BracketBalanceScene({ time }: ManimSceneProps) {
         return (
           <g key={slot} opacity={opacity} transform={`translate(0 ${dropY})`}>
             <rect
-              x={640 - 34}
-              y={y - 34}
-              width={68}
-              height={68}
+              x={640 - 36}
+              y={y - 36}
+              width={72}
+              height={72}
               fill="rgba(124,196,255,0.15)"
               stroke={popPulse > 0 ? C.green : C.blue}
               strokeWidth={popPulse > 0 ? 6 : 3}
             />
-            <text x={640} y={y + 14} textAnchor="middle" fontSize={44} fontFamily={SERIF} fill={C.yellow}>
+            <text x={640} y={y + 12} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={C.yellow}>
               {s[slot]}
             </text>
           </g>
