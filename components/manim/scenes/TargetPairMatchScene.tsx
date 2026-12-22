@@ -67,7 +67,7 @@ export default function TargetPairMatchScene({ time }: ManimSceneProps) {
       <Caption time={time} showStart={2.5} hideStart={5.6}>
         9 - 2 = 7. Is 7 already seen? No — remember 2.
       </Caption>
-      <Caption time={time} showStart={5.6} color={C.green}>
+      <Caption time={time} showStart={6.2} color={C.green}>
         Next number is 7. 9 - 7 = 2. Is 2 seen? YES — at [0]!
       </Caption>
     </Stage>
