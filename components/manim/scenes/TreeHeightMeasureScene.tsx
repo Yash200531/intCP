@@ -10,7 +10,7 @@ const NODES: Record<number, { x: number; y: number }> = {
   3: { x: 875, y: 335 },
   4: { x: 285, y: 475 },
   5: { x: 525, y: 475 },
-  6: { x: 525, y: 565 },
+  6: { x: 620, y: 565 },
 };
 const EDGES: [number, number][] = [
   [1, 2],

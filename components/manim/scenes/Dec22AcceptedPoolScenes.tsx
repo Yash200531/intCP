@@ -149,8 +149,10 @@ export function KeepCommonLettersScene({ time }: ManimSceneProps) {
   const barBase = 500;
   const barHeight = 72;
   const bars = [
-    { ch: 'y', count: 3, x: sorted ? 550 : 380, color: removed ? C.green : C.blue },
-    { ch: 'z', count: 2, x: sorted ? 380 : 700, color: removed ? C.red : C.yellow },
+    // Keep the sorted order fixed in separate lanes: crossing these bars during
+    // the sort made them collide. Left-to-right order matches the cost annotation.
+    { ch: 'z', count: 2, x: 420, color: removed ? C.red : C.yellow },
+    { ch: 'y', count: 3, x: 690, color: removed ? C.green : C.blue },
   ];
   return (
     <Stage>
@@ -169,7 +171,7 @@ export function KeepCommonLettersScene({ time }: ManimSceneProps) {
           </g>
         );
       })}
-      <text x={640} y={570} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={sorted ? C.yellow : C.grey} opacity={fadeIn(time, 4.8, 0.4)}>{sorted ? 'sorted costs: 2, 3  →  remove the cheapest group' : 'count each letter as a whole group'}</text>
+      <text x={640} y={570} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={sorted ? C.yellow : C.grey} opacity={fadeIn(time, 4.8, 0.4)}>{sorted ? 'sorted costs: z = 2, y = 3  →  remove z' : 'count each letter as a whole group'}</text>
       <text x={640} y={622} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.green} opacity={fadeIn(time, removeStart, 0.5)}>keep “yyy” · delete both z characters</text>
       <Caption time={time} showStart={2.4} hideStart={10.0}>To lose one distinct letter, remove all its copies.</Caption>
       <Caption time={time} showStart={10.0}>Delete the least frequent group first to minimize the cost.</Caption>
