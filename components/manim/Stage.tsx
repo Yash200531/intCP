@@ -85,7 +85,10 @@ export function Caption({
   color?: string;
 }) {
   let opacity = fadeIn(time, showStart, 0.5);
-  if (hideStart !== undefined) opacity *= 1 - seg(time, hideStart, hideStart + 0.4);
+  // Treat hideStart as the end of the fade-out, not its beginning. This
+  // lets the next caption fade in at the same timestamp without ghosting
+  // over this one on the shared caption baseline.
+  if (hideStart !== undefined) opacity *= 1 - seg(time, hideStart - 0.4, hideStart);
   if (opacity <= 0.01) return null;
   return (
     <text
