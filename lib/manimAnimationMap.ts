@@ -22,6 +22,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'tree-height-measure': () => import('@/components/manim/scenes/TreeHeightMeasureScene'),
   'target-pair-match': () => import('@/components/manim/scenes/TargetPairMatchScene'),
   'bracket-balance': () => import('@/components/manim/scenes/BracketBalanceScene'),
+  'crossed-diagonal-total': () => import('@/components/manim/scenes/Dec22AcceptedPoolScenes').then((m) => ({ default: m.CrossedDiagonalTotalScene })),
+  'increment-decrement-ledger': () => import('@/components/manim/scenes/Dec22AcceptedPoolScenes').then((m) => ({ default: m.IncrementDecrementLedgerScene })),
+  'position-code-sentence': () => import('@/components/manim/scenes/Dec22AcceptedPoolScenes').then((m) => ({ default: m.PositionCodeSentenceScene })),
+  'longest-sentence-count': () => import('@/components/manim/scenes/Dec22AcceptedPoolScenes').then((m) => ({ default: m.LongestSentenceCountScene })),
+  'keep-common-letters': () => import('@/components/manim/scenes/Dec22AcceptedPoolScenes').then((m) => ({ default: m.KeepCommonLettersScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

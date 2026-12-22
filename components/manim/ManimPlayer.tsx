@@ -49,6 +49,11 @@ const POSTER_TIMES: Record<string, number> = {
   'tree-height-measure': 9.3,
   'target-pair-match': 7.8,
   'bracket-balance': 10.9,
+  'crossed-diagonal-total': 7.7,
+  'increment-decrement-ledger': 7.5,
+  'position-code-sentence': 8.0,
+  'longest-sentence-count': 7.8,
+  'keep-common-letters': 8.7,
 };
 
 interface ManimPlayerProps {

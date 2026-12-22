@@ -64,6 +64,26 @@ export const MANIM_TOPICS: ManimTopic[] = [
     description:
       'Openers go on the stack, closers must match the top — the whole matching rule in one push-pop dance.',
   },
+  {
+    id: 'matrix-traversal',
+    name: 'Matrix Traversal',
+    description: 'Use row and column indices to follow mirrored paths through a grid without counting an overlap twice.',
+  },
+  {
+    id: 'operation-simulation',
+    name: 'Operation Simulation',
+    description: 'Track a small state as each instruction changes it, one clear update at a time.',
+  },
+  {
+    id: 'string-parsing',
+    name: 'String Parsing',
+    description: 'Read small markers and separators to recover word order and count sentence boundaries.',
+  },
+  {
+    id: 'frequency-greedy',
+    name: 'Frequency & Greedy',
+    description: 'Count whole character groups, then remove the least expensive groups needed to meet a limit.',
+  },
 ];
 
 export const MANIM_ANIMATIONS: ManimAnimation[] = [
@@ -126,6 +146,51 @@ export const MANIM_ANIMATIONS: ManimAnimation[] = [
     problemSlug: 'bracket-balance',
     sourceFile: 'bracket_balance.py',
     durationSeconds: 13.5,
+  },
+  {
+    id: 'crossed-diagonal-total',
+    title: 'Crossed Diagonal Total',
+    topic: 'matrix-traversal',
+    description: 'Take both diagonal entries row by row, while counting the odd-sized center only once.',
+    problemSlug: 'crossed-diagonal-total',
+    sourceFile: 'crossed_diagonal_total.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'increment-decrement-ledger',
+    title: 'Increment-Decrement Ledger',
+    topic: 'operation-simulation',
+    description: 'Follow the sign in each tiny instruction and watch the running value move from 0 to 1.',
+    problemSlug: 'increment-decrement-ledger',
+    sourceFile: 'increment_decrement_ledger.py',
+    durationSeconds: 10.8,
+  },
+  {
+    id: 'position-code-sentence',
+    title: 'Position-Code Sentence',
+    topic: 'string-parsing',
+    description: 'Each word carries its destination; strip the position digit and place the word directly into order.',
+    problemSlug: 'position-code-sentence',
+    sourceFile: 'position_code_sentence.py',
+    durationSeconds: 11.7,
+  },
+  {
+    id: 'longest-sentence-count',
+    title: 'Longest Sentence Count',
+    topic: 'string-parsing',
+    description: 'Count spaces plus one in each valid sentence, then keep the largest word total.',
+    problemSlug: 'longest-sentence-count',
+    sourceFile: 'longest_sentence_count.py',
+    durationSeconds: 11.6,
+  },
+  {
+    id: 'keep-common-letters',
+    title: 'Keep the Common Letters',
+    topic: 'frequency-greedy',
+    description: 'Sort the character-group deletion costs and remove the rarest group to keep as many letters as possible.',
+    problemSlug: 'keep-common-letters',
+    sourceFile: 'keep_common_letters.py',
+    durationSeconds: 12.2,
   },
 ];
 

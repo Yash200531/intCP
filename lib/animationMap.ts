@@ -47,6 +47,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'each-word-backwards': () => import('@/components/animations/EachWordBackwardsAnimation'),
   'children-first-nary-walk': () => import('@/components/animations/ChildrenFirstNaryWalkAnimation'),
   'left-leaf-sum-tally': () => import('@/components/animations/LeftLeafSumTallyAnimation'),
+  'crossed-diagonal-total': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
+  'increment-decrement-ledger': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
+  'position-code-sentence': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
+  'longest-sentence-count': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
+  'keep-common-letters': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
 };
 
 /**

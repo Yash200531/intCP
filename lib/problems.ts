@@ -26,7 +26,9 @@ export interface ProblemData {
   };
 }
 
-export const problems: Record<string, ProblemData> = {
+import { dailyWalkthroughs } from './dailyWalkthroughs';
+
+const baseProblems: Record<string, ProblemData> = {
   'target-pair-match': {
     slug: 'target-pair-match',
     title: 'Target Pair Match',
@@ -3698,6 +3700,11 @@ public:
     },
   },
 
+};
+
+export const problems: Record<string, ProblemData> = {
+  ...baseProblems,
+  ...dailyWalkthroughs,
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {
