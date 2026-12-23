@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
+import SpotlightCard from '@/components/reactbits/SpotlightCard';
 
 const DIFFICULTY_COLORS: Record<string, string> = {
   Easy: 'bg-green-100 text-green-800 border-green-200',
@@ -313,7 +314,7 @@ export default function ProblemsPage() {
                       href={`/problems/${problem.slug}`}
                       className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
-                      <div className="docs-card docs-card-link h-full p-4 transition-colors group-hover:border-primary/40">
+                      <SpotlightCard className="docs-card docs-card-link h-full p-4 transition-colors group-hover:border-primary/40">
                         <div className="mb-2 flex items-center justify-between">
                           <span className="font-mono text-xs text-ink-muted-48">
                             #{problem.number}
@@ -337,7 +338,7 @@ export default function ProblemsPage() {
                             </span>
                           ))}
                         </div>
-                      </div>
+                      </SpotlightCard>
                     </Link>
                   ))}
                 </div>
@@ -362,7 +363,7 @@ function ProblemCard({ problem }: { problem: ProblemData }) {
       href={`/problems/${problem.slug}`}
       className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
-      <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
+      <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
         {/* Card Top: Number + Difficulty Badge */}
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-mono text-ink-muted-48">
@@ -393,7 +394,7 @@ function ProblemCard({ problem }: { problem: ProblemData }) {
             </span>
           ))}
         </div>
-      </div>
+      </SpotlightCard>
     </Link>
   );
 }

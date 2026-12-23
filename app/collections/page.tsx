@@ -8,6 +8,9 @@ import {
   difficultySummary,
 } from '@/lib/collections';
 import { SUBJECTS } from '@/lib/subjects';
+import ClickSpark from '@/components/reactbits/ClickSpark';
+import FadeContent from '@/components/reactbits/FadeContent';
+import SpotlightCard from '@/components/reactbits/SpotlightCard';
 
 export const metadata: Metadata = {
   title: 'Collections — intCP',
@@ -72,14 +75,14 @@ export default function CollectionsPage() {
               View on GitHub
               <span aria-hidden="true">↗</span>
             </a>
-            <a
+            <ClickSpark sparkColor="#ffffff"><a
               href={GITHUB_ISSUES_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-pill bg-primary px-3 py-1.5 text-sm font-medium text-white no-underline transition-transform hover:scale-[0.97] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
             >
               Suggest a collection
-            </a>
+            </a></ClickSpark>
           </span>
         </div>
       </header>
@@ -102,14 +105,14 @@ export default function CollectionsPage() {
           get their own pages here — each opens with an honest roadmap: what will
           be taught, in order, before any lesson is marked ready.
         </p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <FadeContent><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SUBJECTS.map((subject) => (
             <Link
               key={subject.slug}
               href={`/collections/${subject.slug}`}
               className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
-              <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
+              <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-mono text-ink-muted-48">{'// subject'}</span>
                   <span className="text-xs font-medium text-primary">
@@ -126,22 +129,22 @@ export default function CollectionsPage() {
                     →
                   </span>
                 </p>
-              </div>
+              </SpotlightCard>
             </Link>
           ))}
-        </div>
+        </div></FadeContent>
       </section>
 
       {/* Collection overview */}
       <nav aria-label="Collection index" className="mb-12">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <FadeContent><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {collections.map(({ collection, problems }) => (
             <a
               key={collection.id}
               href={`#${collection.id}`}
               className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
-              <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
+              <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-mono text-ink-muted-48">
                     {'// collection'}
@@ -163,10 +166,10 @@ export default function CollectionsPage() {
                     ↓
                   </span>
                 </p>
-              </div>
+              </SpotlightCard>
             </a>
           ))}
-        </div>
+        </div></FadeContent>
       </nav>
 
       {/* Browse by pattern */}
@@ -178,7 +181,7 @@ export default function CollectionsPage() {
           Every tag on the site, most-used first. Picking one opens the
           problems page already filtered to that pattern.
         </p>
-        <div className="flex flex-wrap gap-2">
+        <FadeContent><div className="flex flex-wrap gap-2">
           {patterns.map(({ pattern, count }) => (
             <Link
               key={pattern}
@@ -189,14 +192,14 @@ export default function CollectionsPage() {
               <span className="text-xs text-ink-muted-48">{count}</span>
             </Link>
           ))}
-        </div>
+        </div></FadeContent>
       </section>
 
       {/* Collection sections */}
       <div className="space-y-8">
         {collections.map(({ collection, problems }) => (
+          <FadeContent key={collection.id}>
           <section
-            key={collection.id}
             id={collection.id}
             aria-labelledby={`${collection.id}-heading`}
             className="docs-card scroll-mt-24 p-6"
@@ -237,7 +240,7 @@ export default function CollectionsPage() {
                 Suggest it on GitHub ↗
               </a>
             </p>
-          </section>
+          </section></FadeContent>
         ))}
       </div>
 
@@ -254,8 +257,8 @@ export default function CollectionsPage() {
           walkthrough or a new collection, and open a pull request — or start
           smaller with an issue and a suggestion.
         </p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="docs-card p-5">
+        <FadeContent><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <SpotlightCard className="docs-card p-5">
             <h3 className="text-[15px] font-semibold text-ink">Suggest a collection</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted-80">
               See a pattern we have not grouped yet? Open an issue and tell us
@@ -269,8 +272,8 @@ export default function CollectionsPage() {
             >
               Open an issue ↗
             </a>
-          </div>
-          <div className="docs-card p-5">
+          </SpotlightCard>
+          <SpotlightCard className="docs-card p-5">
             <h3 className="text-[15px] font-semibold text-ink">Add a walkthrough</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted-80">
               Share a different solution strategy, or a brand-new page — new
@@ -284,8 +287,8 @@ export default function CollectionsPage() {
             >
               Fork on GitHub ↗
             </a>
-          </div>
-          <div className="docs-card p-5">
+          </SpotlightCard>
+          <SpotlightCard className="docs-card p-5">
             <h3 className="text-[15px] font-semibold text-ink">Improve an explanation</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted-80">
               Rewrite a section that could be clearer, add a beginner tip, or
@@ -299,8 +302,8 @@ export default function CollectionsPage() {
             >
               Contribute ↗
             </a>
-          </div>
-        </div>
+          </SpotlightCard>
+        </div></FadeContent>
       </section>
 
       {/* Footer CTA */}
@@ -308,12 +311,12 @@ export default function CollectionsPage() {
         <p className="text-[17px] text-ink-muted-80 leading-[1.47]">
           Prefer the full list? Every walkthrough, searchable and filterable.
         </p>
-        <Link
+        <ClickSpark sparkColor="#ffffff"><Link
           href="/problems"
           className="mt-4 inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
         >
           Browse all walkthroughs
-        </Link>
+        </Link></ClickSpark>
       </section>
     </div>
   );

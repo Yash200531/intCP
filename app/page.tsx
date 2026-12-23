@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import HeroBadge from '@/components/HeroBadge';
+import ClickSpark from '@/components/reactbits/ClickSpark';
+import CountUp from '@/components/reactbits/CountUp';
+import FadeContent from '@/components/reactbits/FadeContent';
 import { getAllProblems } from '@/lib/problems';
 import { animationMap } from '@/lib/animationMap';
 
@@ -75,12 +78,12 @@ export default async function HomePage() {
           </p>
 
           <div className="flex items-center justify-center gap-4 flex-wrap">
-            <Link
+            <ClickSpark sparkColor="#ffffff"><Link
               href="/problems"
               className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
             >
               Explore thought processes
-            </Link>
+            </Link></ClickSpark>
             <Link
               href="/lets-talk"
               className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
@@ -104,12 +107,12 @@ export default async function HomePage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted-48 mb-4">
             By the numbers
           </p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-            <StatCard label="LeetCode Problems Solved" value={String(leetcodeSolved)} href="https://leetcode.com/u/yash3100/" />
-            <StatCard label="Walkthroughs Built" value={String(walkthroughCount)} />
-            <StatCard label="Topics & Patterns" value={String(tagCount)} />
-            <StatCard label="Interactive Visualizations" value={String(visualizationCount)} />
-          </div>
+          <FadeContent><div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+            <StatCard label="LeetCode Problems Solved" value={leetcodeSolved} href="https://leetcode.com/u/yash3100/" />
+            <StatCard label="Walkthroughs Built" value={walkthroughCount} />
+            <StatCard label="Topics & Patterns" value={tagCount} />
+            <StatCard label="Interactive Visualizations" value={visualizationCount} />
+          </div></FadeContent>
           <p className="text-xs text-ink-muted-48 mt-4">
             LeetCode count for{' '}
             <a
@@ -131,7 +134,7 @@ export default async function HomePage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted-48 mb-4">
             What makes intCP different
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <FadeContent><div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FeatureCard
               icon="psychology"
               title="Thought Processes, Not Solutions"
@@ -152,7 +155,7 @@ export default async function HomePage() {
               title="Community Driven"
               description="intCP is open source and built for contributors. Share your own thought processes, alternative approaches, and beginner tips."
             />
-          </div>
+          </div></FadeContent>
         </div>
       </section>
 
@@ -165,7 +168,7 @@ export default async function HomePage() {
           <p className="text-[17px] text-ink-muted-80 mb-6 leading-[1.47]" style={{ maxWidth: '540px' }}>
             Each pattern groups related problems. Understanding the pattern helps you recognize it in unfamiliar contexts.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FadeContent><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <PatternCard
               href="/problems/maximum-average-subarray-i"
               label="// Sliding Window (Fixed)"
@@ -220,19 +223,19 @@ export default async function HomePage() {
               name="Kth Largest Element"
               desc="A min-heap of size k tracks the elite. The root is the kth largest."
             />
-          </div>
+          </div></FadeContent>
         </div>
       </section>
 
       {/* CTA — White */}
       <section className="bg-canvas py-xxl text-center">
         <div className="max-w-container mx-auto px-6">
-          <Link
+          <ClickSpark sparkColor="#ffffff"><Link
             href="/problems"
             className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
           >
             View all walkthroughs
-          </Link>
+          </Link></ClickSpark>
         </div>
       </section>
     </div>
@@ -241,7 +244,7 @@ export default async function HomePage() {
 
 /* ── Helper Components (Server Components, no interactivity) ── */
 
-function StatCard({ label, value, href }: { label: string; value: string; href?: string }) {
+function StatCard({ label, value, href }: { label: string; value: number; href?: string }) {
   return (
     <div className="docs-card p-lg text-center">
       <span className="block text-xs text-ink-muted-48 mb-1">{label}</span>
@@ -253,10 +256,10 @@ function StatCard({ label, value, href }: { label: string; value: string; href?:
           aria-label={`${label}: ${value} on LeetCode`}
           className="block text-2xl font-semibold text-ink hover:text-primary transition-colors no-underline"
         >
-          {value}
+          <CountUp to={value} duration={1.4} />
         </a>
       ) : (
-        <span className="block text-2xl font-semibold text-ink">{value}</span>
+        <span className="block text-2xl font-semibold text-ink"><CountUp to={value} duration={1.4} /></span>
       )}
     </div>
   );
