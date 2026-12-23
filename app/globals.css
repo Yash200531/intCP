@@ -44,6 +44,13 @@
   --surface-black: #1c1713;
   --surface-chip-translucent: rgba(228, 213, 196, 0.64);
 
+  /* Finished page field (owned CSS adaptation of the Cult UI
+     TextureOverlay + Eldora Grid concepts; themed to intCP tokens) */
+  --bg-grid-line-strong: rgba(146, 94, 47, 0.09);
+  --bg-dot: rgba(146, 94, 47, 0.13);
+  --bg-glow-warm: rgba(194, 65, 12, 0.07);
+  --bg-glow-soft: rgba(217, 119, 32, 0.055);
+
   /* ── Borders ── */
   --divider-soft: #f0e8dc;
   --hairline: #e6d9c5;
@@ -111,6 +118,11 @@
   --surface-black: #0f0b08;
   --surface-chip-translucent: rgba(72, 58, 46, 0.64);
 
+  --bg-grid-line-strong: rgba(245, 237, 227, 0.075);
+  --bg-dot: rgba(245, 237, 227, 0.09);
+  --bg-glow-warm: rgba(226, 112, 58, 0.11);
+  --bg-glow-soft: rgba(245, 154, 109, 0.06);
+
   --divider-soft: #2c241c;
   --hairline: #3d3227;
 
@@ -146,6 +158,13 @@ html {
 
 body {
   background-color: var(--canvas);
+  background-image:
+    radial-gradient(900px 420px at 12% -6%, var(--bg-glow-warm), transparent 62%),
+    radial-gradient(760px 380px at 88% 0%, var(--bg-glow-soft), transparent 60%),
+    linear-gradient(var(--bg-grid-line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid-line-strong) 1px, transparent 1px),
+    radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 1.6px);
+  background-size: auto, auto, 120px 120px, 120px 120px, 24px 24px;
   color: var(--ink);
   font-family: var(--font-text);
   font-size: 17px;
@@ -1018,12 +1037,28 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
   background-image:
     radial-gradient(720px 360px at 18% -8%, rgba(194, 65, 12, 0.10), transparent 62%),
     radial-gradient(640px 320px at 86% -4%, rgba(217, 119, 32, 0.10), transparent 60%),
-    radial-gradient(520px 300px at 55% 118%, rgba(154, 52, 18, 0.07), transparent 62%);
+    radial-gradient(520px 300px at 55% 118%, rgba(154, 52, 18, 0.07), transparent 62%),
+    radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 1.6px);
+  background-size: auto, auto, auto, 24px 24px;
 }
 .dark .hero-mesh {
   background-image:
     radial-gradient(720px 360px at 18% -8%, rgba(226, 112, 58, 0.14), transparent 62%),
-    radial-gradient(640px 320px at 86% -4%, rgba(245, 154, 109, 0.08), transparent 60%);
+    radial-gradient(640px 320px at 86% -4%, rgba(245, 154, 109, 0.08), transparent 60%),
+    radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 1.6px);
+  background-size: auto, auto, 24px 24px;
+}
+
+/* Full-width bands let the continuous body field show through a tinted
+   colour instead of hiding it, without touching small chips/buttons/
+   inputs that share the bg-canvas utilities. Solid cards, code blocks,
+   auth panels and Manim surfaces stay calm above it. */
+section.bg-canvas {
+  background-color: color-mix(in srgb, var(--canvas) 38%, transparent);
+}
+section.bg-canvas-parchment,
+main.bg-canvas-parchment {
+  background-color: color-mix(in srgb, var(--canvas-parchment) 62%, transparent);
 }
 
 /* Docs-style code cards: dark slate-warm surface in both themes */
