@@ -145,7 +145,7 @@ export default function PythonNotebook({ subject }: { subject: Subject }) {
                   <Play aria-hidden="true" className="h-3.5 w-3.5" /> {run[2] ? 'Ran' : 'Run'}
                 </button>
               </div>
-              <pre className="m-0 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink">{`total = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)`}</pre>
+              <pre className={`m-0 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed ${styles.codePre}`}>{`total = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)`}</pre>
               <div className="flex flex-wrap items-center gap-3 border-t border-hairline px-4 py-3">
                 <label htmlFor="py-n" className="text-sm text-ink-muted-80">
                   n =
@@ -340,7 +340,7 @@ function Cell({
           <Play aria-hidden="true" className="h-3.5 w-3.5" /> {ran ? 'Ran' : 'Run'}
         </button>
       </div>
-      <pre className="m-0 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink">{code}</pre>
+      <pre className={`m-0 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed ${styles.codePre}`}>{code}</pre>
       {output !== undefined && (
         <p className={`border-t border-hairline bg-canvas-parchment px-4 py-3 font-mono text-sm text-ink ${styles.outIn}`} aria-live="polite">
           <span className="mr-2 font-medium text-primary">Out [{index}]:</span>

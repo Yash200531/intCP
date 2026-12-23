@@ -239,7 +239,7 @@ export default function DbmsPlayground({ subject }: { subject: Subject }) {
                 </button>
               ))}
             </div>
-            <pre className="m-0 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink" aria-label={`SQL: ${sqlText(queryId)}`}>
+            <pre className={`m-0 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed ${styles.codePre}`} aria-label={`SQL: ${sqlText(queryId)}`}>
               {QUERIES.find((q) => q.id === queryId)?.sql}
             </pre>
             <p className="border-t border-hairline px-4 py-3 text-sm leading-relaxed text-ink-muted-80" aria-live="polite">

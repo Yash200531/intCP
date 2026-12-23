@@ -72,3 +72,9 @@
   .wash, .glyph, .outIn, .cellRun { animation: none; }
   .glyph { display: none; }
 }
+
+.codePre {
+  background: var(--canvas-parchment);
+  color: var(--ink);
+  border: none;
+}
