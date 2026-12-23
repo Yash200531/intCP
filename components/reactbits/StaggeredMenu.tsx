@@ -551,17 +551,17 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope .sm-panel-inner { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; min-height: 0; }
 .sm-scope .sm-panel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.65rem; }
 .sm-scope .sm-panel-itemWrap { position: relative; overflow: hidden; line-height: 1; }
-.sm-scope .sm-panel-item { position: relative; color: var(--ink); font-weight: 600; font-size: clamp(2rem, 7vw, 3rem); cursor: pointer; line-height: 1.08; letter-spacing: -0.03em; text-transform: uppercase; transition: color 200ms ease; display: inline-block; text-decoration: none; padding-right: 1.9em; max-width: 100%; }
+.sm-scope a.sm-panel-item { position: relative; color: var(--ink); font-weight: 600; font-size: clamp(2rem, 7vw, 3rem); cursor: pointer; line-height: 1.08; letter-spacing: -0.03em; text-transform: uppercase; transition: color 200ms ease; display: inline-block; text-decoration: none; padding-right: 1.9em; max-width: 100%; }
 .sm-scope .sm-panel-itemLabel { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
 .sm-scope .sm-panel-item:hover, .sm-scope .sm-panel-item:focus-visible { color: var(--sm-accent); }
-.sm-scope .sm-panel-item[aria-current='page'] { color: var(--sm-accent); }
+.sm-scope a.sm-panel-item[aria-current='page'] { color: var(--sm-accent); }
 .sm-scope .sm-panel-item:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 4px; border-radius: 4px; }
 .sm-scope .sm-panel-list[data-numbering] { counter-reset: smItem; }
 .sm-scope .sm-panel-list[data-numbering] .sm-panel-item::after { counter-increment: smItem; content: counter(smItem, decimal-leading-zero); position: absolute; top: 0.35em; right: 0.35em; font-size: 0.8rem; font-weight: 500; color: var(--sm-accent); letter-spacing: 0; pointer-events: none; user-select: none; opacity: var(--sm-num-opacity, 0); }
 .sm-scope .sm-socials { margin-top: auto; padding-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .sm-scope .sm-socials-title { margin: 0; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sm-accent); font-family: var(--font-text); }
 .sm-scope .sm-socials-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
-.sm-scope .sm-socials-link { font-size: 1.05rem; font-weight: 500; color: var(--ink-muted-80, #4a423a); text-decoration: none; position: relative; display: inline-block; padding: 2px 0; transition: color 200ms ease, opacity 300ms ease; }
+.sm-scope a.sm-socials-link { font-size: 1.05rem; font-weight: 500; color: var(--ink-muted-80, #4a423a); text-decoration: none; position: relative; display: inline-block; padding: 2px 0; transition: color 200ms ease, opacity 300ms ease; }
 .sm-scope .sm-socials-list:hover .sm-socials-link:not(:hover) { opacity: 0.45; }
 .sm-scope .sm-socials-list:focus-within .sm-socials-link:not(:focus-visible) { opacity: 0.45; }
 .sm-scope .sm-socials-link:hover, .sm-scope .sm-socials-link:focus-visible { color: var(--sm-accent); opacity: 1; }
