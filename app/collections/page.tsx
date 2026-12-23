@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAllProblems, type ProblemData } from '@/lib/problems';
-import CollectionFolderCard from '@/components/collections/CollectionFolderCard';
 import {
   COLLECTIONS,
   getAllPatternsWithCounts,
@@ -84,25 +83,39 @@ export default function CollectionsPage() {
         </div>
       </header>
 
-      {/* Collection overview — Folder previews; real links stay outside. */}
+      {/* Collection overview */}
       <nav aria-label="Collection index" className="mb-12">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {collections.map(({ collection, problems }, index) => (
-            <CollectionFolderCard
+          {collections.map(({ collection, problems }) => (
+            <a
               key={collection.id}
-              collectionId={collection.id}
-              name={collection.name}
-              description={collection.description}
-              difficultySummary={difficultySummary(problems)}
-              count={problems.length}
               href={`#${collection.id}`}
-              colorIndex={index}
-              papers={problems.slice(0, 6).map((problem) => ({
-                title: problem.title,
-                meta: `#${problem.number} · ${problem.difficulty}`,
-                href: `/problems/${problem.slug}`,
-              }))}
-            />
+              className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-mono text-ink-muted-48">
+                    {'// collection'}
+                  </span>
+                  <span className="text-xs font-medium text-primary">
+                    {problems.length}{' '}
+                    {problems.length === 1 ? 'walkthrough' : 'walkthroughs'}
+                  </span>
+                </div>
+                <h2 className="text-base font-semibold text-ink leading-snug mb-2">
+                  {collection.name}
+                </h2>
+                <p className="text-sm leading-relaxed text-ink-muted-80">
+                  {difficultySummary(problems)}
+                </p>
+                <p className="mt-3 text-sm font-medium text-primary">
+                  Open collection{' '}
+                  <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-y-0.5">
+                    ↓
+                  </span>
+                </p>
+              </div>
+            </a>
           ))}
         </div>
       </nav>
