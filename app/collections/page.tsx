@@ -7,11 +7,12 @@ import {
   getCollectionProblems,
   difficultySummary,
 } from '@/lib/collections';
+import { SUBJECTS } from '@/lib/subjects';
 
 export const metadata: Metadata = {
   title: 'Collections — intCP',
   description:
-    'Learn algorithmic patterns one collection at a time: two pointers, sliding window, linked list, trees, hash maps and more — every walkthrough grouped by the thinking behind it.',
+    'Learn algorithmic patterns one collection at a time, and explore subject areas beyond DSA — Python, Operating System, Computer Network and DBMS — inside Collections.',
 };
 
 const GITHUB_REPO_URL = 'https://github.com/Yash200531/intCP';
@@ -82,6 +83,54 @@ export default function CollectionsPage() {
           </span>
         </div>
       </header>
+
+      {/* Subject areas — dedicated pages, kept out of the main menu */}
+      <section id="subjects" aria-labelledby="subjects-heading" className="mb-12 scroll-mt-24">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-ink-muted-48">
+          Subject areas
+        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="subjects-heading" className="text-xl font-semibold text-ink">
+            Beyond DSA, inside Collections
+          </h2>
+          <p className="text-sm text-ink-muted-48">
+            Dedicated subject pages · not in the main menu
+          </p>
+        </div>
+        <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
+          Pattern collections below are the DSA walkthroughs. These four subjects
+          get their own pages here — each opens with an honest roadmap: what will
+          be taught, in order, before any lesson is marked ready.
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SUBJECTS.map((subject) => (
+            <Link
+              key={subject.slug}
+              href={`/collections/${subject.slug}`}
+              className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-mono text-ink-muted-48">{'// subject'}</span>
+                  <span className="text-xs font-medium text-primary">
+                    {subject.topics.length} planned topics
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-ink leading-snug mb-2">
+                  {subject.name}
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-muted-80">{subject.shortLine}</p>
+                <p className="mt-3 text-sm font-medium text-primary">
+                  Open roadmap{' '}
+                  <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-0.5">
+                    →
+                  </span>
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* Collection overview */}
       <nav aria-label="Collection index" className="mb-12">
