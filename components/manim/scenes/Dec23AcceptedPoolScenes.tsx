@@ -34,7 +34,7 @@ export function BstPairToTargetScene({ time }: ManimSceneProps) {
         const hot = pairFound && isPair;
         return (
           <g key={node.value} opacity={p}>
-            <circle cx={node.x} cy={node.y} r={47} fill={hot ? 'rgba(143,227,136,0.22)' : 'rgba(255,255,255,0.07)'} stroke={pairActive && isPair ? C.yellow : hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
+            <circle cx={node.x} cy={node.y} r={47} fill={hot ? '#10301a' : '#000000'} stroke={pairActive && isPair ? C.yellow : hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
             <text x={node.x} y={node.y + 14} textAnchor="middle" fontSize={38} fontFamily={SERIF} fill={hot ? C.green : C.white}>{node.value}</text>
           </g>
         );
@@ -147,7 +147,7 @@ export function AllRootToLeafRoutesScene({ time }: ManimSceneProps) {
         const hot = isLeaf && (node.value === 5 ? firstPath : secondPath);
         return (
           <g key={node.value} opacity={p}>
-            <circle cx={node.x} cy={node.y} r={44} fill={hot ? 'rgba(143,227,136,0.20)' : 'rgba(255,255,255,0.07)'} stroke={hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
+            <circle cx={node.x} cy={node.y} r={44} fill={hot ? '#10301a' : '#000000'} stroke={hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
             <text x={node.x} y={node.y + 13} textAnchor="middle" fontSize={36} fontFamily={SERIF} fill={hot ? C.green : C.white}>{node.value}</text>
           </g>
         );
