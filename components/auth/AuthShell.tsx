@@ -39,7 +39,7 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
           <p className="font-display text-[15px] font-semibold tracking-tight">
             int<span className="text-primary-on-dark">CP</span>
           </p>
-          <h2 className="mt-10 font-display text-3xl font-semibold leading-tight tracking-tight text-on-dark">
+          <h2 style={{ color: 'var(--on-dark)' }} className="mt-10 font-display text-3xl font-semibold leading-tight tracking-tight text-on-dark">
             Thought processes,
             <br />
             not solutions.
