@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import ThemeToggle from '@/components/ThemeToggle';
 import StaggeredMenu from '@/components/reactbits/StaggeredMenu';
+import { useStubSession } from '@/components/auth/useStubSession';
 
 const NAV_TABS = [
   { name: 'Home', path: '/' },
@@ -24,9 +25,20 @@ const SOCIAL_ITEMS = [
   { label: 'Email', link: 'mailto:yashsendit@gmail.com' },
 ];
 
+
+function avatarInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
 export default function Navigation() {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
+  const session = useStubSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the menu whenever the route changes (render-time adjustment
@@ -44,6 +56,42 @@ export default function Navigation() {
 
   const isDark = resolvedTheme === 'dark';
 
+  // Logged-out state shows Log in / Sign up; the authenticated branch
+  // (verified only via a temporary local preview) shows Profile / Sign out.
+  // While the stub session loads, no auth items are offered yet.
+  const authMenuItems =
+    session.status === 'authenticated' && session.user
+      ? [
+          {
+            label: 'Profile',
+            ariaLabel: 'Your profile',
+            link: '/profile',
+            current: isActive('/profile'),
+          },
+          {
+            label: 'Sign out',
+            ariaLabel: 'Sign out',
+            link: '/profile#sign-out',
+            current: false,
+          },
+        ]
+      : session.status === 'unauthenticated'
+        ? [
+            {
+              label: 'Log in',
+              ariaLabel: 'Log in',
+              link: '/login',
+              current: isActive('/login'),
+            },
+            {
+              label: 'Sign up',
+              ariaLabel: 'Create an account',
+              link: '/signup',
+              current: isActive('/signup'),
+            },
+          ]
+        : [];
+
   const menuItems = [
     {
       label: 'Search problems',
@@ -57,6 +105,7 @@ export default function Navigation() {
       link: tab.path,
       current: isActive(tab.path),
     })),
+    ...authMenuItems,
   ];
 
   return (
@@ -74,8 +123,44 @@ export default function Navigation() {
           <span className="text-primary">CP</span>
         </Link>
 
-        {/* Theme toggle + StaggeredMenu toggle (all breakpoints) */}
+        {/* Auth state + theme toggle + StaggeredMenu toggle (all breakpoints).
+            Auth pills show from sm up; on phones Log in / Sign up live in the menu. */}
         <div className="flex items-center gap-1.5 sm:gap-3">
+          {session.status === 'authenticated' && session.user ? (
+            <Link
+              href="/profile"
+              aria-label="Your profile"
+              className="inline-flex h-8 items-center gap-2 rounded-pill text-sm font-medium text-ink no-underline transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white"
+              >
+                {avatarInitials(session.user.name)}
+              </span>
+              <span className="hidden max-w-[140px] truncate md:inline">{session.user.name}</span>
+            </Link>
+          ) : session.status === 'unauthenticated' ? (
+            <>
+              <Link
+                href="/login"
+                className="hidden h-8 items-center rounded-pill border border-hairline bg-surface-pearl px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:inline-flex"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="hidden h-8 items-center rounded-pill bg-primary px-3.5 text-sm font-medium text-white no-underline transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:inline-flex"
+              >
+                Sign up
+              </Link>
+            </>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="hidden h-8 w-[132px] rounded-pill bg-canvas-parchment motion-safe:animate-pulse sm:block"
+            />
+          )}
           <ThemeToggle />
           <StaggeredMenu
             open={menuOpen}

@@ -11,6 +11,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/collections',
     '/manim',
     '/playground',
+    '/login',
+    '/signup',
   ];
 
   return [
