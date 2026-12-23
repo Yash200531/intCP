@@ -18,7 +18,7 @@
 ---------------------------------------------------------- */
 :root {
   /* ── Background & Foreground ── */
-  --background: #faf7f1;
+  --background: #fafafa;
   --foreground: #2c2620;
 
   /* ── Brand & Accent (Warm Terracotta) ── */
@@ -35,8 +35,8 @@
   --ink-muted-48: #8a7d71;
 
   /* ── Surfaces ── */
-  --canvas: #faf7f1;
-  --canvas-parchment: #f2ebdf;
+  --canvas: #fafafa;
+  --canvas-parchment: #f4f4f5;
   --surface-pearl: #fffdf8;
   --surface-tile-1: #2e2622;
   --surface-tile-2: #3a302a;
@@ -44,12 +44,9 @@
   --surface-black: #1c1713;
   --surface-chip-translucent: rgba(228, 213, 196, 0.64);
 
-  /* Finished page field (owned CSS adaptation of the Cult UI
-     TextureOverlay + Eldora Grid concepts; themed to intCP tokens) */
-  --bg-grid-line-strong: rgba(146, 94, 47, 0.09);
-  --bg-dot: rgba(146, 94, 47, 0.13);
-  --bg-glow-warm: rgba(194, 65, 12, 0.07);
-  --bg-glow-soft: rgba(217, 119, 32, 0.055);
+  /* Cool zinc page field (pilot): fine grey dot texture only,
+     no glow, no grid. Terracotta stays on cards/buttons/header. */
+  --bg-dot: rgba(24, 24, 27, 0.11);
 
   /* ── Borders ── */
   --divider-soft: #f0e8dc;
@@ -95,7 +92,7 @@
 
 /* ── Dark Mode (warm espresso) ── */
 .dark {
-  --background: #17120e;
+  --background: #09090b;
   --foreground: #f5ede3;
 
   --primary: #e2703a;
@@ -109,8 +106,8 @@
   --ink-muted-80: #e0d3c4;
   --ink-muted-48: #a08d7b;
 
-  --canvas: #17120e;
-  --canvas-parchment: #241d16;
+  --canvas: #09090b;
+  --canvas-parchment: #18181b;
   --surface-pearl: #2c241c;
   --surface-tile-1: #2c241c;
   --surface-tile-2: #3d3227;
@@ -118,10 +115,7 @@
   --surface-black: #0f0b08;
   --surface-chip-translucent: rgba(72, 58, 46, 0.64);
 
-  --bg-grid-line-strong: rgba(245, 237, 227, 0.075);
-  --bg-dot: rgba(245, 237, 227, 0.09);
-  --bg-glow-warm: rgba(226, 112, 58, 0.11);
-  --bg-glow-soft: rgba(245, 154, 109, 0.06);
+  --bg-dot: rgba(250, 250, 250, 0.13);
 
   --divider-soft: #2c241c;
   --hairline: #3d3227;
@@ -159,12 +153,8 @@ html {
 body {
   background-color: var(--canvas);
   background-image:
-    radial-gradient(900px 420px at 12% -6%, var(--bg-glow-warm), transparent 62%),
-    radial-gradient(760px 380px at 88% 0%, var(--bg-glow-soft), transparent 60%),
-    linear-gradient(var(--bg-grid-line-strong) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bg-grid-line-strong) 1px, transparent 1px),
     radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 1.6px);
-  background-size: auto, auto, 120px 120px, 120px 120px, 24px 24px;
+  background-size: 24px 24px;
   color: var(--ink);
   font-family: var(--font-text);
   font-size: 17px;
@@ -874,7 +864,7 @@ pre code {
 }
 
 .dark {
-  --background: #17120e;
+  --background: #09090b;
   --foreground: #f2e9de;
   --card: #241d16;
   --card-foreground: #f2e9de;
@@ -1031,22 +1021,17 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
   input, select, textarea { font-size: 16px !important; }
 }
 
-/* Restrained warm mesh for the home hero (no purple cliché) */
+/* Restrained cool dot field for the home hero */
 .hero-mesh {
   background-color: var(--canvas);
   background-image:
-    radial-gradient(720px 360px at 18% -8%, rgba(194, 65, 12, 0.10), transparent 62%),
-    radial-gradient(640px 320px at 86% -4%, rgba(217, 119, 32, 0.10), transparent 60%),
-    radial-gradient(520px 300px at 55% 118%, rgba(154, 52, 18, 0.07), transparent 62%),
     radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 1.6px);
-  background-size: auto, auto, auto, 24px 24px;
+  background-size: 24px 24px;
 }
 .dark .hero-mesh {
   background-image:
-    radial-gradient(720px 360px at 18% -8%, rgba(226, 112, 58, 0.14), transparent 62%),
-    radial-gradient(640px 320px at 86% -4%, rgba(245, 154, 109, 0.08), transparent 60%),
     radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 1.6px);
-  background-size: auto, auto, 24px 24px;
+  background-size: 24px 24px;
 }
 
 /* Full-width bands let the continuous body field show through a tinted
