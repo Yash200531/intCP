@@ -16,13 +16,16 @@
  *   with direct style writes (no re-render, no RAF loop per card).
  * - Colour comes from the site's --primary token via color-mix, so light and
  *   dark themes follow automatically. Background/colour scheme untouched.
- * - Keyboard focus inside the card shows the same centred glow; touch
- *   pointers never trigger it. The glow is pointer-events-none and inert.
+ * - Keyboard focus shows the same centred glow, whether the focusable
+ *   element sits inside the card (collaborate cards) or wraps it (the
+ *   <Link> around subject/problem cards, heard via a document focusin
+ *   listener); touch pointers never trigger it. The glow is
+ *   pointer-events-none and inert.
  * - Card surface, border and shadow stay exactly the existing .docs-card
  *   styles passed in by the caller.
  */
 
-import { useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
 export interface SpotlightCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onPointerMove' | 'onPointerEnter' | 'onPointerLeave' | 'onMouseMove' | 'onMouseEnter' | 'onMouseLeave'> {
   children?: ReactNode;
@@ -46,13 +49,13 @@ export default function SpotlightCard({
   const glowRef = useRef<HTMLSpanElement>(null);
   const hoverRef = useRef(false);
 
-  const paint = (x: number, y: number) => {
+  const paint = useCallback((x: number, y: number) => {
     const glow = glowRef.current;
     if (!glow) return;
     const pct = Math.round(Math.min(1, Math.max(0, intensity)) * 100);
     glow.style.background = `radial-gradient(circle ${spotlightSize}px at ${x}px ${y}px, color-mix(in srgb, ${spotlightColor} ${pct}%, transparent), transparent 100%)`;
     glow.style.opacity = '1';
-  };
+  }, [spotlightColor, spotlightSize, intensity]);
 
   const handleMouseMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType && event.pointerType === 'touch') return;
@@ -85,6 +88,37 @@ export default function SpotlightCard({
     }
     onBlur?.(event);
   };
+
+  // Keyboard focus often lands on a wrapping <Link> around this card
+  // (Problems/Collections cards), an ancestor the focus event never
+  // bubbles through the card root to reach. Watch document focusin/out
+  // for a focused element that is, contains, or is inside this card, so
+  // the centred glow shows there too; links inside the card keep working
+  // through the React onFocus/onBlur handlers above.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const doc = root.ownerDocument;
+    const involves = (el: Element | null) =>
+      !!el && (el === root || root.contains(el) || el.contains(root));
+    const onFocusIn = () => {
+      if (!involves(doc.activeElement)) return;
+      const rect = root.getBoundingClientRect();
+      paint(rect.width / 2, rect.height / 2);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (hoverRef.current) return;
+      if (involves(event.relatedTarget as Element | null)) return;
+      const glow = glowRef.current;
+      if (glow) glow.style.opacity = '0';
+    };
+    doc.addEventListener('focusin', onFocusIn);
+    doc.addEventListener('focusout', onFocusOut);
+    return () => {
+      doc.removeEventListener('focusin', onFocusIn);
+      doc.removeEventListener('focusout', onFocusOut);
+    };
+  }, [paint]);
 
   const rootStyle: CSSProperties = { ...style };
 
