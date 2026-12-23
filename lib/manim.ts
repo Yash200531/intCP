@@ -84,6 +84,11 @@ export const MANIM_TOPICS: ManimTopic[] = [
     name: 'Frequency & Greedy',
     description: 'Count whole character groups, then remove the least expensive groups needed to meet a limit.',
   },
+  {
+    id: 'binary-search',
+    name: 'Binary Search',
+    description: 'Halve the range on every test until the boundary between good and bad is the only version left.',
+  },
 ];
 
 export const MANIM_ANIMATIONS: ManimAnimation[] = [
@@ -191,6 +196,51 @@ export const MANIM_ANIMATIONS: ManimAnimation[] = [
     problemSlug: 'keep-common-letters',
     sourceFile: 'keep_common_letters.py',
     durationSeconds: 12.2,
+  },
+  {
+    id: 'bst-pair-to-target',
+    title: 'BST Pair to Target',
+    topic: 'trees',
+    description: 'Visit the tree once, remembering each value. A node wins when its complement k - v is already remembered: 3 + 6 = 9.',
+    problemSlug: 'bst-pair-to-target',
+    sourceFile: 'bst_pair_to_target.py',
+    durationSeconds: 11.5,
+  },
+  {
+    id: 'common-words-smallest-index-sum',
+    title: 'Common Words, Smallest Index Sum',
+    topic: 'hash-maps',
+    description: 'Index the first list, look up the second, and keep the smallest index sum: Shogun at 0 + 1 = 1.',
+    problemSlug: 'common-words-smallest-index-sum',
+    sourceFile: 'common_words_smallest_index_sum.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'meeting-point-of-two-chains',
+    title: 'Meeting Point of Two Chains',
+    topic: 'linked-list',
+    description: 'Two chains merge at node 8. Swap each pointer to the other head and both arrive at the shared node together.',
+    problemSlug: 'meeting-point-of-two-chains',
+    sourceFile: 'meeting_point_of_two_chains.py',
+    durationSeconds: 12.0,
+  },
+  {
+    id: 'all-root-to-leaf-routes',
+    title: 'All Root-to-Leaf Routes',
+    topic: 'trees',
+    description: 'Carry the path string down the tree; every leaf completes one route: 1 → 2 → 5 and 1 → 3.',
+    problemSlug: 'all-root-to-leaf-routes',
+    sourceFile: 'all_root_to_leaf_routes.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'first-faulty-release',
+    title: 'First Faulty Release',
+    topic: 'binary-search',
+    description: 'Test the middle version, keep the half that can contain the boundary, and shrink until only version 4 remains.',
+    problemSlug: 'first-faulty-release',
+    sourceFile: 'first_faulty_release.py',
+    durationSeconds: 11.6,
   },
 ];
 

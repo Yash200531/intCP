@@ -52,6 +52,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'position-code-sentence': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
   'longest-sentence-count': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
   'keep-common-letters': () => import('@/components/animations/DailyAcceptedPoolAnimation'),
+  'bst-pair-to-target': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
+  'common-words-smallest-index-sum': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
+  'meeting-point-of-two-chains': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
+  'all-root-to-leaf-routes': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
+  'first-faulty-release': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
 };
 
 /**

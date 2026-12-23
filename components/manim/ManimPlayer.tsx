@@ -54,6 +54,11 @@ const POSTER_TIMES: Record<string, number> = {
   'position-code-sentence': 8.0,
   'longest-sentence-count': 7.8,
   'keep-common-letters': 8.7,
+  'bst-pair-to-target': 7.8,
+  'common-words-smallest-index-sum': 8.0,
+  'meeting-point-of-two-chains': 8.2,
+  'all-root-to-leaf-routes': 8.1,
+  'first-faulty-release': 8.0,
 };
 
 interface ManimPlayerProps {
