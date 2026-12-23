@@ -1,0 +1,74 @@
+/*
+ * PythonNotebook — scoped styles for the Python landing.
+ * Dynamic background: notebook paper (ruled lines + margin rule) with two
+ * soft colour washes drifting slowly and a few faint code glyphs floating.
+ * Motion only; layout stays Tailwind. Everything freezes under reduced motion.
+ */
+
+.field {
+  background-image:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--hairline) 70%, transparent) 0 1px, transparent 1px 30px),
+    linear-gradient(90deg, transparent 0, transparent 44px, color-mix(in srgb, var(--primary) 28%, transparent) 44px, color-mix(in srgb, var(--primary) 28%, transparent) 46px, transparent 46px);
+}
+
+.wash {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  pointer-events: none;
+  animation: pyDrift 16s ease-in-out infinite alternate;
+}
+
+.washA {
+  width: 340px; height: 340px; top: -120px; right: 6%;
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.washB {
+  width: 280px; height: 280px; bottom: -120px; left: 10%;
+  background: color-mix(in srgb, var(--ink-muted-48) 18%, transparent);
+  animation-duration: 21s;
+  animation-delay: -8s;
+}
+
+@keyframes pyDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-36px, 28px, 0) scale(1.08); }
+}
+
+.glyph {
+  position: absolute;
+  font-family: var(--font-mono);
+  color: color-mix(in srgb, var(--primary) 45%, transparent);
+  pointer-events: none;
+  animation: pyFloat 9s ease-in-out infinite alternate;
+  user-select: none;
+}
+
+@keyframes pyFloat {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(-16px) rotate(3deg); }
+}
+
+.outIn {
+  animation: pyOutIn 0.35s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes pyOutIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cellRun {
+  animation: pyCellRun 0.3s ease both;
+}
+
+@keyframes pyCellRun {
+  0% { border-color: var(--primary); }
+  100% { border-color: var(--hairline); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wash, .glyph, .outIn, .cellRun { animation: none; }
+  .glyph { display: none; }
+}

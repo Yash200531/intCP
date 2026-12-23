@@ -1,0 +1,44 @@
+/*
+ * DbmsPlayground — scoped styles for the DBMS landing.
+ * Dynamic background: ruled table paper with one slow scanline sweep,
+ * like a query scanning rows. Motion only; layout stays Tailwind.
+ */
+
+.tableField {
+  background-image:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--hairline) 60%, transparent) 0 1px, transparent 1px 34px),
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 4%, transparent), transparent 60%);
+}
+
+.scanLine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 180px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 12%, transparent), transparent);
+  animation: dbScan 9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes dbScan {
+  from { transform: translateX(-180px); }
+  to { transform: translateX(110vw); }
+}
+
+.rowIn {
+  animation: dbRowIn 0.4s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes dbRowIn {
+  from { opacity: 0; transform: translateX(-10px); background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.stageChip {
+  transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanLine, .rowIn { animation: none; }
+  .scanLine { display: none; }
+  .stageChip { transition: none; }
+}
