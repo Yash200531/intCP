@@ -127,7 +127,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       }
       preLayerElsRef.current = preLayers;
       const offscreen = position === 'left' ? -100 : 100;
-      gsap.set([panel, ...preLayers], { xPercent: offscreen, opacity: 1 });
+      gsap.set([panel, ...preLayers], { x: 0, xPercent: offscreen, opacity: 1 });
       if (preContainer) gsap.set(preContainer, { xPercent: 0, opacity: 1 });
       gsap.set(plusH, { transformOrigin: '50% 50%', rotate: 0 });
       gsap.set(plusV, { transformOrigin: '50% 50%', rotate: 90 });
@@ -174,12 +174,12 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     if (socialLinks.length) gsap.set(socialLinks, { y: 25, opacity: 0 });
     const tl = gsap.timeline({ paused: true });
     layers.forEach((el, i) => {
-      tl.fromTo(el, { xPercent: offscreen }, { xPercent: 0, duration: 0.5, ease: 'power4.out' }, i * 0.07);
+      tl.fromTo(el, { x: 0, xPercent: offscreen }, { x: 0, xPercent: 0, duration: 0.5, ease: 'power4.out' }, i * 0.07);
     });
     const lastTime = layers.length ? (layers.length - 1) * 0.07 : 0;
     const panelInsertTime = lastTime + (layers.length ? 0.08 : 0);
     const panelDuration = 0.65;
-    tl.fromTo(panel, { xPercent: offscreen }, { xPercent: 0, duration: panelDuration, ease: 'power4.out' }, panelInsertTime);
+    tl.fromTo(panel, { x: 0, xPercent: offscreen }, { x: 0, xPercent: 0, duration: panelDuration, ease: 'power4.out' }, panelInsertTime);
     if (itemEls.length) {
       const itemsStart = panelInsertTime + panelDuration * 0.15;
       tl.to(itemEls, { yPercent: 0, rotate: 0, duration: 1, ease: 'power4.out', stagger: { each: 0.1, from: 'start' } }, itemsStart);
@@ -205,7 +205,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     if (prefersReducedMotion()) {
       openTlRef.current?.kill();
       closeTweenRef.current?.kill();
-      gsap.set([panel, ...layers], { xPercent: 0, opacity: 1 });
+      gsap.set([panel, ...layers], { x: 0, xPercent: 0, opacity: 1 });
       const itemEls = Array.from(panel.querySelectorAll('.sm-panel-itemLabel')) as HTMLElement[];
       if (itemEls.length) gsap.set(itemEls, { yPercent: 0, rotate: 0 });
       const numberEls = Array.from(panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item')) as HTMLElement[];
@@ -229,11 +229,12 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     if (!panel) return;
     const offscreen = position === 'left' ? -100 : 100;
     if (prefersReducedMotion()) {
-      gsap.set([panel, ...layers], { xPercent: offscreen, opacity: 1 });
+      gsap.set([panel, ...layers], { x: 0, xPercent: offscreen, opacity: 1 });
       resetPanelItems();
       return;
     }
     closeTweenRef.current?.kill();
+    gsap.set([panel, ...layers], { x: 0 });
     closeTweenRef.current = gsap.to([...layers, panel], {
       xPercent: offscreen,
       duration: 0.32,
@@ -409,7 +410,6 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     }
   };
 
-  const offscreen = position === 'left' ? -100 : 100;
   const prelayerColors = (() => {
     const raw = colors && colors.length ? colors.slice(0, 4) : ['#241d16', '#3d3227'];
     const arr = [...raw];
@@ -455,7 +455,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
           <div
             key={i}
             className="sm-prelayer"
-            style={{ background: c, transform: `translateX(${offscreen}%)` }}
+            style={{ background: c }}
           />
         ))}
       </div>
@@ -464,7 +464,6 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         id="staggered-menu-panel"
         ref={panelRef}
         className="staggered-menu-panel"
-        style={{ transform: `translateX(${offscreen}%)` }}
         aria-hidden={!open}
         inert={!open}
         aria-label="Site menu"
@@ -543,9 +542,11 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope[data-open] .sm-scrim { opacity: 1; pointer-events: auto; }
 .sm-scope .sm-prelayers { position: fixed; top: 0; right: 0; height: 100dvh; width: min(430px, 100vw); pointer-events: none; z-index: 5; overflow: hidden; }
 .sm-scope[data-position='left'] .sm-prelayers { right: auto; left: 0; }
-.sm-scope .sm-prelayer { position: absolute; top: 0; right: 0; height: 100%; width: 100%; }
+.sm-scope .sm-prelayer { position: absolute; top: 0; right: 0; height: 100%; width: 100%; transform: translateX(100%); }
+.sm-scope[data-position='left'] .sm-prelayer { transform: translateX(-100%); }
 .sm-scope[data-position='left'] .sm-prelayer { right: auto; left: 0; }
-.sm-scope .staggered-menu-panel { position: fixed; top: 0; right: 0; height: 100dvh; width: min(430px, 100vw); background: var(--surface-pearl, #fffdf8); color: var(--ink); border-left: 1px solid var(--hairline); box-shadow: -18px 0 48px rgba(60, 35, 15, 0.18); display: flex; flex-direction: column; padding: 5.75rem 2rem 2rem 2rem; overflow-y: auto; z-index: 10; }
+.sm-scope .staggered-menu-panel { position: fixed; top: 0; right: 0; height: 100dvh; width: min(430px, 100vw); background: var(--surface-pearl, #fffdf8); color: var(--ink); border-left: 1px solid var(--hairline); box-shadow: -18px 0 48px rgba(60, 35, 15, 0.18); display: flex; flex-direction: column; padding: 5.75rem 2rem 2rem 2rem; overflow-y: auto; z-index: 10; transform: translateX(100%); }
+.sm-scope[data-position='left'] .staggered-menu-panel { transform: translateX(-100%); }
 .sm-scope[data-position='left'] .staggered-menu-panel { right: auto; left: 0; border-left: none; border-right: 1px solid var(--hairline); }
 .sm-scope .sm-panel-inner { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; min-height: 0; }
 .sm-scope .sm-panel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.65rem; }
