@@ -231,10 +231,10 @@ export default function PythonNotebook({ subject }: { subject: Subject }) {
           <p className="text-sm text-ink-muted-48">{subject.topics.length} planned topics · open any chapter</p>
         </div>
 
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
-          <ol className="m-0 list-none space-y-2">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[1fr_380px]">
+          <ol className="m-0 min-w-0 list-none space-y-2">
             {subject.topics.map((t, i) => (
-              <li key={t.title}>
+              <li key={t.title} className="min-w-0">
                 <button
                   type="button"
                   aria-pressed={activeTopic === i}
@@ -244,7 +244,7 @@ export default function PythonNotebook({ subject }: { subject: Subject }) {
                   } ${focusClass}`}
                 >
                   <span className="w-12 shrink-0 font-mono text-xs text-primary">§{String(i + 1).padStart(2, '0')}</span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">{t.title}</span>
                     <span className="block truncate text-xs text-ink-muted-48">{t.keyIdeas.join(' · ')}</span>
                   </span>
@@ -256,7 +256,7 @@ export default function PythonNotebook({ subject }: { subject: Subject }) {
             ))}
           </ol>
 
-          <div className="rounded-2xl border border-hairline bg-canvas p-5 lg:sticky lg:top-6" aria-live="polite">
+          <div className="min-w-0 rounded-2xl border border-hairline bg-canvas p-5 lg:sticky lg:top-6" aria-live="polite">
             <p className="font-mono text-xs text-primary">§{String(activeTopic + 1).padStart(2, '0')} · planned</p>
             <h3 className="mt-1.5 text-base font-semibold text-ink">{topic.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">{topic.description}</p>
