@@ -226,9 +226,13 @@ const LineSidebar = ({
     [onItemClick]
   );
 
+  // Restart on BOTH internal clicks and controlled scroll-spy changes:
+  // the loop stops once every item settles, so a prop-only active change
+  // (natural scrolling) would otherwise leave --effect frozen on the
+  // previously active item even though aria-current moved.
   useEffect(() => {
     if (animateOk) startLoop();
-  }, [activeIndex, animateOk, startLoop]);
+  }, [activeIndex, resolvedActive, animateOk, startLoop]);
 
   useEffect(
     () => () => {

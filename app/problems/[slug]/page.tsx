@@ -55,6 +55,7 @@ export default async function ProblemDetailPage({
     })),
     { id: 'code', title: 'Code Solutions' },
     ...(hasAnimation ? [{ id: 'visualization', title: 'Visualization' }] : []),
+    { id: 'further-reading', title: 'Further Reading' },
   ];
 
   const allProblems = getAllProblems();
