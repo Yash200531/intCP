@@ -48,7 +48,7 @@ function scoreProblem(p: HomeSearchProblem, tokens: string[], raw: string): numb
 }
 
 const SEARCH_ICON = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="block flex-none">
     <path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
   </svg>
 );
@@ -196,12 +196,12 @@ export default function HomeSearch({ problems, tone = 'light', shortcut = false 
         aria-controls={listboxId}
         aria-label={`Search ${problems.length} walkthroughs`}
         onClick={() => (open ? close(true) : openSearch())}
-        className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-pill px-[22px] py-[11px] text-[17px] font-normal no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${journey.btnSoft} ${tone === 'dark' ? journey.searchTriggerDark : journey.searchTriggerLight}`}
+        className={`inline-flex w-full sm:w-auto items-center justify-center gap-3 rounded-pill px-[22px] py-[11px] text-[17px] font-normal no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${journey.btnSoft} ${tone === 'dark' ? journey.searchTriggerDark : journey.searchTriggerLight}`}
       >
-        {SEARCH_ICON}
-        <span>Search problems</span>
+        <span aria-hidden="true" className={journey.searchTriggerIcon}>{SEARCH_ICON}</span>
+        <span className="flex-none whitespace-nowrap">Search problems</span>
         {shortcut && (
-          <span aria-hidden="true" className={`${journey.searchKbd} hidden sm:inline-block`}>
+          <span aria-hidden="true" className={`${journey.searchKbd} ${journey.searchKbdShortcut}`}>
             ⌘K
           </span>
         )}
@@ -210,7 +210,7 @@ export default function HomeSearch({ problems, tone = 'light', shortcut = false 
       {open && (
         <div className={`${journey.searchPanel} ${flipUp ? journey.searchPanelUp : ''}`}>
           <div className={journey.searchInputRow}>
-            <span className="text-ink-muted-48 flex-none" aria-hidden="true">{SEARCH_ICON}</span>
+            <span className={`${journey.searchTriggerIcon} text-ink-muted-48`} aria-hidden="true">{SEARCH_ICON}</span>
             <input
               ref={inputRef}
               type="text"

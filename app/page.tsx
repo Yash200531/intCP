@@ -233,12 +233,12 @@ export default async function HomePage() {
                 Thought processes, not solutions
               </h2>
             </FadeContent>
-            <div className="mt-14 grid grid-cols-1 md:grid-cols-12 gap-5">
+            <div className="mt-14 grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
               {FEATURES.map((feature, index) => (
                 <FadeContent
                   key={feature.title}
                   delay={index * 70}
-                  className={index % 2 === 0 ? 'md:col-span-7' : 'md:col-span-5 md:mt-16'}
+                  className="h-full"
                 >
                   <FeatureIsland
                     index={index + 1}
@@ -389,13 +389,15 @@ function StatField({ label, value, href }: { label: string; value: number; href?
 function FeatureIsland({ index, icon, title, description }: { index: number; icon: string; title: string; description: string }) {
   const num = String(index).padStart(2, '0');
   return (
-    <article className={`docs-card relative h-full overflow-hidden p-6 sm:p-8 ${journey.featureCard}`} style={{ background: 'color-mix(in srgb, var(--surface-pearl) 88%, transparent)' }}>
-      <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-4 text-7xl font-extrabold text-ink/[0.07] select-none">
+    <article className={`docs-card relative flex h-full flex-col overflow-hidden p-6 sm:p-8 ${journey.featureCard}`} style={{ background: 'color-mix(in srgb, var(--surface-pearl) 88%, transparent)' }}>
+      <span aria-hidden="true" className="pointer-events-none absolute right-5 top-4 text-5xl font-extrabold leading-none text-ink/[0.07] select-none">
         {num}
       </span>
-      <span className={`material-symbols-outlined ${journey.iconChip}`}>{icon}</span>
-      <h3 className="text-xl font-semibold text-ink mb-2">{title}</h3>
-      <p className="text-[15px] text-ink-muted-80 leading-relaxed m-0">{description}</p>
+      <span aria-hidden="true" className={`relative z-10 ${journey.iconChip}`}>
+        <span className="material-symbols-outlined">{icon}</span>
+      </span>
+      <h3 className="relative z-10 text-xl font-semibold text-ink mb-2">{title}</h3>
+      <p className="relative z-10 text-[15px] text-ink-muted-80 leading-relaxed m-0">{description}</p>
     </article>
   );
 }
@@ -405,7 +407,7 @@ function PatternCard({ href, label, name, desc, index }: { href: string; label: 
   return (
     <Link
       href={href}
-      className={`docs-card docs-card-link group block rounded-2xl p-6 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${journey.patternCard}`}
+      className={`docs-card docs-card-link group flex h-full flex-col rounded-2xl p-6 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${journey.patternCard}`}
       style={{ background: 'color-mix(in srgb, var(--surface-pearl) 88%, transparent)' }}
     >
       <span className="mb-2 flex items-center justify-between gap-3">

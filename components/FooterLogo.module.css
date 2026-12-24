@@ -1,0 +1,73 @@
+/* Footer logo shine (v4). White translucent sweep over the existing
+   ink/orange wordmark. Transform-only ::after; the logo box itself
+   never moves or resizes. */
+
+.logo {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 4px;
+  line-height: 1.25;
+}
+
+.logoPre {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.logoShown {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+
+.logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.6) 50%,
+    transparent 65%
+  );
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+
+/* One sweep when the footer scrolls into view… */
+.logoShown::after {
+  animation: footerShine 1s ease 0.15s 1 both;
+}
+
+/* …and again on hover. */
+.logo:hover::after {
+  animation: footerShine 0.8s ease 1 both;
+}
+
+@keyframes footerShine {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoPre {
+    opacity: 1;
+    transform: none;
+  }
+  .logoShown {
+    transition: none;
+  }
+  .logo::after,
+  .logoShown::after,
+  .logo:hover::after {
+    display: none;
+    animation: none;
+  }
+}

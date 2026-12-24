@@ -141,6 +141,53 @@ export default function HomeField() {
     let nextPulseAt = 0;
     let lastJourney = -1;
 
+    // Perf (v4): nebula gradients and hub glows are cached as sprites
+    // keyed by size+colour, rebuilt only on resize/theme change —
+    // previously up to a dozen radial gradients were allocated and
+    // filled over large areas on every frame. Positions/alpha are
+    // identical; only the rasterization is reused.
+    let nebulaSprites: HTMLCanvasElement[] = [];
+    let nebulaSpriteKey = '';
+    let glowSprite: HTMLCanvasElement | null = null;
+    let glowSpriteKey = '';
+    const pxCache: Array<{ x: number; y: number }> = [];
+
+    function makeGlowSprite(size: number, rgb: Rgb, alpha: number): HTMLCanvasElement {
+      const c = document.createElement('canvas');
+      const dim = Math.max(2, Math.round(size));
+      c.width = dim;
+      c.height = dim;
+      const g = c.getContext('2d');
+      if (g) {
+        const half = dim / 2;
+        const grad = g.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`);
+        grad.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, dim, dim);
+      }
+      return c;
+    }
+
+    function ensureSprites(maxDim: number) {
+      const key = `${width}x${height}|${ink}|${accent}`;
+      if (key !== nebulaSpriteKey) {
+        nebulaSpriteKey = key;
+        nebulaSprites = NEBULAE.map((neb) => {
+          const r = neb.r * maxDim;
+          const rgb = neb.accent ? accent : ink;
+          // Cap sprite resolution: these are ultra-soft gradients, so
+          // a <=768px sprite scaled up is visually identical.
+          return makeGlowSprite(Math.min(768, r * 2), rgb, neb.alpha);
+        });
+      }
+      const glowKey = `${accent}`;
+      if (glowKey !== glowSpriteKey) {
+        glowSpriteKey = glowKey;
+        glowSprite = makeGlowSprite(60, accent, 0.1);
+      }
+    }
+
     const pointer = { active: false, nx: 0, ny: 0 };
     const smooth = { x: 0, y: 0, scroll: window.scrollY };
 
@@ -225,17 +272,16 @@ export default function HomeField() {
 
     function drawNebulae() {
       const span = height * 3;
-      for (const neb of NEBULAE) {
+      const maxDim = Math.max(width, height);
+      ensureSprites(maxDim);
+      for (let i = 0; i < NEBULAE.length; i++) {
+        const neb = NEBULAE[i];
         const y = wrap(neb.y * height - smooth.scroll * neb.speed, span) - height * 0.5;
         const x = neb.x * width - smooth.x * 8;
-        const r = neb.r * Math.max(width, height);
+        const r = neb.r * maxDim;
         if (y + r < 0 || y - r > height) continue;
-        const [nr, ng, nb] = neb.accent ? accent : ink;
-        const g = ctx2d.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(${nr},${ng},${nb},${neb.alpha})`);
-        g.addColorStop(1, `rgba(${nr},${ng},${nb},0)`);
-        ctx2d.fillStyle = g;
-        ctx2d.fillRect(x - r, y - r, r * 2, r * 2);
+        const sprite = nebulaSprites[i];
+        if (sprite) ctx2d.drawImage(sprite, x - r, y - r, r * 2, r * 2);
       }
     }
 
@@ -270,9 +316,22 @@ export default function HomeField() {
       }
 
       drawNebulae();
-      const px = nodes.map(screenPos);
+      const px = pxCache;
+      if (px.length !== nodes.length) {
+        px.length = 0;
+        for (let i = 0; i < nodes.length; i++) px.push({ x: 0, y: 0 });
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const p = screenPos(nodes[i]);
+        px[i].x = p.x;
+        px[i].y = p.y;
+      }
       const threshold = isSmall() ? 132 : 168;
       edges = [];
+      // Perf (v4): batch edge strokes into 0.02-alpha buckets, one
+      // Path2D stroke per bucket instead of one beginPath/stroke —
+      // and the associated style change — per edge per frame.
+      const buckets: Array<Path2D | null> = new Array(18).fill(null);
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const dx = px[i].x - px[j].x;
@@ -281,27 +340,30 @@ export default function HomeField() {
           if (d2 > threshold * threshold) continue;
           const d = Math.sqrt(d2);
           const a = (1 - d / threshold) * 0.34;
-          ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
-          ctx2d.lineWidth = 1;
-          ctx2d.beginPath();
-          ctx2d.moveTo(px[i].x, px[i].y);
-          ctx2d.lineTo(px[j].x, px[j].y);
-          ctx2d.stroke();
+          const q = Math.max(1, Math.min(17, Math.round(a / 0.02)));
+          let path = buckets[q];
+          if (!path) {
+            path = new Path2D();
+            buckets[q] = path;
+          }
+          path.moveTo(px[i].x, px[i].y);
+          path.lineTo(px[j].x, px[j].y);
           if (edges.length < 220) edges.push([i, j]);
         }
+      }
+      ctx2d.lineWidth = 1;
+      for (let q = 1; q < buckets.length; q++) {
+        const path = buckets[q];
+        if (!path) continue;
+        ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${(q * 0.02).toFixed(2)})`;
+        ctx2d.stroke(path);
       }
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const p = px[i];
         if (n.hub) {
-          const glow = ctx2d.createRadialGradient(p.x, p.y, 0, p.x, p.y, 30);
-          glow.addColorStop(0, `rgba(${accent[0]},${accent[1]},${accent[2]},0.1)`);
-          glow.addColorStop(1, `rgba(${accent[0]},${accent[1]},${accent[2]},0)`);
-          ctx2d.fillStyle = glow;
-          ctx2d.beginPath();
-          ctx2d.arc(p.x, p.y, 30, 0, Math.PI * 2);
-          ctx2d.fill();
+          if (glowSprite) ctx2d.drawImage(glowSprite, p.x - 30, p.y - 30, 60, 60);
           const ringR = n.radius * (3.2 + Math.sin(now / 1600 + n.phase) * 0.7);
           ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},0.17)`;
           ctx2d.lineWidth = 1;
@@ -396,8 +458,16 @@ export default function HomeField() {
       }
     }
 
+    // Perf (v4): resize can fire in bursts (window drags, mobile URL
+    // bar) and resize() reallocates the canvas + reads scrollHeight;
+    // coalesce bursts into one rAF-aligned call.
+    let resizeRaf = 0;
     function onResize() {
-      resize();
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resize();
+      });
     }
 
     resolveColors();
@@ -420,6 +490,7 @@ export default function HomeField() {
 
     return () => {
       stop();
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       themeObserver.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);

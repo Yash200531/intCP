@@ -288,6 +288,7 @@
 
 .iconChip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 52px;
@@ -388,19 +389,9 @@
   background: linear-gradient(90deg, var(--home-accent), var(--home-accent-2));
 }
 
-/* Staggered constellation offset for pattern cards (desktop). */
-.patternGrid > a:nth-child(even) {
-  margin-top: 0;
-}
-
-@media (min-width: 640px) {
-  .patternGrid > a:nth-child(even) {
-    margin-top: 2.75rem;
-  }
-  .patternGrid {
-    margin-bottom: -2.75rem;
-  }
-}
+/* Pattern cards sit in an aligned grid (v4): no resting stagger
+   offsets, no negative margins — every row shares one top edge and
+   cards stretch to equal heights within the row. */
 
 /* ── v3 in-place homepage search ─────────────────────────────── */
 
@@ -513,13 +504,43 @@
 }
 
 .searchKbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 22px;
+  line-height: 1;
   font-family: var(--font-mono);
   font-size: 10px;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
   color: var(--ink-muted-80);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
+  flex: none;
+}
+
+/* Fixed-size centered box for the search magnifier so the icon can
+   never collapse into the label (v4). */
+/* The trigger's ⌘K chip is desktop-only (the input row's esc chip
+   always shows). Hidden below 640px via the module itself so the
+   inline-flex above cannot be overridden by utility layers. */
+.searchKbdShortcut {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .searchKbdShortcut {
+    display: inline-flex;
+  }
+}
+
+.searchTriggerIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   flex: none;
 }
 

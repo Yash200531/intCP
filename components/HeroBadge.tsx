@@ -1,14 +1,25 @@
 'use client';
 
-/* intCP hero lockup (v3): "intCP" + rotating word in a deepened
+/* intCP hero lockup (v4): "intCP" + rotating word in a deepened
    terracotta pill. The pill's width is reserved by an invisible sizer
    showing the longest word, so the lockup never jumps or resizes as
-   words rotate (MiniDev rotating-word pattern), and the pill is a
-   sibling in normal flow — nothing ever overlaps the "P".
-   Rotation stops on the first word under prefers-reduced-motion. */
+   words rotate, and the pill is a sibling in normal flow — nothing
+   ever overlaps the "P".
 
-import { motion, useReducedMotion } from 'motion/react';
-import RotatingText from '@/components/RotatingText';
+   v4 fix for the blank/ghosting pill seen live in dark mode: the
+   previous per-character RotatingText ran in AnimatePresence
+   mode="wait", which fully exits the old word (opacity 0) before the
+   new one starts — leaving the orange pill visibly empty between
+   words, with half-staggered letters ghosting during transitions.
+   This rotator instead crossfades whole words in "sync" mode: the
+   outgoing word fades/rises out at the same moment the incoming
+   word fades/rises in, both absolutely positioned over the sizer,
+   so at every instant at least one word is (partly) visible and the
+   pill can never render blank. Under prefers-reduced-motion the
+   first word ("Practice") simply stays put, still. */
+
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 const WORDS = ['Practice', 'Optimize', 'Visualize', 'Understand', 'Refactor'] as const;
 const SIZER_WORD = 'Understand'; // longest word — reserves the pill width
@@ -16,7 +27,14 @@ const TEXT_SIZE =
   'text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight leading-none';
 
 export default function HeroBadge() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion() === true;
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const id = setInterval(() => setIndex((i) => (i + 1) % WORDS.length), 2200);
+    return () => clearInterval(id);
+  }, [reduceMotion]);
 
   return (
     <div
@@ -27,9 +45,7 @@ export default function HeroBadge() {
         int<span className="text-primary">CP</span>
       </span>
 
-      <motion.span
-        layout
-        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      <span
         className="relative inline-flex items-center justify-center overflow-hidden rounded-[1.15rem] px-6 py-2.5 sm:px-7 sm:py-3"
         style={{
           backgroundImage:
@@ -43,18 +59,24 @@ export default function HeroBadge() {
         <span aria-hidden="true" className={`${TEXT_SIZE} invisible whitespace-nowrap text-white`}>
           {SIZER_WORD}
         </span>
-        <span className="absolute inset-0 flex items-center justify-center">
-          <RotatingText
-            texts={[...WORDS]}
-            auto={reduceMotion !== true}
-            rotationInterval={2000}
-            staggerDuration={0.03}
-            staggerFrom="first"
-            mainClassName={`${TEXT_SIZE} justify-center text-white`}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          />
+        <span className="sr-only">{WORDS[index]}</span>
+        <span className="absolute inset-0">
+          <AnimatePresence mode="sync" initial={false}>
+            <motion.span
+              key={index}
+              aria-hidden="true"
+              data-hero-word
+              className={`absolute inset-0 flex items-center justify-center whitespace-nowrap ${TEXT_SIZE} text-white`}
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -16 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {WORDS[index]}
+            </motion.span>
+          </AnimatePresence>
         </span>
-      </motion.span>
+      </span>
     </div>
   );
 }
