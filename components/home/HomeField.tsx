@@ -1,40 +1,50 @@
 'use client';
 
 /**
- * HomeField — Tryst-inspired "field" for the intCP homepage hero.
+ * HomeField — whole-homepage "thought field" (concept v2).
  *
- * Tryst (tryst-iitdelhi.org) builds its depth from layered photographic
- * fields: a parchment layer over a starfield, large illustrated layers
- * sliding past each other on scroll. intCP adapts the *idea* (a deep,
- * living background field) to its own subject: a quiet constellation of
- * problem-nodes that drift, connect to their neighbours, twinkle by
- * depth, react gently to the pointer, and occasionally send a small
- * "insight pulse" along a connection — multiple approaches lighting up
- * between problems.
+ * v1 was a hero-only constellation; Yash rejected that as too little.
+ * v2 makes one fixed canvas the whole homepage concept: the reader
+ * travels through layered problem-nodes from hero to finale, adapted
+ * from the layered-field idea at tryst-iitdelhi.org (illustrated layers
+ * sliding past each other on scroll) — own code, no Tryst assets.
  *
- * Own canvas code, no library, no images, no Tryst assets. Homepage
- * hero only, behind the existing content. Reversible: remove this
- * component and its import from app/page.tsx and the hero returns to
- * the plain cool-zinc dot field (.hero-mesh).
+ * Sources actually used for this rebuild (25 Dec 2026):
+ * - nexus-skills design-scroll-storytelling SKILL.md: depth plan
+ *   (far/mid/near speeds), min 3 layers, decorative = aria-hidden,
+ *   transform/opacity only, less complexity on mobile.
+ * - najeebafridi/ui-craft immersive-web SKILL.md: content first (real
+ *   text above the field), full / reduced-motion / no-canvas states,
+ *   one signature moment, never take the scroll, DPR budgets.
+ * - nexu-io/open-design scroll-animations.md: scroll position is the
+ *   clock for scrubbed motion; parallax decorative only; ≤~15%
+ *   differential for DOM layers; no scroll hijacking.
+ * - Layered starfield patterns (ui.zyeon.ai docs; thomasdelamort
+ *   portfolio Starfield.tsx): depth ramp, node caps, deterministic
+ *   seed, slow nebula layer, pointer in a ref, width-keyed resize.
+ * Rejected after review: GSAP-pinned starfield templates (pin +
+ * ~1000 stars) — too heavy and too trapping for a phone on an
+ * Oracle VM; only their scroll-accelerates-pulses idea is kept.
  *
- * Performance / motion contract:
- * - Node count scales with hero area and is capped (fewer on phones).
- * - Device pixel ratio is capped; small screens render at ~30fps.
- * - Animation pauses when the hero is off-screen or the tab is hidden.
- * - prefers-reduced-motion renders one static frame, never a loop.
- * - Colours come from the site tokens (--ink / --primary), so light
- *   and dark themes both work without a second code path.
+ * Contract: caps ≤84 nodes desktop / ≤36 phone, DPR ≤1.75 / ≤1.5,
+ * ~30fps on small screens, paused when tab hidden, one static frame
+ * under prefers-reduced-motion, colours from --ink/--primary tokens.
+ * Also writes --journey (0..1) on the homepage wrapper for the DOM
+ * parallax layers and progress rail (transform-only CSS consumers).
+ * Reversible: remove this component from app/page.tsx — the old
+ * stacked homepage returns with its dot field.
  */
 
 import { useEffect, useRef } from 'react';
 import styles from './HomeField.module.css';
 
 interface FieldNode {
-  x: number; // normalised 0..1
-  y: number; // normalised 0..1
-  vx: number; // normalised per second, deliberately slow
+  x: number;
+  y: number;
+  vx: number;
   vy: number;
-  depth: number; // 0.35 far .. 1 near
+  depth: number;
+  scrollFactor: number;
   radius: number;
   phase: number;
   accent: boolean;
@@ -73,39 +83,56 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/** Deterministic 0..1 from an index — same sky on every resize/load. */
+function seeded(index: number, salt: number): number {
+  const x = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+function wrap(value: number, span: number): number {
+  return ((value % span) + span) % span;
+}
+
+const NEBULAE = [
+  { x: 0.14, y: 0.15, r: 0.55, accent: false, alpha: 0.05, speed: 0.04 },
+  { x: 0.86, y: 0.85, r: 0.6, accent: true, alpha: 0.045, speed: 0.045 },
+  { x: 0.3, y: 1.7, r: 0.5, accent: false, alpha: 0.04, speed: 0.04 },
+  { x: 0.78, y: 2.45, r: 0.55, accent: false, alpha: 0.05, speed: 0.05 },
+] as const;
+
 export default function HomeField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const parent = canvas.parentElement;
     const ctx = canvas.getContext('2d', { alpha: true });
-    if (!parent || !ctx) return;
+    if (!ctx) return;
     const canvasEl = canvas;
-    const parentEl = parent;
     const ctx2d = ctx;
+    const journeyEl = canvasEl.closest('[data-home-journey]') as HTMLElement | null;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const rootStyle = getComputedStyle(document.documentElement);
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
 
-    let ink: Rgb = parseColor(rootStyle.getPropertyValue('--ink'), [44, 38, 32]);
-    let accent: Rgb = parseColor(rootStyle.getPropertyValue('--primary'), [194, 65, 12]);
+    let ink: Rgb = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--ink'), [44, 38, 32]);
+    let accent: Rgb = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--primary'), [194, 65, 12]);
 
     let width = 0;
     let height = 0;
     let nodes: FieldNode[] = [];
     let pulses: Pulse[] = [];
     let edges: Array<[number, number]> = [];
+    let docSpan = 1;
 
     let raf = 0;
     let running = false;
-    let inView = true;
     let lastDraw = 0;
     let nextPulseAt = 0;
+    let lastJourney = -1;
 
-    const pointer = { active: false, x: 0, y: 0, nx: 0, ny: 0 };
-    const smooth = { x: 0, y: 0 };
+    const pointer = { active: false, nx: 0, ny: 0 };
+    const smooth = { x: 0, y: 0, scroll: window.scrollY };
 
     const isSmall = () => width < 640;
 
@@ -117,50 +144,84 @@ export default function HomeField() {
 
     function targetCount(): number {
       const area = Math.max(1, width * height);
-      if (isSmall()) return clamp(Math.round(area / 20000), 16, 30);
-      return clamp(Math.round(area / 15000), 26, 72);
+      if (isSmall()) return clamp(Math.round(area / 26000), 16, 36);
+      return clamp(Math.round(area / 16000), 30, 84);
     }
 
     function buildNodes() {
-      // Jittered grid (not pure random) so the field covers the whole
-      // hero evenly — including behind the headline — every load.
       const count = targetCount();
       const aspect = Math.max(0.4, width / Math.max(1, height));
       const cols = Math.max(2, Math.ceil(Math.sqrt(count * aspect)));
       const rows = Math.max(2, Math.ceil(count / cols));
       nodes = [];
+      let i = 0;
       for (let r = 0; r < rows && nodes.length < count; r++) {
         for (let c = 0; c < cols && nodes.length < count; c++) {
-          const depth = 0.35 + Math.random() * 0.65;
-          const speed = 0.004 + Math.random() * 0.009;
-          const angle = Math.random() * Math.PI * 2;
+          const depth = 0.2 + seeded(i, 1) * 0.8;
+          const angle = seeded(i, 2) * Math.PI * 2;
+          const speed = 0.003 + seeded(i, 3) * 0.008;
           nodes.push({
-            x: (c + 0.15 + Math.random() * 0.7) / cols,
-            y: (r + 0.15 + Math.random() * 0.7) / rows,
+            x: (c + 0.15 + seeded(i, 4) * 0.7) / cols,
+            y: (r + 0.15 + seeded(i, 5) * 0.7) / rows,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed * 0.7,
             depth,
-            radius: 1.1 + depth * 1.9,
-            phase: Math.random() * Math.PI * 2,
-            accent: Math.random() < 0.14,
-            hub: Math.random() < 0.09,
+            // Far layer 0.06x .. near 0.28x of scroll distance (decorative canvas only).
+            scrollFactor: 0.06 + depth * 0.22,
+            radius: 0.9 + depth * 2.1,
+            phase: seeded(i, 6) * Math.PI * 2,
+            accent: seeded(i, 7) < 0.14,
+            hub: seeded(i, 8) < 0.09,
           });
+          i += 1;
         }
       }
       pulses = [];
       edges = [];
     }
 
+    function measureDoc() {
+      const doc = document.documentElement;
+      docSpan = Math.max(1, doc.scrollHeight - window.innerHeight);
+    }
+
     function resize() {
-      const rect = parentEl.getBoundingClientRect();
-      width = Math.max(1, Math.round(rect.width));
-      height = Math.max(1, Math.round(rect.height));
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const widthChanged = Math.abs(w - width) > 2;
+      width = Math.max(1, w);
+      height = Math.max(1, h);
       const dpr = clamp(window.devicePixelRatio || 1, 1, isSmall() ? 1.5 : 1.75);
       canvasEl.width = Math.round(width * dpr);
       canvasEl.height = Math.round(height * dpr);
       ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildNodes();
+      measureDoc();
+      if (widthChanged) buildNodes();
       if (reducedMotion.matches) drawFrame(performance.now(), 0, true);
+    }
+
+    function screenPos(n: FieldNode) {
+      const spanX = width + 80;
+      const spanY = height + 80;
+      const x = wrap(n.x * width - smooth.x * n.depth * 14, spanX) - 40;
+      const y = wrap(n.y * height - smooth.scroll * n.scrollFactor - smooth.y * n.depth * 10, spanY) - 40;
+      return { x, y };
+    }
+
+    function drawNebulae() {
+      const span = height * 3;
+      for (const neb of NEBULAE) {
+        const y = wrap(neb.y * height - smooth.scroll * neb.speed, span) - height * 0.5;
+        const x = neb.x * width - smooth.x * 8;
+        const r = neb.r * Math.max(width, height);
+        if (y + r < 0 || y - r > height) continue;
+        const [nr, ng, nb] = neb.accent ? accent : ink;
+        const g = ctx2d.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${nr},${ng},${nb},${neb.alpha})`);
+        g.addColorStop(1, `rgba(${nr},${ng},${nb},0)`);
+        ctx2d.fillStyle = g;
+        ctx2d.fillRect(x - r, y - r, r * 2, r * 2);
+      }
     }
 
     function drawFrame(now: number, dt: number, isStatic: boolean) {
@@ -181,14 +242,21 @@ export default function HomeField() {
         const ty = pointer.active ? pointer.ny : 0;
         smooth.x += (tx - smooth.x) * ease;
         smooth.y += (ty - smooth.y) * ease;
+        // Scrubbed: scroll position is the clock, eased only to smooth
+        // trackpad steps. No duration/easing curve on the mapping itself.
+        smooth.scroll += (window.scrollY - smooth.scroll) * Math.min(1, dt * 10);
+        if (journeyEl) {
+          const progress = clamp(window.scrollY / docSpan, 0, 1);
+          if (Math.abs(progress - lastJourney) > 0.0008) {
+            lastJourney = progress;
+            journeyEl.style.setProperty('--journey', progress.toFixed(4));
+          }
+        }
       }
 
-      const px = nodes.map((n) => ({
-        x: n.x * width + smooth.x * n.depth * 12,
-        y: n.y * height + smooth.y * n.depth * 8,
-      }));
-
-      const threshold = isSmall() ? 140 : 168;
+      drawNebulae();
+      const px = nodes.map(screenPos);
+      const threshold = isSmall() ? 132 : 168;
       edges = [];
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
@@ -197,31 +265,14 @@ export default function HomeField() {
           const d2 = dx * dx + dy * dy;
           if (d2 > threshold * threshold) continue;
           const d = Math.sqrt(d2);
-          const a = (1 - d / threshold) * 0.27;
+          const a = (1 - d / threshold) * 0.26;
           ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
           ctx2d.lineWidth = 1;
           ctx2d.beginPath();
           ctx2d.moveTo(px[i].x, px[i].y);
           ctx2d.lineTo(px[j].x, px[j].y);
           ctx2d.stroke();
-          if (edges.length < 240) edges.push([i, j]);
-        }
-      }
-
-      if (!isStatic && pointer.active) {
-        for (let i = 0; i < nodes.length; i++) {
-          const dx = px[i].x - pointer.x;
-          const dy = px[i].y - pointer.y;
-          const d = Math.hypot(dx, dy);
-          if (d < 180) {
-            const a = (1 - d / 180) * 0.3;
-            ctx2d.strokeStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},${a.toFixed(3)})`;
-            ctx2d.lineWidth = 1;
-            ctx2d.beginPath();
-            ctx2d.moveTo(px[i].x, px[i].y);
-            ctx2d.lineTo(pointer.x, pointer.y);
-            ctx2d.stroke();
-          }
+          if (edges.length < 220) edges.push([i, j]);
         }
       }
 
@@ -237,14 +288,14 @@ export default function HomeField() {
           ctx2d.arc(p.x, p.y, 30, 0, Math.PI * 2);
           ctx2d.fill();
           const ringR = n.radius * (3.2 + Math.sin(now / 1600 + n.phase) * 0.7);
-          ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},0.18)`;
+          ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},0.17)`;
           ctx2d.lineWidth = 1;
           ctx2d.beginPath();
           ctx2d.arc(p.x, p.y, ringR, 0, Math.PI * 2);
           ctx2d.stroke();
         }
         const twinkle = isStatic ? 0.62 : 0.55 + 0.35 * Math.sin(now / 1400 + n.phase);
-        const alpha = clamp(twinkle * (0.5 + n.depth * 0.6), 0.1, 0.95);
+        const alpha = clamp(twinkle * (0.45 + n.depth * 0.6), 0.1, 0.92);
         const [r, g, b] = n.accent ? accent : ink;
         ctx2d.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
         ctx2d.beginPath();
@@ -254,9 +305,9 @@ export default function HomeField() {
 
       if (!isStatic) {
         if (now >= nextPulseAt && edges.length > 0) {
-          const [a, b] = edges[Math.floor(Math.random() * edges.length)];
+          const [a, b] = edges[Math.floor(seeded(edges.length + Math.floor(now), 9) * edges.length) % edges.length];
           pulses.push({ a, b, start: now, dur: 650 });
-          nextPulseAt = now + 2200 + Math.random() * 1800;
+          nextPulseAt = now + 2200 + seeded(Math.floor(now), 10) * 1800;
         }
         pulses = pulses.filter((pulse) => now - pulse.start < pulse.dur);
         for (const pulse of pulses) {
@@ -292,7 +343,7 @@ export default function HomeField() {
     }
 
     function start() {
-      if (running || reducedMotion.matches || document.hidden || !inView) return;
+      if (running || reducedMotion.matches || document.hidden) return;
       running = true;
       lastDraw = performance.now();
       raf = requestAnimationFrame(loop);
@@ -305,14 +356,10 @@ export default function HomeField() {
     }
 
     function onPointerMove(e: PointerEvent) {
-      if (e.pointerType === 'touch') return;
-      const rect = parentEl.getBoundingClientRect();
-      if (rect.width < 1 || rect.height < 1) return;
+      if (e.pointerType === 'touch' || coarsePointer.matches) return;
       pointer.active = true;
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
-      pointer.nx = clamp((pointer.x / rect.width) * 2 - 1, -1, 1);
-      pointer.ny = clamp((pointer.y / rect.height) * 2 - 1, -1, 1);
+      pointer.nx = clamp((e.clientX / Math.max(1, width)) * 2 - 1, -1, 1);
+      pointer.ny = clamp((e.clientY / Math.max(1, height)) * 2 - 1, -1, 1);
     }
 
     function onPointerLeave() {
@@ -327,27 +374,20 @@ export default function HomeField() {
     function onReducedChange() {
       if (reducedMotion.matches) {
         stop();
+        smooth.scroll = window.scrollY;
         drawFrame(performance.now(), 0, true);
       } else {
         start();
       }
     }
 
+    function onResize() {
+      resize();
+    }
+
     resolveColors();
     resize();
-
-    const resizeObserver = new ResizeObserver(() => resize());
-    resizeObserver.observe(parentEl);
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        inView = entries.some((entry) => entry.isIntersecting);
-        if (inView) start();
-        else stop();
-      },
-      { rootMargin: '120px 0px' },
-    );
-    io.observe(parentEl);
+    if (journeyEl) journeyEl.style.setProperty('--journey', '0');
 
     const themeObserver = new MutationObserver(() => {
       resolveColors();
@@ -355,8 +395,9 @@ export default function HomeField() {
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-    parentEl.addEventListener('pointermove', onPointerMove);
-    parentEl.addEventListener('pointerleave', onPointerLeave);
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
     reducedMotion.addEventListener('change', onReducedChange);
 
@@ -364,11 +405,10 @@ export default function HomeField() {
 
     return () => {
       stop();
-      resizeObserver.disconnect();
-      io.disconnect();
       themeObserver.disconnect();
-      parentEl.removeEventListener('pointermove', onPointerMove);
-      parentEl.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
       reducedMotion.removeEventListener('change', onReducedChange);
     };
