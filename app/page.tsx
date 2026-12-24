@@ -117,7 +117,7 @@ export default async function HomePage() {
           >
             Think
           </span>
-          <span aria-hidden="true" className={`${journey.token} hidden md:block left-[7%] top-[24%]`} style={{ '--plx': '-40px' } as CSSProperties}>two pointers</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block left-[7%] top-[24%]`} style={{ '--plx': '-40px' } as CSSProperties}>two pointers</span>
           <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[8%] top-[20%]`} style={{ '--plx': '-90px', animationDelay: '-2s' } as CSSProperties}>sliding window</span>
           <span aria-hidden="true" className={`${journey.token} hidden md:block left-[12%] bottom-[18%]`} style={{ '--plx': '-55px', animationDelay: '-4s' } as CSSProperties}>stack · LIFO</span>
           <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[11%] bottom-[26%]`} style={{ '--plx': '-110px', animationDelay: '-1s' } as CSSProperties}>hash map</span>
