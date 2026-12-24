@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import HeroBadge from '@/components/HeroBadge';
+import HomeField from '@/components/home/HomeField';
 import ClickSpark from '@/components/reactbits/ClickSpark';
 import CountUp from '@/components/reactbits/CountUp';
 import FadeContent from '@/components/reactbits/FadeContent';
@@ -59,8 +60,9 @@ export default async function HomePage() {
   return (
     <div>
       {/* Hero Section — White canvas */}
-      <section className="hero-mesh py-section text-center">
-        <div className="max-w-container mx-auto px-6">
+      <section className="hero-mesh relative isolate overflow-hidden py-section text-center">
+        <HomeField />
+        <div className="relative z-10 max-w-container mx-auto px-6">
           {/* Hero headline: intCP [Rotating Badge] */}
           <div className="mb-4">
             <HeroBadge />
