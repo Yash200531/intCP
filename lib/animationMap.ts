@@ -57,6 +57,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'meeting-point-of-two-chains': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
   'all-root-to-leaf-routes': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
   'first-faulty-release': () => import('@/components/animations/Dec23AcceptedPoolAnimation'),
+  'string-pair-mirrors': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
+  'lift-both-ends': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
+  'target-hours-tally': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
+  'half-sum-symmetric-integers': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
+  'set-bit-index-sum': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
 };
 
 /**

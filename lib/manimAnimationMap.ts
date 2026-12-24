@@ -32,6 +32,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'meeting-point-of-two-chains': () => import('@/components/manim/scenes/Dec23AcceptedPoolScenes').then((m) => ({ default: m.MeetingPointChainsScene })),
   'all-root-to-leaf-routes': () => import('@/components/manim/scenes/Dec23AcceptedPoolScenes').then((m) => ({ default: m.AllRootToLeafRoutesScene })),
   'first-faulty-release': () => import('@/components/manim/scenes/Dec23AcceptedPoolScenes').then((m) => ({ default: m.FirstFaultyReleaseScene })),
+  'string-pair-mirrors': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.StringPairMirrorsScene })),
+  'lift-both-ends': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.LiftBothEndsScene })),
+  'target-hours-tally': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.TargetHoursTallyScene })),
+  'half-sum-symmetric-integers': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.HalfSumSymmetricIntegersScene })),
+  'set-bit-index-sum': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.SetBitIndexSumScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

@@ -89,6 +89,16 @@ export const MANIM_TOPICS: ManimTopic[] = [
     name: 'Binary Search',
     description: 'Halve the range on every test until the boundary between good and bad is the only version left.',
   },
+  {
+    id: 'math-digits',
+    name: 'Math & Digits',
+    description: 'Turn the statement into arithmetic or digit halves — watch what changes and what must stay equal.',
+  },
+  {
+    id: 'bit-manipulation',
+    name: 'Bit Manipulation',
+    description: 'Read a number in binary and count its 1 bits; that count decides what enters the answer.',
+  },
 ];
 
 export const MANIM_ANIMATIONS: ManimAnimation[] = [
@@ -241,6 +251,51 @@ export const MANIM_ANIMATIONS: ManimAnimation[] = [
     problemSlug: 'first-faulty-release',
     sourceFile: 'first_faulty_release.py',
     durationSeconds: 11.6,
+  },
+  {
+    id: 'string-pair-mirrors',
+    title: 'String Pair Mirrors',
+    topic: 'hash-maps',
+    description: 'Remember each word until its mirror arrives: cd waits for dc, ac waits for ca, and zz is left over.',
+    problemSlug: 'string-pair-mirrors',
+    sourceFile: 'string_pair_mirrors.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'lift-both-ends',
+    title: 'Lift Both Ends',
+    topic: 'math-digits',
+    description: 'Send x down and num up on every operation. They meet after closing the gap by 2t: 4 + 2 = 6.',
+    problemSlug: 'lift-both-ends',
+    sourceFile: 'lift_both_ends.py',
+    durationSeconds: 11.6,
+  },
+  {
+    id: 'target-hours-tally',
+    title: 'Target Hours Tally',
+    topic: 'arrays-two-pointers',
+    description: 'Scan the hours once and tally every value that reaches 2: the count climbs to 3.',
+    problemSlug: 'target-hours-tally',
+    sourceFile: 'target_hours_tally.py',
+    durationSeconds: 11.5,
+  },
+  {
+    id: 'half-sum-symmetric-integers',
+    title: 'Half-Sum Symmetric Integers',
+    topic: 'math-digits',
+    description: 'Split each four-digit number into halves and compare sums: 1203 gives 1+2 and 0+3, both 3.',
+    problemSlug: 'half-sum-symmetric-integers',
+    sourceFile: 'half_sum_symmetric_integers.py',
+    durationSeconds: 12.0,
+  },
+  {
+    id: 'set-bit-index-sum',
+    title: 'Set-Bit Index Sum',
+    topic: 'bit-manipulation',
+    description: 'Read each index in binary and keep only one-bit indices: 1, 10 and 100 contribute 10 + 1 + 2.',
+    problemSlug: 'set-bit-index-sum',
+    sourceFile: 'set_bit_index_sum.py',
+    durationSeconds: 11.8,
   },
 ];
 

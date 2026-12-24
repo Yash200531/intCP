@@ -59,6 +59,11 @@ const POSTER_TIMES: Record<string, number> = {
   'meeting-point-of-two-chains': 8.2,
   'all-root-to-leaf-routes': 8.1,
   'first-faulty-release': 8.0,
+  'string-pair-mirrors': 8.0,
+  'lift-both-ends': 8.0,
+  'target-hours-tally': 8.0,
+  'half-sum-symmetric-integers': 8.0,
+  'set-bit-index-sum': 8.0,
 };
 
 interface ManimPlayerProps {

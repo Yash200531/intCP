@@ -1,0 +1,323 @@
+'use client';
+
+import { AnswerLine, Caption, Stage, StageTitle } from '../Stage';
+import { C, SERIF, fadeIn, pulse } from '../sceneUtils';
+import type { ManimSceneProps } from '@/lib/manimAnimationMap';
+
+interface BoxProps {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+  sub?: string;
+  hot?: boolean;
+  time: number;
+  start: number;
+  labelSize?: number;
+}
+
+function Box({ x, y, w, h, label, sub, hot = false, time, start, labelSize = 38 }: BoxProps) {
+  const p = fadeIn(time, start, 0.45);
+  if (p <= 0) return null;
+  const labelY = sub ? y + h / 2 - 6 : y + h / 2 + labelSize * 0.36;
+  return (
+    <g opacity={p}>
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={14}
+        fill={hot ? 'rgba(143,227,136,0.18)' : 'rgba(255,255,255,0.06)'}
+        stroke={hot ? C.green : C.grey}
+        strokeWidth={hot ? 5 : 2}
+      />
+      <text
+        x={x + w / 2}
+        y={labelY}
+        textAnchor="middle"
+        fontSize={labelSize}
+        fontFamily={SERIF}
+        fontWeight={hot ? 700 : 400}
+        fill={hot ? C.green : C.white}
+      >
+        {label}
+      </text>
+      {sub && (
+        <text
+          x={x + w / 2}
+          y={y + h / 2 + 34}
+          textAnchor="middle"
+          fontSize={26}
+          fontFamily={SERIF}
+          fill={hot ? C.yellow : C.grey}
+        >
+          {sub}
+        </text>
+      )}
+    </g>
+  );
+}
+
+function StageText({
+  x = 640,
+  y,
+  children,
+  time,
+  start,
+  size = 32,
+  color = C.white,
+  anchor = 'middle',
+}: {
+  x?: number;
+  y: number;
+  children: string;
+  time: number;
+  start: number;
+  size?: number;
+  color?: string;
+  anchor?: 'start' | 'middle' | 'end';
+}) {
+  const p = fadeIn(time, start, 0.45);
+  if (p <= 0) return null;
+  return (
+    <text x={x} y={y} textAnchor={anchor} fontSize={size} fontFamily={SERIF} fill={color} opacity={p}>
+      {children}
+    </text>
+  );
+}
+
+/** Client-side Manim recreation for LeetCode #2744 (11.8s). */
+export function StringPairMirrorsScene({ time }: ManimSceneProps) {
+  const words = ['cd', 'ac', 'dc', 'ca', 'zz'];
+  const pair1 = time >= 4.6;
+  const pair2 = time >= 6.8;
+  return (
+    <Stage>
+      <StageTitle time={time} start={0} size={42}>String Pair Mirrors</StageTitle>
+      <AnswerLine time={time} start={9.2}>2 pairs: cd-dc and ac-ca</AnswerLine>
+      <StageText y={178} time={time} start={0.8} size={31} color={C.grey}>
+        {'words = ["cd", "ac", "dc", "ca", "zz"]'}
+      </StageText>
+      {words.map((word, i) => (
+        <Box
+          key={word}
+          x={217 + i * 174}
+          y={225}
+          w={150}
+          h={92}
+          label={word}
+          hot={(pair1 && (word === 'cd' || word === 'dc')) || (pair2 && (word === 'ac' || word === 'ca'))}
+          time={time}
+          start={1.2 + i * 0.35}
+          labelSize={42}
+        />
+      ))}
+      {pair1 && (
+        <path d="M292 214 Q466 138 640 214" fill="none" stroke={C.green} strokeWidth={4} opacity={fadeIn(time, 4.6, 0.4)} />
+      )}
+      {pair2 && (
+        <path d="M466 214 Q640 176 814 214" fill="none" stroke={C.green} strokeWidth={4} opacity={fadeIn(time, 6.8, 0.4)} />
+      )}
+      <StageText y={430} time={time} start={1.6} size={34} color={C.white}>
+        {time < 4.6 ? 'waiting = {cd, ac}' : time < 6.8 ? 'dc mirrors cd — pair 1' : 'pairs = 2 · zz is left waiting'}
+      </StageText>
+      <StageText y={485} time={time} start={2.2} size={28} color={C.grey}>
+        a word leaves the waiting set when its mirror is used
+      </StageText>
+      <Caption time={time} showStart={2.4} hideStart={9.2}>Keep each word waiting until its reversed partner appears.</Caption>
+      <Caption time={time} showStart={9.2}>Removing the matched mirror prevents any word being used twice.</Caption>
+    </Stage>
+  );
+}
+
+/** Client-side Manim recreation for LeetCode #2769 (11.6s). */
+export function LiftBothEndsScene({ time }: ManimSceneProps) {
+  const moved = time >= 4.2;
+  const met = time >= 6.2;
+  const pulseOn = pulse(time, 6.2, 9.0) > 0;
+  return (
+    <Stage>
+      <StageTitle time={time} start={0} size={42}>Lift Both Ends</StageTitle>
+      <AnswerLine time={time} start={9.2}>Maximum achievable x: 6</AnswerLine>
+      <StageText y={178} time={time} start={0.8} size={31} color={C.grey}>
+        one operation, t = 1: x down, num up
+      </StageText>
+      <Box x={150} y={245} w={250} h={118} label={moved ? 'x = 5' : 'x = 6'} hot={met} time={time} start={1.2} labelSize={44} />
+      <Box x={880} y={245} w={250} h={118} label={moved ? 'num = 5' : 'num = 4'} hot={met} time={time} start={1.5} labelSize={40} />
+      <line x1={410} y1={304} x2={505} y2={304} stroke={met ? C.green : C.grey} strokeWidth={4} opacity={fadeIn(time, 2.0, 0.4)} markerEnd="url(#liftArrow)" />
+      <line x1={870} y1={304} x2={775} y2={304} stroke={met ? C.green : C.grey} strokeWidth={4} opacity={fadeIn(time, 2.3, 0.4)} markerEnd="url(#liftArrow)" />
+      <defs>
+        <marker id="liftArrow" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill={C.grey} />
+        </marker>
+      </defs>
+      {met && (
+        <g>
+          <rect x={505} y={245} width={270} height={118} rx={14} fill="rgba(143,227,136,0.16)" stroke={pulseOn ? C.yellow : C.green} strokeWidth={5} opacity={fadeIn(time, 6.2, 0.4)} />
+          <text x={640} y={318} textAnchor="middle" fontSize={42} fontFamily={SERIF} fontWeight={700} fill={C.green} opacity={fadeIn(time, 6.2, 0.4)}>meet = 5</text>
+        </g>
+      )}
+      <StageText y={455} time={time} start={2.0} size={34} color={C.white}>
+        answer = num + 2t
+      </StageText>
+      <StageText y={508} time={time} start={7.2} size={30} color={C.yellow}>
+        4 + 2·1 = 6 · and 3 + 2·2 = 7
+      </StageText>
+      <Caption time={time} showStart={2.4} hideStart={9.2}>Decrease x while increasing num: the gap closes by 2 per operation.</Caption>
+      <Caption time={time} showStart={9.2}>Use every operation, so starting x = num + 2t.</Caption>
+    </Stage>
+  );
+}
+
+/** Client-side Manim recreation for LeetCode #2798 (11.5s). */
+export function TargetHoursTallyScene({ time }: ManimSceneProps) {
+  const hours = [0, 1, 2, 3, 4];
+  const countStart = (h: number) => (h < 2 ? 3.4 + h * 0.6 : 4.8 + (h - 2) * 0.6);
+  const countAt = (t: number) => (t < 4.8 ? 0 : t < 5.4 ? 1 : t < 6.0 ? 2 : 3);
+  return (
+    <Stage>
+      <StageTitle time={time} start={0} size={42}>Target Hours Tally</StageTitle>
+      <AnswerLine time={time} start={9.2}>Employees who met target: 3</AnswerLine>
+      <Box x={1000} y={150} w={210} h={72} label="target = 2" time={time} start={1.0} labelSize={30} />
+      {hours.map((h, i) => (
+        <g key={h}>
+          <Box
+            x={217 + i * 174}
+            y={250}
+            w={150}
+            h={100}
+            label={String(h)}
+            hot={h >= 2 && time >= countStart(h)}
+            time={time}
+            start={1.3 + i * 0.3}
+            labelSize={46}
+          />
+          {time >= countStart(h) && (
+            <text
+              x={292 + i * 174}
+              y={225}
+              textAnchor="middle"
+              fontSize={38}
+              fontFamily={SERIF}
+              fontWeight={700}
+              fill={h >= 2 ? C.green : C.red}
+              opacity={fadeIn(time, countStart(h), 0.35)}
+            >
+              {h >= 2 ? '✓' : '✗'}
+            </text>
+          )}
+        </g>
+      ))}
+      <StageText y={455} time={time} start={1.8} size={40} color={C.white}>
+        {`count = ${countAt(time)}`}
+      </StageText>
+      <StageText y={512} time={time} start={2.4} size={28} color={C.grey}>
+        at least the target counts — equality is enough
+      </StageText>
+      <Caption time={time} showStart={2.4} hideStart={9.2}>Scan once and count every value that reaches the target.</Caption>
+      <Caption time={time} showStart={9.2}>Hours 2, 3 and 4 pass, so the tally is 3.</Caption>
+    </Stage>
+  );
+}
+
+/** Client-side Manim recreation for LeetCode #2843 (12.0s). */
+export function HalfSumSymmetricIntegersScene({ time }: ManimSceneProps) {
+  const items = [
+    { n: '1203', eq: '1+2 = 0+3' },
+    { n: '1212', eq: '1+2 = 1+2' },
+    { n: '1221', eq: '1+2 = 2+1' },
+    { n: '1230', eq: '1+2 = 3+0' },
+  ];
+  return (
+    <Stage>
+      <StageTitle time={time} start={0} size={40}>Half-Sum Symmetric Integers</StageTitle>
+      <AnswerLine time={time} start={9.4} size={38}>Symmetric: 1203, 1212, 1221, 1230</AnswerLine>
+      <StageText y={178} time={time} start={0.8} size={30} color={C.grey}>
+        range 1200 to 1230 — compare each pair of halves
+      </StageText>
+      {items.map((item, i) => (
+        <g key={item.n}>
+          <Box
+            x={155 + i * 250}
+            y={225}
+            w={220}
+            h={108}
+            label={item.n}
+            hot={time >= 6.8}
+            time={time}
+            start={1.2 + i * 0.35}
+            labelSize={46}
+          />
+          <StageText x={265 + i * 250} y={392} time={time} start={3.2 + i * 1.0} size={30} color={time >= 6.8 ? C.green : C.yellow}>
+            {item.eq}
+          </StageText>
+        </g>
+      ))}
+      <StageText y={495} time={time} start={7.2} size={33} color={C.white}>
+        each left half sums to 3 — each right half does too
+      </StageText>
+      <Caption time={time} showStart={2.6} hideStart={9.4}>Split 1203 into 12 and 03, then compare 1+2 with 0+3.</Caption>
+      <Caption time={time} showStart={9.4}>Odd-length numbers cannot split into equal halves.</Caption>
+    </Stage>
+  );
+}
+
+/** Client-side Manim recreation for LeetCode #2859 (11.8s). */
+export function SetBitIndexSumScene({ time }: ManimSceneProps) {
+  const cards = [
+    { i: 0, bin: '0', val: '5', take: false },
+    { i: 1, bin: '1', val: '10', take: true },
+    { i: 2, bin: '10', val: '1', take: true },
+    { i: 3, bin: '11', val: '5', take: false },
+    { i: 4, bin: '100', val: '2', take: true },
+  ];
+  return (
+    <Stage>
+      <StageTitle time={time} start={0} size={42}>Set-Bit Index Sum</StageTitle>
+      <AnswerLine time={time} start={9.2}>Sum = 10 + 1 + 2 = 13</AnswerLine>
+      <StageText y={178} time={time} start={0.8} size={31} color={C.grey}>
+        k = 1 — keep indices with exactly one set bit
+      </StageText>
+      {cards.map((card, index) => (
+        <g key={card.i}>
+          <Box
+            x={92 + index * 224}
+            y={225}
+            w={200}
+            h={205}
+            label={`i = ${card.i}`}
+            sub={`${card.bin} · ${card.val}`}
+            hot={card.take && time >= 6.4}
+            time={time}
+            start={1.2 + index * 0.35}
+            labelSize={40}
+          />
+          {time >= 6.4 && (
+            <text
+              x={192 + index * 224}
+              y={205}
+              textAnchor="middle"
+              fontSize={36}
+              fontFamily={SERIF}
+              fontWeight={700}
+              fill={card.take ? C.green : C.red}
+              opacity={fadeIn(time, 6.4 + index * 0.15, 0.35)}
+            >
+              {card.take ? '✓' : '✗'}
+            </text>
+          )}
+        </g>
+      ))}
+      <StageText y={478} time={time} start={2.2} size={26} color={C.grey}>
+        each card shows index binary · value
+      </StageText>
+      <StageText y={532} time={time} start={7.2} size={34} color={C.white}>
+        kept values: 10 + 1 + 2
+      </StageText>
+      <Caption time={time} showStart={2.6} hideStart={9.2}>Count the 1 bits in the index, not in the value.</Caption>
+      <Caption time={time} showStart={9.2}>Indices 1, 2 and 4 pass, so add 10 + 1 + 2.</Caption>
+    </Stage>
+  );
+}
