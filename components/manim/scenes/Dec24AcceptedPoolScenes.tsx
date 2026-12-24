@@ -180,7 +180,7 @@ export function TargetHoursTallyScene({ time }: ManimSceneProps) {
     <Stage>
       <StageTitle time={time} start={0} size={42}>Target Hours Tally</StageTitle>
       <AnswerLine time={time} start={9.2}>Employees who met target: 3</AnswerLine>
-      <Box x={1000} y={150} w={210} h={72} label="target = 2" time={time} start={1.0} labelSize={30} />
+      <Box x={1000} y={118} w={210} h={64} label="target = 2" time={time} start={1.0} labelSize={30} />
       {hours.map((h, i) => (
         <g key={h}>
           <Box
