@@ -186,7 +186,7 @@ export default async function HomePage() {
               <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
                 {'01 // by the numbers'}
               </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-xl">
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 A field that keeps growing
               </h2>
             </FadeContent>
@@ -222,7 +222,7 @@ export default async function HomePage() {
               <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
                 {'02 // what makes intCP different'}
               </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-xl">
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 Thought processes, not solutions
               </h2>
             </FadeContent>
@@ -259,7 +259,7 @@ export default async function HomePage() {
               <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
                 {'03 // explore algorithmic patterns'}
               </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-xl">
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 Recognize the pattern, anywhere
               </h2>
               <p className="text-[17px] text-ink-muted-80 mt-4 leading-[1.47]" style={{ maxWidth: '540px' }}>
@@ -290,7 +290,7 @@ export default async function HomePage() {
               <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
                 {'04 // watch the intuition move'}
               </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-xl">
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 {manimCount} animations, drawn live in your browser
               </h2>
               <p className="text-[17px] text-ink-muted-80 mt-4 leading-[1.47] max-w-2xl">
@@ -335,7 +335,7 @@ export default async function HomePage() {
               <h2 className="mt-4 text-4xl sm:text-5xl font-semibold text-ink">
                 Start with a thought process
               </h2>
-              <p className="text-[17px] text-ink-muted-80 mt-4 mb-10 leading-[1.47] max-w-xl mx-auto">
+              <p className="text-[17px] text-ink-muted-80 mt-4 mb-10 leading-[1.47] max-w-[36rem] mx-auto">
                 {walkthroughCount} walkthroughs, each with its approach, dry run,
                 Java and C++ solutions, and a pattern to carry into the next problem.
               </p>
