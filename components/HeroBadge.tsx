@@ -12,10 +12,11 @@
    new one starts — leaving the orange pill visibly empty between
    words, with half-staggered letters ghosting during transitions.
    This rotator instead crossfades whole words in "sync" mode: the
-   outgoing word fades/rises out at the same moment the incoming
-   word fades/rises in, both absolutely positioned over the sizer,
-   so at every instant at least one word is (partly) visible and the
-   pill can never render blank. Under prefers-reduced-motion the
+   outgoing word fades out as the incoming word fades in, at the
+   same centred position (only an 8px drift), both absolutely
+   positioned over the sizer, so at every instant at least one word
+   is partly visible and the pill can never render blank. Under
+   prefers-reduced-motion the
    first word ("Practice") simply stays put, still. */
 
 import { useEffect, useState } from 'react';
@@ -67,10 +68,10 @@ export default function HeroBadge() {
               aria-hidden="true"
               data-hero-word
               className={`absolute inset-0 flex items-center justify-center whitespace-nowrap ${TEXT_SIZE} text-white`}
-              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -16 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
               {WORDS[index]}
             </motion.span>
