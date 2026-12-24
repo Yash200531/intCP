@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import HeroBadge from '@/components/HeroBadge';
 import HomeField from '@/components/home/HomeField';
+import HomeSearch from '@/components/home/HomeSearch';
 import journey from '@/components/home/HomeJourney.module.css';
 import ClickSpark from '@/components/reactbits/ClickSpark';
 import CountUp from '@/components/reactbits/CountUp';
@@ -99,6 +100,13 @@ export default async function HomePage() {
   const visualizationCount = Object.keys(animationMap).length;
   const tagCount = new Set(allProblems.flatMap((problem) => problem.tags)).size;
   const manimCount = MANIM_ANIMATIONS.length;
+  const searchIndex = allProblems.map((problem) => ({
+    slug: problem.slug,
+    title: problem.title,
+    number: problem.number,
+    difficulty: problem.difficulty,
+    tags: problem.tags.slice(0, 3),
+  }));
 
   return (
     <div className={journey.journey} data-home-journey>
@@ -109,66 +117,65 @@ export default async function HomePage() {
 
       <div className="relative z-10">
         {/* ── Beat 0 · The field opens ─────────────────────────────── */}
-        <section className="relative overflow-hidden pt-20 pb-24 sm:pt-28 sm:pb-36 text-center">
-          <span
-            aria-hidden="true"
-            className={`${journey.ghostWord} left-0 right-0 top-10 text-center text-[22vw] sm:text-[15vw]`}
-            style={{ '--plx': '-70px' } as CSSProperties}
-          >
-            Think
+        <section className="relative overflow-hidden pt-20 pb-20 sm:pt-24 sm:pb-28 text-center">
+          <span aria-hidden="true" className={journey.heroGlow} />
+          <span aria-hidden="true" className={journey.heroGlowTeal} />
+          <span aria-hidden="true" data-hero-watermark className={journey.heroSideMark}>
+            CP
           </span>
-          <span aria-hidden="true" className={`${journey.token} hidden lg:block left-[7%] top-[24%]`} style={{ '--plx': '-40px' } as CSSProperties}>two pointers</span>
-          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[8%] top-[20%]`} style={{ '--plx': '-90px', animationDelay: '-2s' } as CSSProperties}>sliding window</span>
-          <span aria-hidden="true" className={`${journey.token} hidden md:block left-[12%] bottom-[18%]`} style={{ '--plx': '-55px', animationDelay: '-4s' } as CSSProperties}>stack · LIFO</span>
-          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[11%] bottom-[26%]`} style={{ '--plx': '-110px', animationDelay: '-1s' } as CSSProperties}>hash map</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block left-[3%] top-[16%]`} style={{ '--plx': '-40px' } as CSSProperties}>two pointers</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[3%] top-[13%]`} style={{ '--plx': '-90px', animationDelay: '-2s' } as CSSProperties}>sliding window</span>
+          <span aria-hidden="true" className={`${journey.token} hidden md:block left-[4%] bottom-[15%]`} style={{ '--plx': '-55px', animationDelay: '-4s' } as CSSProperties}>stack · LIFO</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[4%] bottom-[19%]`} style={{ '--plx': '-110px', animationDelay: '-1s' } as CSSProperties}>hash map</span>
 
-          <div className="relative max-w-container mx-auto px-6">
+          <div className="relative max-w-container mx-auto px-4 sm:px-6">
+            <div className={journey.heroStage}>
             <FadeContent y={10}>
-              <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48 mb-6">
-                {'// scroll the field'}
+              <p className="mb-7 flex justify-center" data-hero-eyebrow>
+                <span className={journey.eyebrowPill}>
+                  <span aria-hidden="true" className={journey.eyebrowDot} />
+                  {'// scroll the field · open-source walkthroughs'}
+                </span>
               </p>
             </FadeContent>
-            <div className="mb-4 relative">
+            <div className="mb-2 relative">
               <HeroBadge />
             </div>
-            <p className="text-sm text-ink-muted-48 mt-5 mb-4 tracking-tight">
-              Learn how people think &middot; Explore multiple approaches &middot; Grow together
+            <p className="text-sm sm:text-[15px] font-medium text-ink-muted-80 mt-6 mb-4 tracking-tight">
+              Learn how people think{' '}
+              <span aria-hidden="true" className="text-primary">&middot;</span> Explore multiple approaches{' '}
+              <span aria-hidden="true" className="text-primary">&middot;</span> Grow together
             </p>
             <p className="text-[17px] sm:text-lg text-ink-muted-80 max-w-2xl mx-auto mb-10 leading-[1.47]">
               An open source community for understanding how people solve problems.
               Each walkthrough explores <strong className="text-ink font-semibold">thought processes</strong>,
               alternative approaches, and the reasoning behind every decision. Built for
-              everyone who wants to understand the <em>how</em> and <em>why</em> of algorithmic thinking.
+              everyone who wants to understand the <em className="text-primary font-semibold">how</em> and <em className="text-primary font-semibold">why</em> of algorithmic thinking.
             </p>
             <div className="flex items-center justify-center gap-4 flex-wrap">
               <ClickSpark sparkColor="#ffffff"><Link
                 href="/problems"
-                className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+                className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill ${journey.ctaPrimary} text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
               >
                 Explore thought processes
               </Link></ClickSpark>
               <Link
                 href="/lets-talk"
-                className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+                className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary ${journey.btnSoft} font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
               >
                 Community &amp; vision
               </Link>
-              <Link
-                href="/problems#problems-search"
-                className="inline-flex items-center gap-2 rounded-pill px-[22px] py-[11px] text-[17px] font-normal text-ink-muted-80 no-underline transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-                Search problems
-              </Link>
+              <HomeSearch problems={searchIndex} shortcut />
             </div>
             <a
               href="#field-numbers"
-              className="mt-14 inline-flex flex-col items-center gap-2 text-ink-muted-48 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg px-3 py-1"
+              className="mt-10 inline-flex flex-col items-center gap-2 text-ink-muted-80 font-medium no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg px-3 py-1"
               aria-label="Scroll down to the numbers section"
             >
               <span className="font-mono text-[11px] tracking-[0.2em] uppercase">descend</span>
               <span aria-hidden="true" className="text-lg leading-none">&darr;</span>
             </a>
+            </div>
           </div>
         </section>
 
@@ -183,7 +190,7 @@ export default async function HomePage() {
           </span>
           <div className="relative max-w-container mx-auto px-6">
             <FadeContent>
-              <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
+              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
                 {'01 // by the numbers'}
               </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
@@ -219,7 +226,7 @@ export default async function HomePage() {
           </span>
           <div className="relative max-w-container mx-auto px-6">
             <FadeContent>
-              <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
+              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
                 {'02 // what makes intCP different'}
               </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
@@ -256,7 +263,7 @@ export default async function HomePage() {
           </span>
           <div className="relative max-w-container mx-auto px-6">
             <FadeContent>
-              <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
+              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
                 {'03 // explore algorithmic patterns'}
               </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
@@ -285,9 +292,9 @@ export default async function HomePage() {
           >
             Watch
           </span>
-          <div className="relative max-w-container mx-auto px-6">
+          <div className={`relative max-w-container mx-auto ${journey.beatPanel}`}>
             <FadeContent>
-              <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
+              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
                 {'04 // watch the intuition move'}
               </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
@@ -301,13 +308,13 @@ export default async function HomePage() {
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link
                   href="/manim"
-                  className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+                  className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill ${journey.ctaPrimary} text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
                 >
                   Watch the Manim field
                 </Link>
                 <Link
                   href="/problems"
-                  className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+                  className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary ${journey.btnSoft} font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
                 >
                   Browse walkthroughs
                 </Link>
@@ -317,7 +324,7 @@ export default async function HomePage() {
         </section>
 
         {/* ── Finale · Deep field ──────────────────────────────────── */}
-        <section className="relative py-28 sm:py-40 text-center overflow-hidden">
+        <section className="relative py-28 sm:py-40 text-center">{/* no overflow-hidden here: the finale search panel flips upward past this section's top edge and must not be clipped (root .journey already clips x) */}
           <span
             aria-hidden="true"
             className={`${journey.ghostWord} left-[-3%] top-8 text-[26vw] sm:text-[12rem]`}
@@ -325,33 +332,28 @@ export default async function HomePage() {
           >
             Go deeper
           </span>
-          <span aria-hidden="true" className={`${journey.token} hidden md:block left-[10%] top-[22%]`} style={{ '--plx': '-60px' } as CSSProperties}>BFS · levels</span>
-          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[10%] bottom-[24%]`} style={{ '--plx': '-100px', animationDelay: '-3s' } as CSSProperties}>DP · memoize</span>
-          <div className="relative max-w-container mx-auto px-6">
+          <span aria-hidden="true" className={`${journey.token} hidden md:block left-[3%] top-[20%]`} style={{ '--plx': '-60px' } as CSSProperties}>BFS · levels</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[3%] bottom-[20%]`} style={{ '--plx': '-100px', animationDelay: '-3s' } as CSSProperties}>DP · memoize</span>
+          <div className={`relative max-w-container mx-auto ${journey.finalePanel}`}>
             <FadeContent>
-              <p className="font-mono text-xs tracking-[0.18em] uppercase text-ink-muted-48">
+              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-white/60 ${journey.beatLabel}`}>
                 {'05 // the field is deep'}
               </p>
-              <h2 className="mt-4 text-4xl sm:text-5xl font-semibold text-ink">
+              <h2 className="mt-4 text-4xl sm:text-5xl font-extrabold text-[#fffaf3]">
                 Start with a thought process
               </h2>
-              <p className="text-[17px] text-ink-muted-80 mt-4 mb-10 leading-[1.47] max-w-[36rem] mx-auto">
+              <p className="text-[17px] text-white/70 mt-4 mb-10 leading-[1.47] max-w-[36rem] mx-auto">
                 {walkthroughCount} walkthroughs, each with its approach, dry run,
                 Java and C++ solutions, and a pattern to carry into the next problem.
               </p>
               <div className="flex items-center justify-center gap-4 flex-wrap">
                 <ClickSpark sparkColor="#ffffff"><Link
                   href="/problems"
-                  className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill bg-primary text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+                  className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill ${journey.ctaPrimary} text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
                 >
                   View all walkthroughs
                 </Link></ClickSpark>
-                <Link
-                  href="/problems#problems-search"
-                  className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
-                >
-                  Search problems
-                </Link>
+                <HomeSearch problems={searchIndex} tone="dark" />
               </div>
             </FadeContent>
           </div>
@@ -366,13 +368,13 @@ export default async function HomePage() {
 function StatField({ label, value, href }: { label: string; value: number; href?: string }) {
   const inner = (
     <>
-      <span className="block font-mono text-[11px] tracking-[0.16em] uppercase text-ink-muted-48 mb-3">
+      <span className="block font-mono text-[11px] font-semibold tracking-[0.16em] uppercase text-ink-muted-80 mb-3">
         {label}
       </span>
-      <span className="block text-5xl sm:text-6xl font-semibold tracking-tight text-ink">
+      <span className="block text-5xl sm:text-6xl font-extrabold tracking-tight text-ink">
         <CountUp to={value} duration={1.4} />
       </span>
-      <span aria-hidden="true" className="mt-4 block h-px w-10 bg-primary/60" />
+      <span aria-hidden="true" className={`mt-5 block h-1.5 w-16 rounded-full ${journey.statBar}`} />
     </>
   );
   return href ? (
@@ -387,11 +389,11 @@ function StatField({ label, value, href }: { label: string; value: number; href?
 function FeatureIsland({ index, icon, title, description }: { index: number; icon: string; title: string; description: string }) {
   const num = String(index).padStart(2, '0');
   return (
-    <article className="docs-card relative h-full overflow-hidden p-6 sm:p-8" style={{ background: 'color-mix(in srgb, var(--surface-pearl) 88%, transparent)' }}>
+    <article className={`docs-card relative h-full overflow-hidden p-6 sm:p-8 ${journey.featureCard}`} style={{ background: 'color-mix(in srgb, var(--surface-pearl) 88%, transparent)' }}>
       <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-4 text-7xl font-extrabold text-ink/[0.07] select-none">
         {num}
       </span>
-      <span className="material-symbols-outlined text-3xl text-primary mb-4 block">{icon}</span>
+      <span className={`material-symbols-outlined ${journey.iconChip}`}>{icon}</span>
       <h3 className="text-xl font-semibold text-ink mb-2">{title}</h3>
       <p className="text-[15px] text-ink-muted-80 leading-relaxed m-0">{description}</p>
     </article>
@@ -403,12 +405,12 @@ function PatternCard({ href, label, name, desc, index }: { href: string; label: 
   return (
     <Link
       href={href}
-      className="docs-card docs-card-link group block rounded-2xl p-6 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className={`docs-card docs-card-link group block rounded-2xl p-6 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${journey.patternCard}`}
       style={{ background: 'color-mix(in srgb, var(--surface-pearl) 88%, transparent)' }}
     >
       <span className="mb-2 flex items-center justify-between gap-3">
         <span className="flex items-center gap-3">
-          <span aria-hidden="true" className="font-mono text-xs text-primary">{num}</span>
+          <span aria-hidden="true" className={journey.numChip}>{num}</span>
           <span className="block font-mono text-xs text-ink-muted-48">{label}</span>
         </span>
         <span aria-hidden="true" className="text-ink-muted-48 transition-all group-hover:translate-x-0.5 group-hover:text-primary">&rarr;</span>

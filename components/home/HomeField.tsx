@@ -26,6 +26,11 @@
  * ~1000 stars) — too heavy and too trapping for a phone on an
  * Oracle VM; only their scroll-accelerates-pulses idea is kept.
  *
+ * v3 (25 Dec 2026): punchier homepage palette — stronger edges/
+ * nebulae plus a teal secondary node family from --home-accent-2
+ * (scoped on [data-home-journey] in HomeJourney.module.css). Caps,
+ * DPR and motion contracts are unchanged.
+ *
  * Contract: caps ≤84 nodes desktop / ≤36 phone, DPR ≤1.75 / ≤1.5,
  * ~30fps on small screens, paused when tab hidden, one static frame
  * under prefers-reduced-motion, colours from --ink/--primary tokens.
@@ -48,6 +53,7 @@ interface FieldNode {
   radius: number;
   phase: number;
   accent: boolean;
+  secondary: boolean;
   hub: boolean;
 }
 
@@ -94,10 +100,10 @@ function wrap(value: number, span: number): number {
 }
 
 const NEBULAE = [
-  { x: 0.14, y: 0.15, r: 0.55, accent: false, alpha: 0.05, speed: 0.04 },
-  { x: 0.86, y: 0.85, r: 0.6, accent: true, alpha: 0.045, speed: 0.045 },
-  { x: 0.3, y: 1.7, r: 0.5, accent: false, alpha: 0.04, speed: 0.04 },
-  { x: 0.78, y: 2.45, r: 0.55, accent: false, alpha: 0.05, speed: 0.05 },
+  { x: 0.14, y: 0.15, r: 0.55, accent: false, alpha: 0.07, speed: 0.04 },
+  { x: 0.86, y: 0.85, r: 0.6, accent: true, alpha: 0.065, speed: 0.045 },
+  { x: 0.3, y: 1.7, r: 0.5, accent: false, alpha: 0.06, speed: 0.04 },
+  { x: 0.78, y: 2.45, r: 0.55, accent: false, alpha: 0.07, speed: 0.05 },
 ] as const;
 
 export default function HomeField() {
@@ -117,6 +123,10 @@ export default function HomeField() {
 
     let ink: Rgb = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--ink'), [44, 38, 32]);
     let accent: Rgb = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--primary'), [194, 65, 12]);
+    let accent2: Rgb = parseColor(
+      getComputedStyle(journeyEl ?? document.documentElement).getPropertyValue('--home-accent-2'),
+      [15, 118, 110],
+    );
 
     let width = 0;
     let height = 0;
@@ -140,6 +150,10 @@ export default function HomeField() {
       const cs = getComputedStyle(document.documentElement);
       ink = parseColor(cs.getPropertyValue('--ink'), ink);
       accent = parseColor(cs.getPropertyValue('--primary'), accent);
+      accent2 = parseColor(
+        getComputedStyle(journeyEl ?? document.documentElement).getPropertyValue('--home-accent-2'),
+        accent2,
+      );
     }
 
     function targetCount(): number {
@@ -171,6 +185,7 @@ export default function HomeField() {
             radius: 0.9 + depth * 2.1,
             phase: seeded(i, 6) * Math.PI * 2,
             accent: seeded(i, 7) < 0.14,
+            secondary: seeded(i, 9) < 0.1,
             hub: seeded(i, 8) < 0.09,
           });
           i += 1;
@@ -265,7 +280,7 @@ export default function HomeField() {
           const d2 = dx * dx + dy * dy;
           if (d2 > threshold * threshold) continue;
           const d = Math.sqrt(d2);
-          const a = (1 - d / threshold) * 0.26;
+          const a = (1 - d / threshold) * 0.34;
           ctx2d.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
           ctx2d.lineWidth = 1;
           ctx2d.beginPath();
@@ -281,7 +296,7 @@ export default function HomeField() {
         const p = px[i];
         if (n.hub) {
           const glow = ctx2d.createRadialGradient(p.x, p.y, 0, p.x, p.y, 30);
-          glow.addColorStop(0, `rgba(${accent[0]},${accent[1]},${accent[2]},0.07)`);
+          glow.addColorStop(0, `rgba(${accent[0]},${accent[1]},${accent[2]},0.1)`);
           glow.addColorStop(1, `rgba(${accent[0]},${accent[1]},${accent[2]},0)`);
           ctx2d.fillStyle = glow;
           ctx2d.beginPath();
@@ -295,8 +310,8 @@ export default function HomeField() {
           ctx2d.stroke();
         }
         const twinkle = isStatic ? 0.62 : 0.55 + 0.35 * Math.sin(now / 1400 + n.phase);
-        const alpha = clamp(twinkle * (0.45 + n.depth * 0.6), 0.1, 0.92);
-        const [r, g, b] = n.accent ? accent : ink;
+        const alpha = clamp(twinkle * (0.52 + n.depth * 0.62), 0.12, 0.95);
+        const [r, g, b] = n.accent ? accent : n.secondary ? accent2 : ink;
         ctx2d.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
         ctx2d.beginPath();
         ctx2d.arc(p.x, p.y, n.accent ? n.radius * 1.25 : n.radius, 0, Math.PI * 2);
