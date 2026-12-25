@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { BookOpenText, Clapperboard, Code2 } from 'lucide-react';
+import { BookOpenText, Clapperboard } from 'lucide-react';
 
 interface AuthShellProps {
   eyebrow: string;
@@ -19,11 +19,6 @@ const PERKS = [
     icon: Clapperboard,
     title: 'Animations and playground in one place',
     text: 'Watch a scene move, then run the Java yourself in the browser.',
-  },
-  {
-    icon: Code2,
-    title: 'Collections beyond DSA, coming',
-    text: 'Python, Data Visualisation, OS, CN and DBMS live alongside problems.',
   },
 ];
 

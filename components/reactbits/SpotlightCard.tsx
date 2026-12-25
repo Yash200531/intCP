@@ -18,7 +18,7 @@
  *   dark themes follow automatically. Background/colour scheme untouched.
  * - Keyboard focus shows the same centred glow, whether the focusable
  *   element sits inside the card (collaborate cards) or wraps it (the
- *   <Link> around subject/problem cards, heard via a document focusin
+ *   <Link> around problem cards, heard via a document focusin
  *   listener); touch pointers never trigger it. The glow is
  *   pointer-events-none and inert.
  * - Card surface, border and shadow stay exactly the existing .docs-card

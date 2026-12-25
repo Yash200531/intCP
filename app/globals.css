@@ -1146,8 +1146,7 @@ a.docs-card:hover, .docs-card-link:hover {
    contract — transform-only hover lifts on linked cards, centred
    icon boxes that can never collapse or overlap, and grid cards
    that fill their cell so rectangles line up in equal rows.
-   Subject landings keep their own unique interactive surfaces;
-   the dotted page simply sits around them. No glow, no warm
+   No glow, no warm
    cream wash, no animated background canvas anywhere.
 ---------------------------------------------------------- */
 

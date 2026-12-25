@@ -136,31 +136,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="mb-16" aria-labelledby="expanding-heading">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-ink-muted-48">
-          Where intCP is heading
-        </p>
-        <div className="docs-card p-6">
-          <h2 id="expanding-heading" className="text-xl font-semibold text-ink">
-            Collections is growing beyond DSA
-          </h2>
-          <p className="mt-3 max-w-[680px] text-[15px] leading-relaxed text-ink-muted-80">
-            Problems will sit alongside dedicated subject areas inside Collections — Python,
-            Data Visualisation, Operating System, Computer Network and DBMS — each with its own
-            pages, in the same walkthrough style. Subject pages live inside Collections rather
-            than cluttering the main menu.
-          </p>
-          <p className="mt-4">
-            <Link
-              href="/collections"
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              See Collections
-            </Link>
-          </p>
-        </div>
-      </section>
-
       <section className="mb-16" aria-labelledby="open-source-heading">
         <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-ink-muted-48">
           Open source
@@ -203,7 +178,7 @@ export default function AboutPage() {
             Questions, corrections or ideas?
           </h2>
           <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-ink-muted-80">
-            Found a clearer way to explain a walkthrough, a missing edge case, or a subject you
+            Found a clearer way to explain a walkthrough, a missing edge case, or a topic you
             want covered next? Say so — or email directly.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
