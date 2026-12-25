@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import Toast from '@/components/Toast';
 import Navigation from '@/components/Navigation';
+import RouteScrollManager from '@/components/RouteScrollManager';
 import Footer from '@/components/Footer';
 import './globals.css';
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export default function RootLayout({
               Skip to content
             </a>
             <Navigation />
+            <RouteScrollManager />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
             <Footer />
             <Toast />
