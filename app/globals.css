@@ -44,8 +44,10 @@
   --surface-black: #1c1713;
   --surface-chip-translucent: rgba(228, 213, 196, 0.64);
 
-  /* Cool zinc page field (pilot): fine grey dot texture only,
-     no glow, no grid. Terracotta stays on cards/buttons/header. */
+  /* Static dotted page background, sitewide (25 Dec 2026 correction):
+     a fine cool-zinc dot texture on the body — no animated canvas /
+     constellation anywhere on the site. Terracotta stays on
+     cards/buttons/header. */
   --bg-dot: rgba(24, 24, 27, 0.11);
 
   /* ── Borders ── */
@@ -1135,16 +1137,18 @@ a.docs-card:hover, .docs-card-link:hover {
 }
 
 /* ----------------------------------------------------------
-   SITEWIDE FIELD PASS (25 Dec 2026)
-   The homepage approach, applied everywhere: the shared
-   pattern-constellation field (SiteField, in the root layout)
-   behind interior routes at a calmer opacity than home, punchier
-   muted-text/hairline tokens above, and the same smoothness
+   SITEWIDE PASS (25 Dec 2026, dotted-background correction)
+   The homepage approach, applied everywhere WITHOUT any canvas
+   constellation: the page background is the static dotted body
+   field above (radial-gradient dots on --canvas, --bg-dot token),
+   showing in the margins around solid cards/panels on every route.
+   Punchier muted-text/hairline tokens, and the same smoothness
    contract — transform-only hover lifts on linked cards, centred
    icon boxes that can never collapse or overlap, and grid cards
    that fill their cell so rectangles line up in equal rows.
-   Subject landings keep their own animated surfaces; this layer
-   only tints the page around them. No glow, no warm cream wash.
+   Subject landings keep their own unique interactive surfaces;
+   the dotted page simply sits around them. No glow, no warm
+   cream wash, no animated background canvas anywhere.
 ---------------------------------------------------------- */
 
 /* Centred, fixed-size icon holder (auth perks): the icon can never

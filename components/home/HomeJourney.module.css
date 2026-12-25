@@ -1,7 +1,9 @@
 /* Whole-homepage journey layer (concept v2, punched up in v3).
    Decorative DOM layers only — ghost chapter words, floating pattern
    tokens, progress rail. All movement is transform, driven by the
-   --journey scrub variable written by HomeField (0 at top, 1 at footer).
+   --journey scrub variable written by JourneyScrub (0 at top, 1 at footer).
+   No canvas constellation: the page background is the static dotted
+   body field from globals.css, sitewide.
    Per the open-design scroll guide: DOM parallax differential stays
    tiny (≤~120px over the whole page), never applied to readable text,
    and removed entirely on phones and under reduced motion.
@@ -611,8 +613,8 @@
   font-weight: 700;
 }
 
-/* Phones + reduced motion: no DOM parallax, no float. The canvas field
-   itself is capped/static by HomeField; content never moves. */
+/* Phones + reduced motion: no DOM parallax, no float, and
+   JourneyScrub writes nothing under reduced motion; content never moves. */
 @media (max-width: 767px) {
   .ghostWord {
     transform: none;

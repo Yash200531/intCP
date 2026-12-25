@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import HeroBadge from '@/components/HeroBadge';
-import HomeField from '@/components/home/HomeField';
+import JourneyScrub from '@/components/home/JourneyScrub';
 import HomeSearch from '@/components/home/HomeSearch';
 import journey from '@/components/home/HomeJourney.module.css';
 import ClickSpark from '@/components/reactbits/ClickSpark';
@@ -110,7 +110,7 @@ export default async function HomePage() {
 
   return (
     <div className={journey.journey} data-home-journey>
-      <HomeField />
+      <JourneyScrub />
       <div className={journey.progressRail} aria-hidden="true">
         <div className={journey.progressFill} />
       </div>

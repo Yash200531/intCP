@@ -5,7 +5,6 @@ import { ToastProvider } from '@/components/ToastProvider';
 import Toast from '@/components/Toast';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
-import SiteField from '@/components/SiteField';
 import './globals.css';
 import { cn } from "@/lib/utils";
 
@@ -52,7 +51,6 @@ export default function RootLayout({
             <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-white">
               Skip to content
             </a>
-            <SiteField />
             <Navigation />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
             <Footer />
