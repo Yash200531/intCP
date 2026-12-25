@@ -37,6 +37,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'target-hours-tally': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.TargetHoursTallyScene })),
   'half-sum-symmetric-integers': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.HalfSumSymmetricIntegersScene })),
   'set-bit-index-sum': () => import('@/components/manim/scenes/Dec24AcceptedPoolScenes').then((m) => ({ default: m.SetBitIndexSumScene })),
+  'three-sides-one-triangle': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.ThreeSidesOneTriangleScene })),
+  'double-and-missing-number': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.DoubleAndMissingNumberScene })),
+  'words-holding-the-letter': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.WordsHoldingTheLetterScene })),
+  'keyboard-that-reverses': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.KeyboardThatReversesScene })),
+  'four-buttons-how-many-lights': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.FourButtonsLightsScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

@@ -62,6 +62,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'target-hours-tally': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
   'half-sum-symmetric-integers': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
   'set-bit-index-sum': () => import('@/components/animations/Dec24AcceptedPoolAnimation'),
+  'three-sides-one-triangle': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
+  'double-and-missing-number': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
+  'words-holding-the-letter': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
+  'keyboard-that-reverses': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
+  'four-buttons-how-many-lights': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
 };
 
 /**

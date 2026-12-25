@@ -64,6 +64,11 @@ const POSTER_TIMES: Record<string, number> = {
   'target-hours-tally': 8.0,
   'half-sum-symmetric-integers': 8.0,
   'set-bit-index-sum': 8.0,
+  'three-sides-one-triangle': 8.0,
+  'double-and-missing-number': 8.0,
+  'words-holding-the-letter': 8.0,
+  'keyboard-that-reverses': 8.0,
+  'four-buttons-how-many-lights': 8.0,
 };
 
 interface ManimPlayerProps {
