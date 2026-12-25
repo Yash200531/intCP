@@ -53,6 +53,11 @@ jobs:
           # Manim media is no longer in the repo (animations render client-side);
           # clear the stale folder, which tar-overwrite would otherwise leave behind.
           sudo rm -rf /opt/intcp/public/manim
+          # Archived subject pages (OS/CN/DBMS/Python, removed from the repo)
+          # would otherwise survive tar-overwrite on the server and Next would
+          # rebuild their routes, so clear those folders/files explicitly.
+          sudo rm -rf /opt/intcp/app/collections/operating-system /opt/intcp/app/collections/computer-network /opt/intcp/app/collections/dbms /opt/intcp/app/collections/python /opt/intcp/components/subjects
+          sudo rm -f /opt/intcp/lib/subjects.ts
           sudo tar -xzf ~/intcp-release.tar.gz -C /opt/intcp
           sudo chown -R www-data:www-data /opt/intcp
           sudo -u www-data HOME=/var/www npm ci --prefix /opt/intcp
