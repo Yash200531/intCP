@@ -172,8 +172,9 @@ After step 25 passes, auth is live. Later, not launch blockers: copy
 backup dumps off the VM on a routine, review flags with
 `npm run auth:flags`, and tighten DMARC from `p=none` to quarantine/
 reject once several days of real mail are clean. The footer/about
-contact email (`yashsendit@gmail.com` vs `help@intcp.online`) is a
-separate decision and is unchanged by this checklist.
+and Let's Talk contact email is `help@intcp.online` (delivery
+verified 26 Dec 2026); `no-reply@intcp.online` is the automated
+sender only.
 
 The CI build has no server `.env`; `lib/auth.ts` therefore never falls back to a placeholder secret — auth requests only work where the real server env is present.
 

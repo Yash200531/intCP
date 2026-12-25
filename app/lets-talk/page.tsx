@@ -35,12 +35,20 @@ export default function LetsTalkPage() {
             We&apos;re building it properly so it actually works for you. Till
             then, explore the problems page and stay tuned!
           </p>
-          <Link
-            href="/problems"
-            className="mt-4 inline-flex items-center rounded-pill border border-primary bg-primary px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
-          >
-            Explore problems
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              href="/problems"
+              className="inline-flex items-center rounded-pill border border-primary bg-primary px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+            >
+              Explore problems
+            </Link>
+            <a
+              href="mailto:help@intcp.online"
+              className="inline-flex items-center rounded-pill border border-hairline bg-canvas px-4 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              help@intcp.online
+            </a>
+          </div>
         </div>
       </section>
 

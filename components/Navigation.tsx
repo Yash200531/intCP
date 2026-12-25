@@ -23,7 +23,7 @@ const NAV_TABS = [
 const SOCIAL_ITEMS = [
   { label: 'GitHub', link: 'https://github.com/Yash200531' },
   { label: 'LinkedIn', link: 'https://www.linkedin.com/in/yashy31' },
-  { label: 'Email', link: 'mailto:yashsendit@gmail.com' },
+  { label: 'Email', link: 'mailto:help@intcp.online' },
 ];
 
 

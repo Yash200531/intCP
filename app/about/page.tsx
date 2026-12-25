@@ -189,10 +189,10 @@ export default function AboutPage() {
               Let&rsquo;s Talk
             </Link>
             <a
-              href="mailto:yashsendit@gmail.com"
+              href="mailto:help@intcp.online"
               className="inline-flex items-center gap-2 rounded-pill border border-hairline bg-canvas px-4 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-primary hover:text-primary"
             >
-              yashsendit@gmail.com
+              help@intcp.online
             </a>
           </div>
         </div>
