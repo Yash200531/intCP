@@ -21,9 +21,9 @@ export function SessionSkeleton() {
         </div>
         <div className="docs-card mt-5 flex flex-col gap-3 p-6">
           <div className="h-4 w-36 rounded bg-canvas-parchment" />
-          <div className="h-11 w-full rounded-lg bg-canvas-parchment" />
-          <div className="h-11 w-full rounded-lg bg-canvas-parchment" />
-          <div className="h-11 w-40 rounded-pill bg-canvas-parchment" />
+          <div className="h-12 w-full rounded-xl bg-canvas-parchment" />
+          <div className="h-12 w-full rounded-xl bg-canvas-parchment" />
+          <div className="h-12 w-44 rounded-pill bg-canvas-parchment" />
         </div>
       </div>
     </div>

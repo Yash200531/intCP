@@ -38,7 +38,7 @@ Before first use on the VM:
 
 Mail (Phase 4 — built locally, not deployed yet):
 - After `auth:migrate`, apply `db/mail-schema.sql` so the anti mail-bombing guard table `authMailSend` exists (per-email daily cap 3, progressive 60s-doubling cooldown, 5 mails/hour/IP by salted hash).
-- Add the SMTP settings to `/opt/intcp/.env` (chmod 600): `SMTP_HOST=smtp.mail.me.com`, `SMTP_PORT=587`, `SMTP_USER=no-reply@intcp.online`, `SMTP_PASS=` an iCloud app-specific password for that mailbox (never the Apple ID password), `SMTP_FROM=no-reply@intcp.online`. Replies to automated mail go to `help@intcp.online`.
+- Add the SMTP settings to `/opt/intcp/.env` (chmod 600): `SMTP_HOST=smtp.mail.me.com`, `SMTP_PORT=587`, `SMTP_USER=` the Apple ID email the app-specific password belongs to (iCloud SMTP authenticates as the Apple ID account, not the custom-domain From address), `SMTP_PASS=` an iCloud app-specific password for that Apple ID (never the Apple ID password), `SMTP_FROM=no-reply@intcp.online` (the visible sender). Replies to automated mail go to `help@intcp.online`.
 - DNS is DONE and verified live (25 Dec 2026): MX `mx01/mx02.mail.icloud.com`, SPF TXT, `apple-domain` TXT, DKIM CNAMEs `sig1/sig2/sig3._domainkey` -> `sigN.dkim.intcp.online.at.icloudmailadmin.com`, and DMARC TXT `_dmarc` = `v=DMARC1; p=none; rua=mailto:help@intcp.online` (monitor only for now). Re-check anytime with `dig +short MX intcp.online` and `dig +short TXT _dmarc.intcp.online`. Tightening DMARC beyond `p=none` comes later, after real auth mail is proven (see the end of the Phase 7 checklist).
 - Cleanup: `npm run auth:purge-unverified` (run on the VM with its env present) deletes unverified accounts older than 7 days, mail-guard rows older than 30 days and expired verification rows. Installing it as a daily cron is a deliberate Phase 7 step, not set up yet.
 
@@ -114,15 +114,17 @@ may error because the database is not started yet. Work through steps
     Expect `CREATE TABLE` / `CREATE INDEX` output (authMailSend guard).
 15. Same command with `db/auth-hardening-schema.sql` instead of the mail file.
     Expect `CREATE TABLE` / `CREATE INDEX` output (rate/audit/flag tables).
-16. In a browser, create an iCloud app-specific password for the
-    `no-reply@intcp.online` mailbox (Apple ID sign-in/security page —
-    never the Apple ID password). Then on the VM:
+16. In a browser, while signed in with the Apple ID email you will use
+    as `SMTP_USER`, create an iCloud app-specific password (Apple ID
+    sign-in/security page — never the Apple ID password). iCloud SMTP
+    authenticates as that Apple ID account; `no-reply@intcp.online` is
+    only the From address. Then on the VM:
     `sudo nano /opt/intcp/.env` — append, save and exit:
 
     ```
     SMTP_HOST=smtp.mail.me.com
     SMTP_PORT=587
-    SMTP_USER=no-reply@intcp.online
+    SMTP_USER=<the Apple ID email from the browser step>
     SMTP_PASS=<the app-specific password from the browser step>
     SMTP_FROM=no-reply@intcp.online
     ```

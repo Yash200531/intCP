@@ -129,11 +129,11 @@ export default function Navigation() {
             <Link
               href="/profile"
               aria-label="Your profile"
-              className="inline-flex h-8 items-center gap-2 rounded-pill text-sm font-medium text-ink no-underline transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="inline-flex h-9 items-center gap-2 rounded-pill border border-hairline bg-surface-pearl py-1 pl-1 pr-3 text-sm font-medium text-ink no-underline shadow-sm transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <span
                 aria-hidden="true"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white"
               >
                 {avatarInitials(session.user.name)}
               </span>
@@ -143,13 +143,13 @@ export default function Navigation() {
             <>
               <Link
                 href="/login"
-                className="hidden h-8 items-center rounded-pill border border-hairline bg-surface-pearl px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:inline-flex"
+                className="hidden h-9 items-center rounded-pill border border-hairline bg-surface-pearl px-4 text-sm font-medium text-ink no-underline shadow-sm transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:inline-flex"
               >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="hidden h-8 items-center rounded-pill bg-primary px-3.5 text-sm font-medium text-white no-underline transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:inline-flex"
+                className="hidden h-9 items-center rounded-pill bg-primary px-4 text-sm font-semibold text-white no-underline shadow-sm transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:inline-flex"
               >
                 Sign up
               </Link>
@@ -157,7 +157,7 @@ export default function Navigation() {
           ) : (
             <span
               aria-hidden="true"
-              className="hidden h-8 w-[132px] rounded-pill bg-canvas-parchment motion-safe:animate-pulse sm:block"
+              className="hidden h-9 w-[150px] rounded-pill bg-canvas-parchment motion-safe:animate-pulse sm:block"
             />
           )}
           <ThemeToggle />

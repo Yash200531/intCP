@@ -1,15 +1,28 @@
 'use client';
 
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
+  Info,
+  Loader2,
+  LockKeyhole,
+  Mail,
+  type LucideIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const inputClassName = (hasError: boolean) =>
   cn(
-    'h-11 w-full min-w-0 rounded-lg border bg-surface-pearl px-3 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-muted-48 focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60',
+    'h-12 w-full min-w-0 rounded-xl border bg-surface-pearl px-3.5 text-base text-ink outline-none shadow-[0_1px_2px_rgba(28,23,19,0.05)] transition-[border-color,box-shadow] duration-200 placeholder:text-ink-muted-48 focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]',
     hasError
-      ? 'border-red-600 focus-visible:border-red-600 dark:border-red-400 dark:focus-visible:border-red-400'
-      : 'border-hairline focus-visible:border-primary',
+      ? 'border-red-600 focus-visible:border-red-600 focus-visible:ring-red-600/15 dark:border-red-400 dark:focus-visible:border-red-400'
+      : 'border-hairline hover:border-primary/45 focus-visible:border-primary focus-visible:ring-primary/15',
   );
 
 interface FieldProps {
@@ -38,8 +51,13 @@ export function AuthField({ id, label, hint, error, labelAction, children }: Fie
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs leading-relaxed text-red-700 dark:text-red-300">
-          {error}
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="flex items-start gap-1.5 text-xs leading-relaxed text-red-700 dark:text-red-300"
+        >
+          <AlertCircle size={13} aria-hidden="true" className="mt-px shrink-0" />
+          <span>{error}</span>
         </p>
       ) : null}
     </div>
@@ -48,10 +66,25 @@ export function AuthField({ id, label, hint, error, labelAction, children }: Fie
 
 interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
+  /** Optional leading icon inside the field (decorative). */
+  icon?: LucideIcon;
 }
 
-export function AuthTextInput({ hasError, className, ...props }: TextInputProps) {
-  return <input {...props} className={cn(inputClassName(Boolean(hasError)), className)} />;
+export function AuthTextInput({ hasError, className, icon: Icon, ...props }: TextInputProps) {
+  const input = (
+    <input {...props} className={cn(inputClassName(Boolean(hasError)), Icon && 'pl-11', className)} />
+  );
+  if (!Icon) return input;
+  return (
+    <div className="relative">
+      <Icon
+        size={18}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted-48"
+      />
+      {input}
+    </div>
+  );
 }
 
 interface PasswordFieldProps {
@@ -66,6 +99,36 @@ interface PasswordFieldProps {
   error?: string;
   labelAction?: ReactNode;
   placeholder?: string;
+  /** Show the live requirement checklist instead of the static hint. Display only — validation still runs on submit/blur. */
+  strength?: boolean;
+}
+
+function StrengthChecklist({ value }: { value: string }) {
+  const rules = [
+    { label: 'At least 12 characters', met: value.length >= 12 },
+    { label: 'One letter', met: /[A-Za-z]/.test(value) },
+    { label: 'One number', met: /[0-9]/.test(value) },
+  ];
+  return (
+    <ul aria-label="Password requirements" className="mt-2 flex flex-col gap-1">
+      {rules.map((rule) => (
+        <li
+          key={rule.label}
+          className={cn(
+            'flex items-center gap-1.5 text-xs leading-relaxed transition-colors duration-200',
+            rule.met ? 'text-emerald-700 dark:text-emerald-300' : 'text-ink-muted-48',
+          )}
+        >
+          {rule.met ? (
+            <Check size={13} aria-hidden="true" className="shrink-0" />
+          ) : (
+            <Circle size={13} aria-hidden="true" className="shrink-0" />
+          )}
+          {rule.label}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function PasswordField({
@@ -80,15 +143,28 @@ export function PasswordField({
   error,
   labelAction,
   placeholder,
+  strength,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
-  const describedBy = [hint && !error ? `${id}-hint` : null, error ? `${id}-error` : null]
+  const showChecklist = Boolean(strength && value.length > 0);
+  const describedBy = [hint && !error && !showChecklist ? `${id}-hint` : null, error ? `${id}-error` : null]
     .filter(Boolean)
     .join(' ') || undefined;
 
   return (
-    <AuthField id={id} label={label} hint={hint} error={error} labelAction={labelAction}>
+    <AuthField
+      id={id}
+      label={label}
+      hint={showChecklist ? undefined : hint}
+      error={error}
+      labelAction={labelAction}
+    >
       <div className="relative">
+        <LockKeyhole
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted-48"
+        />
         <input
           id={id}
           name={name}
@@ -100,18 +176,19 @@ export function PasswordField({
           placeholder={placeholder}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
-          className={cn(inputClassName(Boolean(error)), 'pr-11')}
+          className={cn(inputClassName(Boolean(error)), 'pl-11 pr-12')}
         />
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
           aria-pressed={visible}
           aria-label={visible ? 'Hide password' : 'Show password'}
-          className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-ink-muted-48 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="absolute inset-y-0 right-0.5 inline-flex w-11 items-center justify-center rounded-lg text-ink-muted-48 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>
       </div>
+      {showChecklist ? <StrengthChecklist value={value} /> : null}
     </AuthField>
   );
 }
@@ -160,6 +237,7 @@ export function EmailField({
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={describedBy}
         hasError={Boolean(error)}
+        icon={Mail}
       />
     </AuthField>
   );
@@ -169,23 +247,40 @@ interface SubmitButtonProps {
   pending: boolean;
   label: string;
   pendingLabel?: string;
+  /** Brief success state (check + label) shown after a successful submit. */
+  success?: boolean;
+  successLabel?: string;
 }
 
-export function AuthSubmitButton({ pending, label, pendingLabel }: SubmitButtonProps) {
+export function AuthSubmitButton({ pending, label, pendingLabel, success, successLabel }: SubmitButtonProps) {
+  const busy = pending || Boolean(success);
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={busy}
       aria-busy={pending || undefined}
-      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-primary px-5 text-[15px] font-medium text-white no-underline transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+      data-state={success ? 'success' : pending ? 'pending' : 'idle'}
+      className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-primary px-5 text-base font-semibold text-white no-underline shadow-[0_10px_24px_-10px_rgba(194,65,12,0.6)] transition-all duration-200 hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 disabled:cursor-wait disabled:opacity-80 sm:text-[15px]"
     >
-      {pending ? (
+      {success ? (
         <>
-          <Loader2 size={17} aria-hidden="true" className="motion-safe:animate-spin" />
+          <Check size={18} aria-hidden="true" className="auth-pop" />
+          {successLabel ?? 'Done'}
+        </>
+      ) : pending ? (
+        <>
+          <Loader2 size={18} aria-hidden="true" className="motion-safe:animate-spin" />
           {pendingLabel ?? 'Please wait…'}
         </>
       ) : (
-        label
+        <>
+          {label}
+          <ArrowRight
+            size={17}
+            aria-hidden="true"
+            className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5"
+          />
+        </>
       )}
     </button>
   );
@@ -205,19 +300,28 @@ export function AlertBanner({ tone = 'info', title, children }: AlertBannerProps
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
-        'flex gap-3 rounded-xl border border-l-[3px] p-4 text-sm leading-relaxed',
+        'auth-enter flex gap-3 rounded-xl border border-l-[3px] p-4 text-sm leading-relaxed',
         tone === 'error'
-          ? 'border-hairline border-l-red-600 bg-surface-pearl text-ink'
-          : 'border-hairline border-l-primary bg-surface-pearl text-ink-muted-80',
+          ? 'border-red-300/70 border-l-red-600 bg-red-50 text-red-950 dark:border-red-400/40 dark:bg-red-500/10 dark:text-red-100'
+          : tone === 'success'
+            ? 'border-emerald-300/70 border-l-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-emerald-100'
+            : 'border-hairline border-l-primary bg-canvas-parchment/70 text-ink-muted-80',
       )}
     >
       <Icon
         size={18}
         aria-hidden="true"
-        className={cn('mt-0.5 shrink-0', tone === 'error' ? 'text-red-700 dark:text-red-300' : 'text-primary')}
+        className={cn(
+          'mt-0.5 shrink-0',
+          tone === 'error'
+            ? 'text-red-700 dark:text-red-300'
+            : tone === 'success'
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-primary',
+        )}
       />
-      <div>
-        {title ? <p className="font-medium text-ink">{title}</p> : null}
+      <div className="min-w-0">
+        {title ? <p className="font-semibold">{title}</p> : null}
         <div className={title ? 'mt-0.5' : undefined}>{children}</div>
       </div>
     </div>

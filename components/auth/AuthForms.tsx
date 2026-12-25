@@ -24,7 +24,10 @@ import {
 } from './auth-validation';
 import { authClient } from '@/lib/auth-client';
 import { useSession } from './useSession';
+import { AtSign, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type Notice = { tone: 'info' | 'error' | 'success'; title: string; message: string };
 
@@ -105,6 +108,7 @@ export function LoginForm() {
   const session = useSession();
   const next = safeNextPath(searchParams.get('next'));
   const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const [email, setEmail] = useState('');
@@ -146,6 +150,8 @@ export function LoginForm() {
         });
         return;
       }
+      setDone(true);
+      await wait(650);
       router.replace(next);
       router.refresh();
     } catch {
@@ -185,7 +191,7 @@ export function LoginForm() {
           </Link>
         }
       />
-      <AuthSubmitButton pending={pending} label="Log in" pendingLabel="Checking…" />
+      <AuthSubmitButton pending={pending} label="Log in" pendingLabel="Checking…" success={done} successLabel="Welcome back" />
       <SwitchLine prompt="New to intCP?" href={signupHref} linkLabel="Create an account" />
     </form>
   );
@@ -194,6 +200,7 @@ export function LoginForm() {
 export function SignupForm() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const [name, setName] = useState('');
@@ -241,6 +248,8 @@ export function SignupForm() {
         });
         return;
       }
+      setDone(true);
+      await wait(650);
       // Pending until verified: no session exists yet, so send the user
       // to the verify page (with the address prefilled for resend).
       router.replace(`/verify-email?email=${encodeURIComponent(email.trim())}`);
@@ -271,6 +280,7 @@ export function SignupForm() {
           aria-invalid={Boolean(errors.name) || undefined}
           aria-describedby={errors.name ? 'name-error' : undefined}
           hasError={Boolean(errors.name)}
+          icon={User}
         />
       </AuthField>
       <AuthField
@@ -291,6 +301,7 @@ export function SignupForm() {
           aria-invalid={Boolean(errors.username) || undefined}
           aria-describedby={errors.username ? 'username-error' : 'username-hint'}
           hasError={Boolean(errors.username)}
+          icon={AtSign}
         />
       </AuthField>
       <EmailField
@@ -310,6 +321,7 @@ export function SignupForm() {
         autoComplete="new-password"
         hint="At least 12 characters, with a letter and a number."
         error={errors.password}
+        strength
       />
       <PasswordField
         id="confirm"
@@ -323,7 +335,7 @@ export function SignupForm() {
         autoComplete="new-password"
         error={errors.confirm}
       />
-      <AuthSubmitButton pending={pending} label="Create account" pendingLabel="Creating…" />
+      <AuthSubmitButton pending={pending} label="Create account" pendingLabel="Creating…" success={done} successLabel="Account created" />
       <p className="text-center text-xs leading-relaxed text-ink-muted-48">
         Creating an account will use this email for sign-in and account emails only.
       </p>
@@ -334,6 +346,7 @@ export function SignupForm() {
 
 export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const [email, setEmail] = useState('');
@@ -368,6 +381,8 @@ export function ForgotPasswordForm() {
         message:
           'If an account exists for that email, a reset link is on its way. It can only be used once — request a new one if it expires.',
       });
+      setDone(true);
+      setTimeout(() => setDone(false), 2600);
     } catch {
       setNotice({
         tone: 'error',
@@ -388,7 +403,7 @@ export function ForgotPasswordForm() {
         onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
         error={errors.email}
       />
-      <AuthSubmitButton pending={pending} label="Email me a reset link" pendingLabel="Sending…" />
+      <AuthSubmitButton pending={pending} label="Email me a reset link" pendingLabel="Sending…" success={done} successLabel="Link sent" />
       <SwitchLine prompt="Remembered it?" href="/login" linkLabel="Back to log in" />
     </form>
   );
@@ -483,6 +498,7 @@ export function ResetPasswordForm() {
         autoComplete="new-password"
         hint="At least 12 characters, with a letter and a number."
         error={errors.password}
+        strength
       />
       <PasswordField
         id="confirm"
@@ -496,7 +512,7 @@ export function ResetPasswordForm() {
         autoComplete="new-password"
         error={errors.confirm}
       />
-      <AuthSubmitButton pending={pending} label="Set new password" pendingLabel="Saving…" />
+      <AuthSubmitButton pending={pending} label="Set new password" pendingLabel="Saving…" success={done} successLabel="Password updated" />
       {done ? (
         <SwitchLine prompt="Password saved." href="/login" linkLabel="Log in with your new password" />
       ) : (
@@ -569,6 +585,7 @@ export function VerifyEmailTokenHandler() {
 export function ResendVerificationForm() {
   const searchParams = useSearchParams();
   const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const [email, setEmail] = useState(() => searchParams.get('email') ?? '');
@@ -597,6 +614,8 @@ export function ResendVerificationForm() {
         });
         return;
       }
+      setDone(true);
+      setTimeout(() => setDone(false), 2600);
       setNotice({
         tone: 'success',
         title: 'Verification email requested',
@@ -624,7 +643,7 @@ export function ResendVerificationForm() {
         error={errors.email}
         hint="Enter the address you signed up with."
       />
-      <AuthSubmitButton pending={pending} label="Resend verification email" pendingLabel="Sending…" />
+      <AuthSubmitButton pending={pending} label="Resend verification email" pendingLabel="Sending…" success={done} successLabel="Requested" />
     </form>
   );
 }
@@ -632,9 +651,9 @@ export function ResendVerificationForm() {
 export function FormSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-5 motion-safe:animate-pulse">
-      <div className="h-11 w-full rounded-lg bg-canvas-parchment" />
-      <div className="h-11 w-full rounded-lg bg-canvas-parchment" />
-      <div className="h-11 w-full rounded-pill bg-canvas-parchment" />
+      <div className="h-12 w-full rounded-xl bg-canvas-parchment" />
+      <div className="h-12 w-full rounded-xl bg-canvas-parchment" />
+      <div className="h-12 w-full rounded-pill bg-canvas-parchment" />
     </div>
   );
 }

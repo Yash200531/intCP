@@ -8,9 +8,12 @@ import { extractClientIp, hashIp } from "./client-ip";
  * Server-only auth mail (Phase 4 of the login/signup roadmap).
  *
  * Delivery is iCloud custom-domain SMTP on smtp.mail.me.com:587 with
- * STARTTLS, authenticated as no-reply@intcp.online. Credentials come only
- * from the server environment (/opt/intcp/.env on the VM): SMTP_USER and
- * SMTP_PASS (an iCloud app-specific password, never the Apple ID password).
+ * STARTTLS, authenticated as the Apple ID account (SMTP_USER is that
+ * Apple ID email, not the custom-domain From address). Credentials come
+ * only from the server environment (/opt/intcp/.env on the VM): SMTP_USER
+ * (the Apple ID email) and SMTP_PASS (an iCloud app-specific password
+ * for that Apple ID, never the Apple ID password). SMTP_FROM is the
+ * visible sender (no-reply@intcp.online on the live VM).
  * Replies go to the human inbox help@intcp.online.
  *
  * Anti mail-bombing guard (durable, in Postgres table authMailSend - see
