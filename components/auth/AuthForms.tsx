@@ -176,13 +176,13 @@ export function LoginForm() {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <FormNotice notice={notice} />
-      <EmailField
+      <EmailField coffee
         value={email}
         onChange={setEmail}
         onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
         error={errors.email}
       />
-      <PasswordField
+      <PasswordField coffee
         id="password"
         name="password"
         label="Password"
@@ -197,7 +197,7 @@ export function LoginForm() {
           </Link>
         }
       />
-      <AuthSubmitButton pending={pending} label="Log in" pendingLabel="Checking…" success={done} successLabel="Welcome back" />
+      <AuthSubmitButton coffee pending={pending} label="Log in" pendingLabel="Checking…" success={done} successLabel="Welcome back" />
       <SwitchLine prompt="New to intCP?" href={signupHref} linkLabel="Create an account" />
     </form>
   );
@@ -273,8 +273,8 @@ export function SignupForm() {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <FormNotice notice={notice} />
-      <AuthField id="name" label="Full name" error={errors.name}>
-        <AuthTextInput
+      <AuthField coffee id="name" label="Full name" error={errors.name}>
+        <AuthTextInput coffee
           id="name"
           name="name"
           type="text"
@@ -289,13 +289,13 @@ export function SignupForm() {
           icon={User}
         />
       </AuthField>
-      <AuthField
+      <AuthField coffee
         id="username"
         label="Username"
         hint="3–20 letters, numbers or underscores. This becomes your intCP identity."
         error={errors.username}
       >
-        <AuthTextInput
+        <AuthTextInput coffee
           id="username"
           name="username"
           type="text"
@@ -310,14 +310,14 @@ export function SignupForm() {
           icon={AtSign}
         />
       </AuthField>
-      <EmailField
+      <EmailField coffee
         value={email}
         onChange={setEmail}
         autoComplete="email"
         onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
         error={errors.email}
       />
-      <PasswordField
+      <PasswordField coffee
         id="password"
         name="password"
         label="Password"
@@ -329,7 +329,7 @@ export function SignupForm() {
         error={errors.password}
         strength
       />
-      <PasswordField
+      <PasswordField coffee
         id="confirm"
         name="confirm"
         label="Confirm password"
@@ -341,7 +341,7 @@ export function SignupForm() {
         autoComplete="new-password"
         error={errors.confirm}
       />
-      <AuthSubmitButton pending={pending} label="Create account" pendingLabel="Creating…" success={done} successLabel="Account created" />
+      <AuthSubmitButton coffee pending={pending} label="Create account" pendingLabel="Creating…" success={done} successLabel="Account created" />
       <p className="text-center text-xs leading-relaxed text-ink-muted-48">
         Creating an account will use this email for sign-in and account emails only.
       </p>

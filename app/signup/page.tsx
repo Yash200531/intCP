@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AuthShell from '@/components/auth/AuthShell';
+import CoffeeAuthShell from '@/components/auth/CoffeeAuthShell';
 import { SignupForm } from '@/components/auth/AuthForms';
 
 export const metadata: Metadata = {
@@ -9,12 +9,14 @@ export const metadata: Metadata = {
 
 export default function SignupPage() {
   return (
-    <AuthShell
-      eyebrow="// sign up"
+    <CoffeeAuthShell
       title="Create your account"
       description="One account for your walkthroughs, saved problems and progress across devices."
+      switchPrompt="Already have an account?"
+      switchHref="/login"
+      switchLabel="Sign in"
     >
       <SignupForm />
-    </AuthShell>
+    </CoffeeAuthShell>
   );
 }

@@ -17,12 +17,16 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const inputClassName = (hasError: boolean) =>
+const inputClassName = (hasError: boolean, coffee = false) =>
   cn(
-    'h-12 w-full min-w-0 rounded-xl border bg-surface-pearl px-3.5 text-base text-ink outline-none shadow-[0_1px_2px_rgba(28,23,19,0.05)] transition-[border-color,box-shadow] duration-200 placeholder:text-ink-muted-48 focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]',
+    coffee
+      ? 'h-[52px] w-full min-w-0 rounded-[14px] border bg-neutral-100 px-4 text-base text-ink outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-ink-muted-48 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px] dark:bg-white/10'
+      : 'h-12 w-full min-w-0 rounded-xl border bg-surface-pearl px-3.5 text-base text-ink outline-none shadow-[0_1px_2px_rgba(28,23,19,0.05)] transition-[border-color,box-shadow] duration-200 placeholder:text-ink-muted-48 focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]',
     hasError
       ? 'border-red-600 focus-visible:border-red-600 focus-visible:ring-red-600/15 dark:border-red-400 dark:focus-visible:border-red-400'
-      : 'border-hairline hover:border-primary/45 focus-visible:border-primary focus-visible:ring-primary/15',
+      : coffee
+        ? 'border-transparent hover:bg-neutral-200/70 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-black/25 dark:hover:bg-white/15 dark:focus-visible:ring-white/40'
+        : 'border-hairline hover:border-primary/45 focus-visible:border-primary focus-visible:ring-primary/15',
   );
 
 interface FieldProps {
@@ -32,14 +36,19 @@ interface FieldProps {
   error?: string;
   /** Extra control rendered on the label row (e.g. a "Forgot password?" link). */
   labelAction?: ReactNode;
+  /** Coffee variant: bolder label, used only on /login and /signup. */
+  coffee?: boolean;
   children: ReactNode;
 }
 
-export function AuthField({ id, label, hint, error, labelAction, children }: FieldProps) {
+export function AuthField({ id, label, hint, error, labelAction, coffee, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium text-ink">
+        <label
+          htmlFor={id}
+          className={cn('text-sm font-medium text-ink', coffee && 'text-[15px] font-semibold')}
+        >
           {label}
         </label>
         {labelAction}
@@ -68,16 +77,22 @@ interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
   /** Optional leading icon inside the field (decorative). */
   icon?: LucideIcon;
+  /** Coffee variant: grey filled input, no leading icon. */
+  coffee?: boolean;
 }
 
-export function AuthTextInput({ hasError, className, icon: Icon, ...props }: TextInputProps) {
+export function AuthTextInput({ hasError, className, icon: Icon, coffee, ...props }: TextInputProps) {
+  const RenderIcon = coffee ? undefined : Icon;
   const input = (
-    <input {...props} className={cn(inputClassName(Boolean(hasError)), Icon && 'pl-11', className)} />
+    <input
+      {...props}
+      className={cn(inputClassName(Boolean(hasError), coffee), RenderIcon && 'pl-11', className)}
+    />
   );
-  if (!Icon) return input;
+  if (!RenderIcon) return input;
   return (
     <div className="relative">
-      <Icon
+      <RenderIcon
         size={18}
         aria-hidden="true"
         className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted-48"
@@ -101,6 +116,8 @@ interface PasswordFieldProps {
   placeholder?: string;
   /** Show the live requirement checklist instead of the static hint. Display only — validation still runs on submit/blur. */
   strength?: boolean;
+  /** Coffee variant: grey filled input, no leading lock icon (eye toggle stays). */
+  coffee?: boolean;
 }
 
 function StrengthChecklist({ value }: { value: string }) {
@@ -144,6 +161,7 @@ export function PasswordField({
   labelAction,
   placeholder,
   strength,
+  coffee,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const showChecklist = Boolean(strength && value.length > 0);
@@ -158,13 +176,16 @@ export function PasswordField({
       hint={showChecklist ? undefined : hint}
       error={error}
       labelAction={labelAction}
+      coffee={coffee}
     >
       <div className="relative">
-        <LockKeyhole
-          size={18}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted-48"
-        />
+        {!coffee ? (
+          <LockKeyhole
+            size={18}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted-48"
+          />
+        ) : null}
         <input
           id={id}
           name={name}
@@ -176,7 +197,7 @@ export function PasswordField({
           placeholder={placeholder}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
-          className={cn(inputClassName(Boolean(error)), 'pl-11 pr-12')}
+          className={cn(inputClassName(Boolean(error), coffee), coffee ? 'pr-12' : 'pl-11 pr-12')}
         />
         <button
           type="button"
@@ -204,6 +225,8 @@ interface EmailFieldProps {
   hint?: string;
   autoComplete?: string;
   placeholder?: string;
+  /** Coffee variant: grey filled input with no leading icon. */
+  coffee?: boolean;
 }
 
 export function EmailField({
@@ -217,13 +240,14 @@ export function EmailField({
   hint,
   autoComplete = 'email',
   placeholder = 'you@example.com',
+  coffee,
 }: EmailFieldProps) {
   const describedBy = [hint && !error ? `${id}-hint` : null, error ? `${id}-error` : null]
     .filter(Boolean)
     .join(' ') || undefined;
 
   return (
-    <AuthField id={id} label={label} hint={hint} error={error}>
+    <AuthField id={id} label={label} hint={hint} error={error} coffee={coffee}>
       <AuthTextInput
         id={id}
         name={name}
@@ -238,6 +262,7 @@ export function EmailField({
         aria-describedby={describedBy}
         hasError={Boolean(error)}
         icon={Mail}
+        coffee={coffee}
       />
     </AuthField>
   );
@@ -250,9 +275,11 @@ interface SubmitButtonProps {
   /** Brief success state (check + label) shown after a successful submit. */
   success?: boolean;
   successLabel?: string;
+  /** Coffee variant: bright yellow pill with black text, no trailing arrow. */
+  coffee?: boolean;
 }
 
-export function AuthSubmitButton({ pending, label, pendingLabel, success, successLabel }: SubmitButtonProps) {
+export function AuthSubmitButton({ pending, label, pendingLabel, success, successLabel, coffee }: SubmitButtonProps) {
   const busy = pending || Boolean(success);
   return (
     <button
@@ -260,7 +287,12 @@ export function AuthSubmitButton({ pending, label, pendingLabel, success, succes
       disabled={busy}
       aria-busy={pending || undefined}
       data-state={success ? 'success' : pending ? 'pending' : 'idle'}
-      className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-primary px-5 text-base font-semibold text-white no-underline shadow-[0_10px_24px_-10px_rgba(194,65,12,0.6)] transition-all duration-200 hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 disabled:cursor-wait disabled:opacity-80 sm:text-[15px]"
+      className={cn(
+        'group inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill px-5 text-base font-semibold no-underline transition-all duration-200 focus-visible:outline-none disabled:cursor-wait disabled:opacity-80 sm:text-[15px]',
+        coffee
+          ? 'h-[52px] bg-[#FFDD00] text-black hover:bg-[#F2D200] focus-visible:ring-4 focus-visible:ring-black/25 dark:focus-visible:ring-white/50'
+          : 'bg-primary text-white shadow-[0_10px_24px_-10px_rgba(194,65,12,0.6)] hover:bg-primary-focus focus-visible:ring-4 focus-visible:ring-primary/25 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0',
+      )}
     >
       {success ? (
         <>
@@ -275,11 +307,13 @@ export function AuthSubmitButton({ pending, label, pendingLabel, success, succes
       ) : (
         <>
           {label}
-          <ArrowRight
-            size={17}
-            aria-hidden="true"
-            className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5"
-          />
+          {!coffee ? (
+            <ArrowRight
+              size={17}
+              aria-hidden="true"
+              className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5"
+            />
+          ) : null}
         </>
       )}
     </button>
