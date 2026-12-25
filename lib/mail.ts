@@ -217,6 +217,8 @@ type OutgoingMail = {
   text: string;
   html: string;
   request?: Request;
+  from?: string;
+  bcc?: string;
 };
 
 /**
@@ -241,8 +243,9 @@ async function sendGuardedMail(mail: OutgoingMail) {
   }
   try {
     await transporter.sendMail({
-      from: "intCP \u003c" + fromAddress() + "\u003e",
+      from: mail.from ?? "intCP \u003c" + fromAddress() + "\u003e",
       to: email,
+      ...(mail.bcc ? { bcc: mail.bcc } : {}),
       replyTo: REPLY_TO,
       subject: mail.subject,
       text: mail.text,
@@ -259,7 +262,7 @@ async function sendGuardedMail(mail: OutgoingMail) {
     try {
       await appendFile(
         capture,
-        JSON.stringify({ to: email, subject: mail.subject, text: mail.text, html: mail.html }) + "\n",
+        JSON.stringify({ to: email, subject: mail.subject, text: mail.text, html: mail.html, from: mail.from ?? "intCP \u003c" + fromAddress() + "\u003e", bcc: mail.bcc ?? null, replyTo: REPLY_TO }) + "\n",
         "utf8",
       );
     } catch {
@@ -357,3 +360,228 @@ export async function sendResetPasswordMail(data: MailHookData, request?: Reques
     console.error("[intcp-mail] reset mail failed unexpectedly");
   }
 }
+
+
+/**
+ * One-time welcome mail (welcome@intcp.online).
+ *
+ * Sent exactly once per verified user, tracked in "welcomeMailSend"
+ * (unique per user, see db/welcome-mail-schema.sql; the table is also
+ * auto-created on first use, same pattern as lib/saved-problems.ts).
+ * Triggers live in lib/auth.ts only: a user-update that leaves the
+ * account verified (email verification just completed) and a session
+ * creation (an already-verified user signing in). There is deliberately
+ * no endpoint that can trigger this mail, and unverified users never
+ * reserve a row, so verification later still sends it once.
+ *
+ * From welcome@intcp.online, BCC welcome@intcp.online (the owner's
+ * copy lands in the same iCloud inbox the address belongs to — this
+ * welcome carries no secret links, unlike verification/reset mail,
+ * which keeps From no-reply@ with no copies), Reply-To help@.
+ * A definite transport failure releases the reservation so the next
+ * sign-in can retry; a successful hand-off keeps it forever.
+ */
+
+const WELCOME_FROM = "welcome@intcp.online";
+
+let ensureWelcomePromise: Promise<void> | null = null;
+
+function ensureWelcomeTable(): Promise<void> {
+  if (!ensureWelcomePromise) {
+    ensureWelcomePromise = (async () => {
+      await dbPool.query(
+        'create table if not exists "welcomeMailSend" ("id" text not null primary key, "userId" text not null references "user"("id") on delete cascade, "email" text not null, "createdAt" timestamptz default CURRENT_TIMESTAMP not null, unique ("userId"))',
+      );
+    })().catch((error) => {
+      ensureWelcomePromise = null;
+      throw error;
+    });
+  }
+  return ensureWelcomePromise;
+}
+
+function siteBaseUrl(): string {
+  const configured = process.env.BETTER_AUTH_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return configured.replace(/\/+$/, "");
+      }
+    } catch {
+      // fall through to the canonical production origin
+    }
+  }
+  return "https://intcp.online";
+}
+
+function welcomeText(name: string): string {
+  const problems = siteBaseUrl() + "/problems";
+  const yours = siteBaseUrl() + "/yours";
+  const playground = siteBaseUrl() + "/playground";
+  const collections = siteBaseUrl() + "/collections";
+  return (
+    "Welcome to intCP" + name +
+    "\n\nYour email is verified — welcome aboard. intCP turns coding problems into step-by-step animated walkthroughs, so you can see the logic instead of just reading the answer.\n\n" +
+    "Three quick ways to start:\n" +
+    "1. Start with a walkthrough: " + problems + "\n" +
+    "2. Save problems to revisit later, in Yours: " + yours + "\n" +
+    "3. Try your own code in the Playground: " + playground + "\n\n" +
+    "You can also browse by pattern in Collections: " + collections + "\n\n" +
+    "Questions? Just reply to this email, or write to help@intcp.online.\n\n" +
+    "— intCP\n" +
+    "You are receiving this one-time welcome because your intCP email was verified."
+  );
+}
+
+function welcomeHtml(name: string): string {
+  const base = siteBaseUrl();
+  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
+  const cell = (inner: string, style: string) =>
+    '<td style="padding:0;' + style + '">' + inner + "</td>";
+  return (
+    "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">" +
+    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+    "<meta name=\"color-scheme\" content=\"light only\">" +
+    "<title>Welcome to intCP</title></head>" +
+    '<body style="margin:0;padding:0;background-color:#f4f4f5;' + font + '-webkit-font-smoothing:antialiased;">' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your email is verified — three quick ways to start using intCP.</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;">' +
+    '<tr><td align="center" style="padding:32px 16px 40px;">' +
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:16px;">' +
+    // header
+    '<tr>' + cell(
+      '<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:2px;color:#18181b;">int<span style="color:#ca8a04;">CP</span></p>' +
+      '<h1 style="margin:18px 0 0;font-size:28px;line-height:1.25;font-weight:700;color:#18181b;">Welcome to intCP' + name + '</h1>',
+      "padding:36px 40px 0;",
+    ) + "</tr>" +
+    // intro
+    '<tr>' + cell(
+      '<p style="margin:0;font-size:16px;line-height:1.6;color:#3f3f46;">Your email is verified — welcome aboard. intCP turns coding problems into step-by-step animated walkthroughs, so you can see the logic instead of just reading the answer.</p>',
+      "padding:16px 40px 0;",
+    ) + "</tr>" +
+    // checklist card
+    '<tr>' + cell(
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:12px;">' +
+      '<tr>' + cell(
+        '<p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:1.5px;color:#71717a;">GET STARTED</p>' +
+        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#ca8a04;font-weight:700;">&#10003;</span>&nbsp; <strong>Start with a walkthrough</strong> — pick a problem and watch the approach unfold step by step.</p>' +
+        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#ca8a04;font-weight:700;">&#10003;</span>&nbsp; <strong>Save problems to revisit</strong> — hit Save on any walkthrough and find it later in Yours.</p>' +
+        '<p style="margin:0;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#ca8a04;font-weight:700;">&#10003;</span>&nbsp; <strong>Try your own code</strong> — the Playground runs Java and C++ right in your browser.</p>',
+        "padding:20px 22px;",
+      ) + "</tr></table>",
+      "padding:24px 40px 0;",
+    ) + "</tr>" +
+    // primary CTA
+    '<tr>' + cell(
+      '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+      '<td style="border-radius:999px;background-color:#FFDD00;">' +
+      '<a href="' + escapeHtml(base + "/problems") + '" style="display:block;padding:14px 30px;font-size:16px;font-weight:700;line-height:1;color:#18181b;text-decoration:none;border-radius:999px;">Start with a walkthrough</a>' +
+      "</td></tr></table>" +
+      '<p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#52525b;">Or jump straight in: ' +
+      '<a href="' + escapeHtml(base + "/collections") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Collections</a> &middot; ' +
+      '<a href="' + escapeHtml(base + "/playground") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Playground</a> &middot; ' +
+      '<a href="' + escapeHtml(base + "/yours") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Your saved problems</a></p>',
+      "padding:28px 40px 0;",
+    ) + "</tr>" +
+    // sign-off + questions
+    '<tr>' + cell(
+      '<p style="margin:0;font-size:15px;line-height:1.6;color:#3f3f46;">Questions, bugs, or just stuck on a problem? Reply to this email — a human reads it.</p>' +
+      '<p style="margin:14px 0 0;font-size:15px;line-height:1.6;color:#18181b;">— intCP</p>',
+      "padding:28px 40px 0;",
+    ) + "</tr>" +
+    // footer
+    '<tr>' + cell(
+      '<p style="margin:0;padding-top:20px;border-top:1px solid #e4e4e7;font-size:12px;line-height:1.6;color:#a1a1aa;">You are receiving this one-time welcome because your intCP email was verified. Verification and password-reset mail comes separately from no-reply@intcp.online.</p>',
+      "padding:8px 40px 36px;",
+    ) + "</tr>" +
+    "</table>" +
+    '<p style="margin:16px 0 0;font-size:12px;color:#a1a1aa;">intcp.online</p>' +
+    "</td></tr></table></body></html>"
+  );
+}
+
+/**
+ * Send the welcome mail iff this user is verified and has no welcome
+ * row yet. Never throws. Returns true only when actually sent.
+ */
+export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
+  try {
+    await ensureWelcomeTable();
+    const found = await dbPool.query(
+      'select id, email, name, "emailVerified" from "user" where id = $1',
+      [userId],
+    );
+    const row = found.rows[0] as
+      | { id: string; email: string; name?: string | null; emailVerified?: boolean }
+      | undefined;
+    if (!row || row.emailVerified !== true) return false;
+    const email = normalizeEmail(row.email ?? "");
+    if (!isValidEmail(email)) return false;
+
+    const transporter = createTransporter();
+    if (!transporter) {
+      console.error("[intcp-mail] welcome mail not sent (transport not configured)");
+      return false;
+    }
+
+    const reserved = await dbPool.query(
+      'insert into "welcomeMailSend" (id, "userId", email) values ($1, $2, $3) on conflict ("userId") do nothing returning id',
+      [randomUUID(), row.id, email],
+    );
+    if (reserved.rows.length === 0) return false; // already welcomed
+
+    const rawName = typeof row.name === "string" ? row.name.trim() : "";
+    const firstName = rawName ? rawName.split(/\s+/)[0] : "";
+    const greeting = firstName ? ", " + escapeHtml(firstName) : "";
+    const greetingText = firstName ? ", " + firstName : "";
+
+    try {
+      await transporter.sendMail({
+        from: "intCP <" + WELCOME_FROM + ">",
+        to: email,
+        bcc: WELCOME_FROM,
+        replyTo: REPLY_TO,
+        subject: "Welcome to intCP",
+        text: welcomeText(greetingText),
+        html: welcomeHtml(greeting),
+      });
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code ?? "";
+      console.error("[intcp-mail] welcome mail failed" + (code ? " (" + code + ")" : ""));
+      // Definite failure: release the reservation so the next sign-in retries.
+      try {
+        await dbPool.query('delete from "welcomeMailSend" where "userId" = $1', [row.id]);
+      } catch {
+        console.error("[intcp-mail] could not release welcome reservation");
+      }
+      return false;
+    }
+
+    const capture = captureFilePath();
+    if (capture) {
+      try {
+        await appendFile(
+          capture,
+          JSON.stringify({
+            to: email,
+            subject: "Welcome to intCP",
+            text: welcomeText(greetingText),
+            html: welcomeHtml(greeting),
+            from: "intCP <" + WELCOME_FROM + ">",
+            bcc: WELCOME_FROM,
+            replyTo: REPLY_TO,
+          }) + "\n",
+          "utf8",
+        );
+      } catch {
+        console.error("[intcp-mail] capture write failed for welcome mail");
+      }
+    }
+    return true;
+  } catch {
+    console.error("[intcp-mail] welcome mail failed unexpectedly");
+    return false;
+  }
+}
+

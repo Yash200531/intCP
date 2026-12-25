@@ -5,7 +5,7 @@ import { username } from "better-auth/plugins";
 import { newPasswordProblem } from "./common-passwords";
 import { isDisposableEmail } from "./disposable-emails";
 import { dbPool } from "./db";
-import { sendResetPasswordMail, sendVerificationMail } from "./mail";
+import { sendResetPasswordMail, sendVerificationMail, sendWelcomeOnceForUser } from "./mail";
 
 /**
  * Better Auth server configuration (Phase 2 of the login/signup roadmap).
@@ -196,6 +196,30 @@ export const auth = betterAuth({
   },
   hooks: {
     before: strictPasswordHook,
+  },
+  databaseHooks: {
+    // One-time welcome mail (lib/mail.ts): fired when a user update
+    // leaves the account verified (verification just completed) and on
+    // every new session (already-verified users on their next sign-in).
+    // sendWelcomeOnceForUser re-checks verified state in the DB and the
+    // unique welcomeMailSend row makes it exactly once — no endpoint can
+    // trigger it, and it never throws into the auth flow.
+    user: {
+      update: {
+        after: async (user) => {
+          if (user.emailVerified) {
+            await sendWelcomeOnceForUser(user.id);
+          }
+        },
+      },
+    },
+    session: {
+      create: {
+        after: async (session) => {
+          await sendWelcomeOnceForUser(session.userId);
+        },
+      },
+    },
   },
   rateLimit: {
     // Built-in layer (IP+path). The exact roadmap IP+email limits sit in
