@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getProblemBySlug } from '@/lib/problems';
+import { extractClientIp } from '@/lib/client-ip';
 import {
   buildTinySearchQuery,
   normalizeTinySearchResults,
@@ -24,6 +25,12 @@ import {
  *   A graceful empty state for the UI; no fake results are ever returned.
  * - Upstream failure / timeout / malformed payload -> 502
  *   { status: "error", results: [] }
+ * - Per-IP throttle on upstream-bound requests only: at most 30 cache
+ *   misses per minute per client IP (generous for human browsing - there
+ *   are only ~59 problem pages and cached answers are served freely);
+ *   over the limit -> 429 { status: "rate_limited", results: [] } with a
+ *   Retry-After header. The client renders nothing on non-ok statuses,
+ *   so throttled readers simply skip Further Reading for that page.
  * - Success -> 200 { status: "ok", query, results: [{title, snippet, url, …}] }
  *
  * `TINYFISH_SEARCH_API_URL` may override the upstream endpoint in the
@@ -38,6 +45,13 @@ export const dynamic = 'force-dynamic';
 
 const UPSTREAM_TIMEOUT_MS = 15_000;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+// Generous per-IP cap on requests that actually reach the upstream API
+// (cache misses). Legit pages are served from the per-slug cache below
+// and never count against this; a busy shared NAT (college/school Wi-Fi:
+// many readers behind one IP) still gets 30 fresh upstream lookups a
+// minute, i.e. 30 distinct problem pages a minute, before a brief 429.
+const RATE_WINDOW_MS = 60 * 1000;
+const MAX_UPSTREAM_PER_IP_PER_WINDOW = 30;
 
 interface CacheEntry {
   expiresAt: number;
@@ -50,10 +64,47 @@ interface CacheEntry {
 // upstream calls (quota) without any external store.
 const resultCache = new Map<string, CacheEntry>();
 
-function jsonResponse(body: TinySearchApiResponse, status: number) {
+interface RateBucket {
+  windowStart: number;
+  count: number;
+}
+
+// Per-instance in-memory buckets, same model as resultCache above: the VM
+// runs a single app instance, so no shared store is needed. IPs are only
+// held in memory as Map keys for the current window - never logged or
+// persisted (the DB guard in lib/auth-guard.ts likewise stores only a
+// salted hash).
+const upstreamBuckets = new Map<string, RateBucket>();
+
+function takeUpstreamSlot(ip: string): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+  const now = Date.now();
+  // Drop expired buckets opportunistically; the set is one entry per
+  // active client IP, so this stays tiny.
+  for (const [key, bucket] of upstreamBuckets) {
+    if (now - bucket.windowStart >= RATE_WINDOW_MS) upstreamBuckets.delete(key);
+  }
+  let bucket = upstreamBuckets.get(ip);
+  if (!bucket) {
+    bucket = { windowStart: now, count: 0 };
+    upstreamBuckets.set(ip, bucket);
+  }
+  if (bucket.count >= MAX_UPSTREAM_PER_IP_PER_WINDOW) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((bucket.windowStart + RATE_WINDOW_MS - now) / 1000),
+      ),
+    };
+  }
+  bucket.count += 1;
+  return { allowed: true };
+}
+
+function jsonResponse(body: TinySearchApiResponse, status: number, extraHeaders?: Record<string, string>) {
   return NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'private, no-store' },
+    headers: { 'Cache-Control': 'private, no-store', ...extraHeaders },
   });
 }
 
@@ -121,6 +172,16 @@ export async function GET(request: NextRequest) {
     return jsonResponse({ status: 'error', results: [] }, 502);
   }
   upstreamUrl.searchParams.set('query', query);
+
+  // Throttle only now: slug validated, problem known, cache missed, key
+  // configured and upstream host allowlisted - i.e. this request is about
+  // to cost upstream quota. Cached answers above never reach here.
+  const slot = takeUpstreamSlot(extractClientIp(request) ?? 'unknown');
+  if (!slot.allowed) {
+    return jsonResponse({ status: 'rate_limited', results: [] }, 429, {
+      'Retry-After': String(slot.retryAfterSeconds),
+    });
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);

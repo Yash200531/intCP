@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+// CSP violation sink (app/api/csp-report/route.ts). It counts violated
+// directive names only - never URLs or query strings - so enforcing the
+// report-only policy later can be based on real counts. Production uses
+// the canonical absolute origin; local dev reports to the local route.
+const cspReportEndpoint =
+  process.env.NODE_ENV === "production"
+    ? "https://intcp.online/api/csp-report"
+    : "/api/csp-report";
+
 const nextConfig: NextConfig = {
   // No remote image patterns on purpose: the site serves only
   // same-origin/vendored imagery, so Next's image optimizer has no
@@ -32,12 +41,18 @@ const nextConfig: NextConfig = {
           // Report-only while we collect violations; nothing is blocked
           // yet. Origins reflect the real site: same-origin scripts and
           // workers (Manim, the /java-wasm playground engine), Next's
-          // inline bootstrap, and Google Fonts. Tighten from the
-          // violation reports before enforcing.
+          // inline bootstrap, and Google Fonts. Violations are reported
+          // (report-to below) to a sink that counts directive names only.
+          // Tighten from those counts, then enforce, once a clean
+          // monitoring window has passed.
           {
             key: "Content-Security-Policy-Report-Only",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; report-to csp-endpoint",
+          },
+          {
+            key: "Reporting-Endpoints",
+            value: `csp-endpoint="${cspReportEndpoint}"`,
           },
         ],
       },

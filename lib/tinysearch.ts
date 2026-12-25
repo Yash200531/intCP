@@ -24,7 +24,7 @@ export interface TinySearchResult {
   position: number;
 }
 
-export type TinySearchApiStatus = 'ok' | 'unconfigured' | 'error';
+export type TinySearchApiStatus = 'ok' | 'unconfigured' | 'error' | 'rate_limited';
 
 export interface TinySearchApiResponse {
   status: TinySearchApiStatus;
