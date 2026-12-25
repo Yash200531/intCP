@@ -275,7 +275,7 @@ interface SubmitButtonProps {
   /** Brief success state (check + label) shown after a successful submit. */
   success?: boolean;
   successLabel?: string;
-  /** Coffee variant: bright yellow pill with black text, no trailing arrow. */
+  /** Coffee variant: old-orange pill with white text, no trailing arrow. */
   coffee?: boolean;
 }
 
@@ -290,7 +290,7 @@ export function AuthSubmitButton({ pending, label, pendingLabel, success, succes
       className={cn(
         'group inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill px-5 text-base font-semibold no-underline transition-all duration-200 focus-visible:outline-none disabled:cursor-wait disabled:opacity-80 sm:text-[15px]',
         coffee
-          ? 'h-[52px] bg-[#FFDD00] text-black hover:bg-[#F2D200] focus-visible:ring-4 focus-visible:ring-black/25 dark:focus-visible:ring-white/50'
+          ? 'h-[52px] bg-[#c2410c] text-white hover:bg-[#9a3412] focus-visible:ring-4 focus-visible:ring-primary/35'
           : 'bg-primary text-white shadow-[0_10px_24px_-10px_rgba(194,65,12,0.6)] hover:bg-primary-focus focus-visible:ring-4 focus-visible:ring-primary/25 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0',
       )}
     >

@@ -451,7 +451,7 @@ function welcomeHtml(name: string): string {
     '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:16px;">' +
     // header
     '<tr>' + cell(
-      '<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:2px;color:#18181b;">int<span style="color:#ca8a04;">CP</span></p>' +
+      '<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:2px;color:#18181b;">int<span style="color:#c2410c;">CP</span></p>' +
       '<h1 style="margin:18px 0 0;font-size:28px;line-height:1.25;font-weight:700;color:#18181b;">Welcome to intCP' + name + '</h1>',
       "padding:36px 40px 0;",
     ) + "</tr>" +
@@ -465,9 +465,9 @@ function welcomeHtml(name: string): string {
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:12px;">' +
       '<tr>' + cell(
         '<p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:1.5px;color:#71717a;">GET STARTED</p>' +
-        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#ca8a04;font-weight:700;">&#10003;</span>&nbsp; <strong>Start with a walkthrough</strong> — pick a problem and watch the approach unfold step by step.</p>' +
-        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#ca8a04;font-weight:700;">&#10003;</span>&nbsp; <strong>Save problems to revisit</strong> — hit Save on any walkthrough and find it later in Yours.</p>' +
-        '<p style="margin:0;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#ca8a04;font-weight:700;">&#10003;</span>&nbsp; <strong>Try your own code</strong> — the Playground runs Java and C++ right in your browser.</p>',
+        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#c2410c;font-weight:700;">&#10003;</span>&nbsp; <strong>Start with a walkthrough</strong> — pick a problem and watch the approach unfold step by step.</p>' +
+        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#c2410c;font-weight:700;">&#10003;</span>&nbsp; <strong>Save problems to revisit</strong> — hit Save on any walkthrough and find it later in Yours.</p>' +
+        '<p style="margin:0;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#c2410c;font-weight:700;">&#10003;</span>&nbsp; <strong>Try your own code</strong> — the Playground runs Java and C++ right in your browser.</p>',
         "padding:20px 22px;",
       ) + "</tr></table>",
       "padding:24px 40px 0;",
@@ -475,8 +475,8 @@ function welcomeHtml(name: string): string {
     // primary CTA
     '<tr>' + cell(
       '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
-      '<td style="border-radius:999px;background-color:#FFDD00;">' +
-      '<a href="' + escapeHtml(base + "/problems") + '" style="display:block;padding:14px 30px;font-size:16px;font-weight:700;line-height:1;color:#18181b;text-decoration:none;border-radius:999px;">Start with a walkthrough</a>' +
+      '<td style="border-radius:999px;background-color:#c2410c;">' +
+      '<a href="' + escapeHtml(base + "/problems") + '" style="display:block;padding:14px 30px;font-size:16px;font-weight:700;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">Start with a walkthrough</a>' +
       "</td></tr></table>" +
       '<p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#52525b;">Or jump straight in: ' +
       '<a href="' + escapeHtml(base + "/collections") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Collections</a> &middot; ' +
