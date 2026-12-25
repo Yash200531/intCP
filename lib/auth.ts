@@ -39,15 +39,25 @@ import { sendResetPasswordMail, sendVerificationMail } from "./mail";
  * collects both, so they must never be dropped silently.
  */
 
-const baseURL =
-  process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
+const isProductionBuild =
+  process.env.NEXT_PHASE === "phase-production-build";
+const isProduction = process.env.NODE_ENV === "production" && !isProductionBuild;
+const configuredBaseURL = process.env.BETTER_AUTH_URL?.trim();
+
+// In production the canonical URL must come from the server env (the VM
+// .env sets BETTER_AUTH_URL=https://intcp.online) — silently falling back
+// to localhost would mint links/cookies for the wrong origin, and
+// localhost must never be a trusted origin in prod. The sole exception
+// is the CI production build (NEXT_PHASE set), which collects route
+// metadata with no server env and never serves a request.
+const baseURL = configuredBaseURL || (isProductionBuild ? "http://localhost:3000" : undefined);
 
 const trustedOrigins = [
-  ...new Set([
-    baseURL,
-    "https://intcp.online",
-    "http://localhost:3000",
-  ]),
+  ...new Set(
+    [baseURL, "https://intcp.online", isProduction ? undefined : "http://localhost:3000"].filter(
+      (value): value is string => Boolean(value),
+    ),
+  ),
 ];
 
 
@@ -117,9 +127,7 @@ export const auth = betterAuth({
   // /opt/intcp/.env, and any other runtime without the env fails loudly.
   secret:
     process.env.BETTER_AUTH_SECRET ??
-    (process.env.NEXT_PHASE === "phase-production-build"
-      ? randomBytes(32).toString("base64")
-      : undefined),
+    (isProductionBuild ? randomBytes(32).toString("base64") : undefined),
   trustedOrigins,
   plugins: [
     username({
@@ -182,6 +190,7 @@ export const auth = betterAuth({
     },
     defaultCookieAttributes: {
       httpOnly: true,
+      secure: true,
       sameSite: "lax",
     },
   },

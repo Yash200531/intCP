@@ -28,7 +28,9 @@ import {
  *
  * `TINYFISH_SEARCH_API_URL` may override the upstream endpoint in the
  * server environment. It exists for local mock-upstream testing and must
- * be left unset (production default) in deployment.
+ * be left unset (production default) in deployment; any override whose
+ * origin is not the expected TinyFish host is refused, so the API key
+ * can never be sent to an arbitrary origin.
  */
 
 export const runtime = 'nodejs';
@@ -110,6 +112,12 @@ export async function GET(request: NextRequest) {
       process.env.TINYFISH_SEARCH_API_URL?.trim() || TINYSEARCH_DEFAULT_ENDPOINT,
     );
   } catch {
+    return jsonResponse({ status: 'error', results: [] }, 502);
+  }
+  // Host allowlist: the env override exists for local testing, but the
+  // TinyFish API key must only ever be sent to the expected upstream
+  // host — never to an arbitrary origin from the environment.
+  if (upstreamUrl.origin !== new URL(TINYSEARCH_DEFAULT_ENDPOINT).origin) {
     return jsonResponse({ status: 'error', results: [] }, 502);
   }
   upstreamUrl.searchParams.set('query', query);

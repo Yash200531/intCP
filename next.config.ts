@@ -1,21 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Image optimization configuration
-  images: {
-    remotePatterns: [
-      {
-        // Clerk user avatar images
-        protocol: "https",
-        hostname: "img.clerk.com",
-      },
-      {
-        // Clerk fallback avatar images
-        protocol: "https",
-        hostname: "images.clerk.dev",
-      },
-    ],
-  },
+  // No remote image patterns on purpose: the site serves only
+  // same-origin/vendored imagery, so Next's image optimizer has no
+  // external hosts to fetch (the old Clerk avatar patterns were unused
+  // scaffold from before Better Auth replaced Clerk).
+
 
   // Vercel Hobby Tier compatible settings
   // Serverless functions are auto-configured by Vercel — no custom runtime config needed
@@ -38,6 +28,16 @@ const nextConfig: NextConfig = {
           {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains",
+          },
+          // Report-only while we collect violations; nothing is blocked
+          // yet. Origins reflect the real site: same-origin scripts and
+          // workers (Manim, the /java-wasm playground engine), Next's
+          // inline bootstrap, and Google Fonts. Tighten from the
+          // violation reports before enforcing.
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
           },
         ],
       },

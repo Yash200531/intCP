@@ -187,6 +187,9 @@ function createTransporter() {
     host: process.env.SMTP_HOST?.trim() || "smtp.mail.me.com",
     port,
     secure: port === 465,
+    // On 587 STARTTLS must be mandatory, not opportunistic: credentials
+    // are only sent after the upgrade succeeds. (465 is implicit TLS.)
+    requireTLS: port !== 465,
     auth: { user, pass },
   });
 }
