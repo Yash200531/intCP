@@ -40,7 +40,7 @@ export default function PlaygroundPage() {
       <JavaPlayground />
 
       <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
-        <div className="docs-card p-5">
+        <div className="docs-card h-full p-5">
           <h2 className="m-0 text-base font-semibold text-ink">How it stays safe</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
             <li>Your code runs only inside a dedicated Web Worker, never on the main page thread.</li>
@@ -50,7 +50,7 @@ export default function PlaygroundPage() {
             <li>Nothing auto-runs from a link. Code runs only when you press Run.</li>
           </ul>
         </div>
-        <div className="docs-card p-5">
+        <div className="docs-card h-full p-5">
           <h2 className="m-0 text-base font-semibold text-ink">Honest limits</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
             <li>The first engine download is heavy, especially on slow connections.</li>

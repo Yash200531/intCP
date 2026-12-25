@@ -94,7 +94,7 @@ export default function AboutPage() {
             <Link
               key={feature.href}
               href={feature.href}
-              className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
                 <p className="font-mono text-xs text-ink-muted-48">{feature.eyebrow}</p>
@@ -186,7 +186,7 @@ export default function AboutPage() {
 
         <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
           {CONTRIBUTIONS.map((item) => (
-            <div key={item.title} className="docs-card p-5">
+            <div key={item.title} className="docs-card h-full p-5">
               <h3 className="mb-1.5 text-[15px] font-semibold text-ink">{item.title}</h3>
               <p className="text-[13px] leading-relaxed text-ink-muted-80">{item.desc}</p>
             </div>

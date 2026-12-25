@@ -57,7 +57,7 @@ export default function ManimPage() {
             <a
               key={topic.id}
               href={`#${topic.id}`}
-              className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
                 <div className="flex items-center justify-between mb-2">
@@ -173,7 +173,7 @@ function ManimCard({ animation }: { animation: ManimAnimation }) {
   const duration = formatManimDuration(animation.durationSeconds);
 
   return (
-    <article className="overflow-hidden rounded-xl border border-hairline bg-canvas">
+    <article className="h-full overflow-hidden rounded-xl border border-hairline bg-canvas">
       <ManimPlayer
         slug={animation.problemSlug}
         title={animation.title}

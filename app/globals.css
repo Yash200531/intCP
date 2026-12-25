@@ -31,8 +31,8 @@
   --body: #2c2620;
   --body-on-dark: #fffaf3;
   --body-muted: #d9cec2;
-  --ink-muted-80: #4a423a;
-  --ink-muted-48: #8a7d71;
+  --ink-muted-80: #3d362e;
+  --ink-muted-48: #6d5f52;
 
   /* ── Surfaces ── */
   --canvas: #fafafa;
@@ -50,7 +50,7 @@
 
   /* ── Borders ── */
   --divider-soft: #f0e8dc;
-  --hairline: #e6d9c5;
+  --hairline: #ddd2bf;
 
   /* ── On-colors ── */
   --on-primary: #ffffff;
@@ -104,7 +104,7 @@
   --body-on-dark: #f2e9de;
   --body-muted: #b8a695;
   --ink-muted-80: #e0d3c4;
-  --ink-muted-48: #a08d7b;
+  --ink-muted-48: #b3a08c;
 
   --canvas: #09090b;
   --canvas-parchment: #18181b;
@@ -841,12 +841,12 @@ pre code {
   --secondary: #f2ebdf;
   --secondary-foreground: #2c2620;
   --muted: #f2ebdf;
-  --muted-foreground: #8a7d71;
+  --muted-foreground: #6d5f52;
   --accent: #f2ebdf;
   --accent-foreground: #2c2620;
   --destructive: #b91c1c;
-  --border: #e6d9c5;
-  --input: #e6d9c5;
+  --border: #ddd2bf;
+  --input: #ddd2bf;
   --ring: #c2410c;
   --chart-1: #c2410c;
   --chart-2: #b4530a;
@@ -859,7 +859,7 @@ pre code {
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f2ebdf;
   --sidebar-accent-foreground: #2c2620;
-  --sidebar-border: #e6d9c5;
+  --sidebar-border: #ddd2bf;
   --sidebar-ring: #c2410c;
 }
 
@@ -875,7 +875,7 @@ pre code {
   --secondary: #2c241c;
   --secondary-foreground: #f2e9de;
   --muted: #2c241c;
-  --muted-foreground: #a08d7b;
+  --muted-foreground: #b3a08c;
   --accent: #2c241c;
   --accent-foreground: #f2e9de;
   --destructive: #ef4444;
@@ -1132,4 +1132,41 @@ a.docs-card:hover, .docs-card-link:hover {
   }
   .problem-section { opacity: 1 !important; transform: none !important; }
   .reveal, .reveal-scale { opacity: 1 !important; transform: none !important; }
+}
+
+/* ----------------------------------------------------------
+   SITEWIDE FIELD PASS (25 Dec 2026)
+   The homepage approach, applied everywhere: the shared
+   pattern-constellation field (SiteField, in the root layout)
+   behind interior routes at a calmer opacity than home, punchier
+   muted-text/hairline tokens above, and the same smoothness
+   contract — transform-only hover lifts on linked cards, centred
+   icon boxes that can never collapse or overlap, and grid cards
+   that fill their cell so rectangles line up in equal rows.
+   Subject landings keep their own animated surfaces; this layer
+   only tints the page around them. No glow, no warm cream wash.
+---------------------------------------------------------- */
+
+/* Centred, fixed-size icon holder (auth perks): the icon can never
+   collapse into its neighbour or drift off-axis. */
+.site-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 9999px;
+}
+
+/* Linked cards fill their grid cell so rows measure equal. */
+.grid > .docs-card {
+  height: 100%;
+}
+
+/* Smooth transform-only lift on linked cards — the only motion
+   this layer adds, and only where motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  a.docs-card:hover,
+  .docs-card-link:hover {
+    transform: translateY(-2px);
+  }
 }

@@ -110,7 +110,7 @@ export default function CollectionsPage() {
             <Link
               key={subject.slug}
               href={`/collections/${subject.slug}`}
-              className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
                 <div className="flex items-center justify-between mb-2">
@@ -142,7 +142,7 @@ export default function CollectionsPage() {
             <a
               key={collection.id}
               href={`#${collection.id}`}
-              className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
                 <div className="flex items-center justify-between mb-2">

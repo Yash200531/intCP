@@ -144,9 +144,9 @@ export default function ProblemsPage() {
         {/* Search Input — max-w-[28rem] (Tailwind md) not max-w-md: the legacy
             spacing.md token (17px) hijacks max-w-md in this Tailwind v4 setup,
             collapsing the box so typed text was invisible. */}
-        <div className="relative w-full max-w-[28rem]">
+        <div className="relative w-full max-w-[36rem]">
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted-48"
+            className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-muted-48"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -172,7 +172,7 @@ export default function ProblemsPage() {
             placeholder="Search by title, number, or pattern..."
             maxLength={100}
             autoComplete="off"
-            className="w-full rounded-pill border border-hairline bg-canvas py-2 pl-10 pr-10 text-base sm:text-sm text-ink placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+            className="w-full rounded-pill border border-hairline bg-canvas py-3 pl-12 pr-12 text-base text-ink shadow-[0_1px_2px_rgba(28,23,19,0.06)] placeholder:text-ink-muted-48/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
             aria-label="Search problems by title, number, or pattern"
           />
           {searchQuery && (
@@ -180,7 +180,7 @@ export default function ProblemsPage() {
               type="button"
               onClick={clearSearch}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted-48 transition-colors hover:text-ink hover:bg-canvas-parchment"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted-48 transition-colors hover:text-ink hover:bg-canvas-parchment"
             >
               <span aria-hidden="true">&times;</span>
             </button>
@@ -312,7 +312,7 @@ export default function ProblemsPage() {
                     <Link
                       key={problem.slug}
                       href={`/problems/${problem.slug}`}
-                      className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       <SpotlightCard className="docs-card docs-card-link h-full p-4 transition-colors group-hover:border-primary/40">
                         <div className="mb-2 flex items-center justify-between">
@@ -361,7 +361,7 @@ function ProblemCard({ problem }: { problem: ProblemData }) {
   return (
     <Link
       href={`/problems/${problem.slug}`}
-      className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
         {/* Card Top: Number + Difficulty Badge */}

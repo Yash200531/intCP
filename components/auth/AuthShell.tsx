@@ -46,8 +46,10 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
           </h2>
           <ul className="mt-10 flex flex-col gap-6">
             {PERKS.map((perk) => (
-              <li key={perk.title} className="flex gap-3.5">
-                <perk.icon size={20} className="mt-0.5 shrink-0 text-primary-on-dark" />
+              <li key={perk.title} className="flex items-center gap-4">
+                <span className="site-icon-box h-11 w-11 border border-white/15 bg-white/10 text-primary-on-dark">
+                  <perk.icon size={20} />
+                </span>
                 <div>
                   <p className="text-[15px] font-medium text-on-dark">{perk.title}</p>
                   <p className="mt-0.5 text-sm leading-relaxed text-body-muted">{perk.text}</p>

@@ -111,7 +111,7 @@ export default function Navigation() {
   return (
     // Solid header background (no backdrop blur): a backdrop-filter here
     // would become the containing block for the menu's fixed panel.
-    <header className="sticky top-0 z-50 border-b border-hairline bg-canvas">
+    <header className="sticky top-0 z-50 border-b border-hairline bg-canvas/90">
       <div className="mx-auto flex h-[56px] w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
         {/* Logo */}
         <Link

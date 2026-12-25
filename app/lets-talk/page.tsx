@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function LetsTalkPage() {
   return (
-    <main className="min-h-screen bg-canvas-parchment">
+    <main className="min-h-screen bg-canvas-parchment/60">
       {/* Header */}
       <section className="bg-surface-pearl border-b border-hairline px-6 py-10">
         <div className="mx-auto max-w-2xl text-center">
