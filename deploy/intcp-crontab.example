@@ -1,0 +1,7 @@
+# intCP daily maintenance (Phase 7) — install on the VM as the ROOT crontab only:
+#   (sudo crontab -l 2>/dev/null; cat deploy/intcp-crontab.example) | sudo crontab -
+# Root is required: only root/www-data can read /opt/intcp/.env (chmod 600)
+# and talk to Docker. Times are VM local time. Verify after installing
+# with: sudo crontab -l
+15 3 * * * cd /opt/intcp && sudo -u www-data HOME=/var/www /usr/bin/npm run auth:purge-unverified >> /var/log/intcp-purge.log 2>&1
+30 3 * * * cd /opt/intcp && /bin/bash deploy/backup-db.sh >> /var/log/intcp-backup.log 2>&1

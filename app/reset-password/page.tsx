@@ -14,7 +14,7 @@ export default function ResetPasswordPage() {
     <AuthShell
       eyebrow="// reset password"
       title="Set a new password"
-      description="Choose a new password for your account. The reset link's token is checked by the backend next step."
+      description="Choose a new password for your account from the reset email link."
     >
       <Suspense fallback={<FormSkeleton />}>
         <ResetPasswordForm />

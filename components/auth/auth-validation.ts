@@ -1,3 +1,6 @@
+import { newPasswordProblem } from '@/lib/common-passwords';
+import { isDisposableEmail } from '@/lib/disposable-emails';
+
 export type FieldErrors = Record<string, string | undefined>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -7,6 +10,9 @@ export function validateEmail(value: string): string | undefined {
   const email = value.trim();
   if (!email) return 'Enter your email address.';
   if (!EMAIL_PATTERN.test(email)) return 'Enter a valid email address, like you@example.com.';
+  if (isDisposableEmail(email)) {
+    return 'Use a permanent email address. Temporary inboxes cannot be used.';
+  }
   return undefined;
 }
 
@@ -17,11 +23,9 @@ export function validateRequiredPassword(value: string): string | undefined {
 
 /** Rules for choosing a new password (signup, reset, change). */
 export function validateNewPassword(value: string): string | undefined {
-  if (!value) return 'Choose a password.';
-  if (value.length < 8) return 'Use at least 8 characters.';
-  if (!/[A-Za-z]/.test(value)) return 'Add at least one letter.';
-  if (!/[0-9]/.test(value)) return 'Add at least one number.';
-  return undefined;
+  // Shared with the server (lib/common-passwords.ts): 12+ chars, a
+  // letter and a number, and not a bundled common password.
+  return newPasswordProblem(value);
 }
 
 export function validateConfirmPassword(

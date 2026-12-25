@@ -25,13 +25,18 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Pack source (no node_modules / .next)
+      - name: Pack source (no node_modules / .next / env files)
         run: |
           tar -czf /tmp/intcp-release.tar.gz \
             --exclude='.git' \
             --exclude='node_modules' \
             --exclude='.next' \
             --exclude='*.tar.gz' \
+            --exclude='.env' \
+            --exclude='.env.local' \
+            --exclude='.env.*.local' \
+            --exclude='.env.production*' \
+            --exclude='*.dump' \
             -C ${{ github.workspace }} .
 
       - name: Write SSH key
@@ -58,11 +63,21 @@ jobs:
           # rebuild their routes, so clear those folders/files explicitly.
           sudo rm -rf /opt/intcp/app/collections/operating-system /opt/intcp/app/collections/computer-network /opt/intcp/app/collections/dbms /opt/intcp/app/collections/python /opt/intcp/components/subjects
           sudo rm -f /opt/intcp/lib/subjects.ts
+          # Preserve the server-only /opt/intcp/.env across the tar
+          # overwrite. The tarball excludes env files, and this copy is
+          # belt-and-braces: the server copy always wins.
+          sudo rm -rf /tmp/intcp-preserve-env
+          sudo mkdir -p /tmp/intcp-preserve-env
+          if [ -f /opt/intcp/.env ]; then sudo cp -a /opt/intcp/.env /tmp/intcp-preserve-env/.env; fi
           sudo tar -xzf ~/intcp-release.tar.gz -C /opt/intcp
+          if [ -f /tmp/intcp-preserve-env/.env ]; then sudo cp -a /tmp/intcp-preserve-env/.env /opt/intcp/.env; fi
+          sudo rm -rf /tmp/intcp-preserve-env
           sudo chown -R www-data:www-data /opt/intcp
+          if [ -f /opt/intcp/.env ]; then sudo chmod 600 /opt/intcp/.env; fi
           sudo -u www-data HOME=/var/www npm ci --prefix /opt/intcp
           sudo -u www-data HOME=/var/www npm run --prefix /opt/intcp build
           sudo systemctl restart intcp
           sleep 2
           curl -sf http://localhost:3000/ > /dev/null && echo "LIVE OK"
+          curl -sf http://localhost:3000/login > /dev/null && echo "LOGIN OK"
           REMOTE

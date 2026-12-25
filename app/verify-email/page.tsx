@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import AuthShell from '@/components/auth/AuthShell';
-import { FormSkeleton, ResendVerificationForm } from '@/components/auth/AuthForms';
+import { FormSkeleton, ResendVerificationForm, VerifyEmailTokenHandler } from '@/components/auth/AuthForms';
 
 export const metadata: Metadata = {
   title: 'Verify your email — intCP',
@@ -34,6 +34,7 @@ export default function VerifyEmailPage() {
           </p>
         </div>
         <Suspense fallback={<FormSkeleton />}>
+          <VerifyEmailTokenHandler />
           <ResendVerificationForm />
         </Suspense>
       </div>

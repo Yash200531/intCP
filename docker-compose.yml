@@ -1,0 +1,45 @@
+# intCP PostgreSQL (roadmap Phase 1).
+#
+# Runs ONLY on the Oracle VM, bound to 127.0.0.1:5432 — the port is never
+# published to the public internet. Data lives in the named volume
+# `intcp-postgres-data`, which survives app deploys (the deploy tarball
+# overwrites /opt/intcp but cannot touch Docker volumes). Never move this
+# data under /opt/intcp.
+#
+# Setup (on the VM, once Docker exists — verify with
+# `docker --version && docker compose version` first):
+#   1. Add POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB and DATABASE_URL
+#      to /opt/intcp/.env (password generated with `openssl rand -hex 24` —
+#      hex is URL-safe, so DATABASE_URL needs no encoding; file chmod 600,
+#      owner www-data so the app can read it). DATABASE_URL must use the
+#      same password.
+#   2. sudo docker compose up -d db   (sudo: only root/www-data can read
+#      the 600-permission .env that Compose also interpolates from)
+#
+# Local development: copy the same variable names into a gitignored
+# .env.local (see .env.local.example) and run the same command if Docker
+# is available locally.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: intcp-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-intcp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the server .env (openssl rand -base64 24)}
+      POSTGRES_DB: ${POSTGRES_DB:-intcp}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - intcp-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  intcp-postgres-data:

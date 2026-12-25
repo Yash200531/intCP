@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AlertBanner, AuthField, AuthSubmitButton, AuthTextInput, BACKEND_NEXT_NOTICE, PasswordField } from './AuthFields';
+import { AlertBanner, AuthField, AuthSubmitButton, AuthTextInput, PasswordField } from './AuthFields';
+import { friendlyAuthError, type Notice } from './AuthForms';
+import { authClient } from '@/lib/auth-client';
 import {
   focusFirstError,
   validateConfirmPassword,
@@ -12,38 +15,13 @@ import {
   validateUsername,
   type FieldErrors,
 } from './auth-validation';
-import type { StubUser } from './useStubSession';
+import type { AuthUser } from './useSession';
 
-/** Same stub behaviour as the auth forms: pending, then the honest notice. */
-function useStubNotice(message: string) {
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  useEffect(() => {
-    const pendingTimers = timers.current;
-    return () => pendingTimers.forEach((timer) => clearTimeout(timer));
-  }, []);
-
-  const submit = () => {
-    setNotice(null);
-    setPending(true);
-    timers.current.push(
-      setTimeout(() => {
-        setPending(false);
-        setNotice(message);
-      }, 450),
-    );
-  };
-
-  return { pending, notice, submit };
-}
-
-function SectionNotice({ notice }: { notice: string | null }) {
+function SectionNotice({ notice }: { notice: Notice | null }) {
   if (!notice) return null;
   return (
-    <AlertBanner tone="info" title="Not connected yet">
-      {notice}
+    <AlertBanner tone={notice.tone} title={notice.title}>
+      {notice.message}
     </AlertBanner>
   );
 }
@@ -82,15 +60,16 @@ function Section({
   );
 }
 
-function DetailsForm({ user }: { user: StubUser }) {
-  const { pending, notice, submit } = useStubNotice(
-    `Profile changes aren't saved yet, so nothing was updated. ${BACKEND_NEXT_NOTICE}`,
-  );
+function DetailsForm({ user }: { user: AuthUser }) {
+  const router = useRouter();
+  const { refetch } = authClient.useSession();
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [name, setName] = useState(user.name);
-  const [username, setUsername] = useState(user.username);
+  const [username, setUsername] = useState(user.displayUsername ?? user.username);
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: FieldErrors = {
       profileName: validateName(name),
@@ -101,7 +80,42 @@ function DetailsForm({ user }: { user: StubUser }) {
       focusFirstError(nextErrors, ['profileName', 'profileUsername']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.updateUser({
+        name: name.trim(),
+        username: username.trim(),
+        displayUsername: username.trim(),
+      });
+      if (error) {
+        const code = (error as { code?: string }).code ?? '';
+        if (code.includes('USERNAME_IS_ALREADY_TAKEN')) {
+          setErrors((current) => ({ ...current, profileUsername: 'That username is already taken.' }));
+        }
+        setNotice({
+          tone: 'error',
+          title: "Couldn't save your profile",
+          message: friendlyAuthError(error, 'Your profile could not be updated. Please try again.'),
+        });
+        return;
+      }
+      setNotice({
+        tone: 'success',
+        title: 'Profile saved',
+        message: 'Your name and username are updated.',
+      });
+      await refetch();
+      router.refresh();
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't save your profile",
+        message: 'Something went wrong while saving. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -145,7 +159,7 @@ function DetailsForm({ user }: { user: StubUser }) {
       <AuthField
         id="profileEmail"
         label="Email address"
-        hint="Email changes arrive with the backend — they will need a verification email first."
+        hint="Email changes aren't available here yet — they need a verification email first."
       >
         <AuthTextInput
           id="profileEmail"
@@ -163,9 +177,8 @@ function DetailsForm({ user }: { user: StubUser }) {
 }
 
 function SecurityForm() {
-  const { pending, notice, submit } = useStubNotice(
-    `Password changes aren't connected yet, so your password wasn't changed. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -178,7 +191,7 @@ function SecurityForm() {
     return undefined;
   };
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: FieldErrors = {
       currentPassword: validateRequiredPassword(current),
@@ -190,7 +203,39 @@ function SecurityForm() {
       focusFirstError(nextErrors, ['currentPassword', 'newPassword', 'confirmPassword']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword: current,
+        newPassword: next,
+        revokeOtherSessions: true,
+      });
+      if (error) {
+        setNotice({
+          tone: 'error',
+          title: "Couldn't change your password",
+          message: friendlyAuthError(error, 'Your password could not be changed. Please try again.'),
+        });
+        return;
+      }
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+      setNotice({
+        tone: 'success',
+        title: 'Password changed',
+        message: 'Your password is updated, and your other sessions were signed out.',
+      });
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't change your password",
+        message: 'Something went wrong while changing your password. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -216,7 +261,7 @@ function SecurityForm() {
         onChange={setNext}
         onBlur={() => setErrors((errorsNow) => ({ ...errorsNow, newPassword: validateNext(next) }))}
         autoComplete="new-password"
-        hint="At least 8 characters, with a letter and a number."
+        hint="At least 12 characters, with a letter and a number."
         error={errors.newPassword}
       />
       <PasswordField
@@ -244,9 +289,35 @@ function SecurityForm() {
 }
 
 function SignOutAction() {
-  const { pending, notice, submit } = useStubNotice(
-    `Sign-out isn't connected yet — there is no session to end in this frontend preview. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  const handleSignOut = async () => {
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        setNotice({
+          tone: 'error',
+          title: "Couldn't sign out",
+          message: friendlyAuthError(error, 'Sign-out failed. Please try again.'),
+        });
+        return;
+      }
+      router.replace('/login');
+      router.refresh();
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't sign out",
+        message: 'Something went wrong while signing out. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -258,7 +329,7 @@ function SignOutAction() {
       <div className="max-w-[220px]">
         <button
           type="button"
-          onClick={submit}
+          onClick={handleSignOut}
           disabled={pending}
           aria-busy={pending || undefined}
           className="inline-flex h-11 w-full items-center justify-center rounded-pill border border-hairline bg-surface-pearl px-5 text-[15px] font-medium text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait disabled:opacity-70"
@@ -276,7 +347,7 @@ const SECTION_LINKS = [
   { href: '#sign-out', label: 'Sign out' },
 ];
 
-export default function ProfileSections({ user }: { user: StubUser }) {
+export default function ProfileSections({ user }: { user: AuthUser }) {
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-10 sm:px-6 sm:py-14">
       <header className="flex flex-wrap items-center gap-4">
@@ -292,7 +363,7 @@ export default function ProfileSections({ user }: { user: StubUser }) {
             {user.name}
           </h1>
           <p className="mt-0.5 truncate text-sm text-ink-muted-80">
-            @{user.username} · {user.email}
+            {user.username ? <>@{user.displayUsername ?? user.username} · {user.email}</> : user.email}
           </p>
         </div>
       </header>
@@ -323,7 +394,7 @@ export default function ProfileSections({ user }: { user: StubUser }) {
           id="security"
           eyebrow="// security"
           title="Security"
-          intro="Change your password here. Sessions and sign-in alerts arrive with the backend."
+          intro="Change your password here. Changing it signs out your other sessions."
         >
           <SecurityForm />
         </Section>

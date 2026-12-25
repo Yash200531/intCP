@@ -223,7 +223,3 @@ export function AlertBanner({ tone = 'info', title, children }: AlertBannerProps
     </div>
   );
 }
-
-/** The one honest line every stub submit ends with. */
-export const BACKEND_NEXT_NOTICE =
-  'This is the finished frontend — backend wiring (sign-in, sessions and email) is the next step. Nothing was sent, saved or signed into.';

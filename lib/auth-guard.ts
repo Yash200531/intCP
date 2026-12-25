@@ -1,0 +1,465 @@
+import { randomUUID } from "node:crypto";
+import { dbPool } from "./db";
+import { extractClientIp, hashIp } from "./client-ip";
+import {
+  canonicalEmail,
+  hasEmailAliasVariant,
+  isDisposableEmail,
+} from "./disposable-emails";
+
+/**
+ * Phase 5 strict hardening guard (server-only).
+ *
+ * Better Auth's built-in rate limiter keys by IP + path only, so the
+ * roadmap's IP+email limits live here, wrapping every /api/auth/*
+ * request in app/api/auth/[...all]/route.ts:
+ *
+ * - sign-in:      5 attempts / 15 min per IP+identifier, 30 / 15 min per IP
+ * - sign-up:      3 attempts / hour per IP+identifier and per IP
+ * - reset request / verification resend: 3 / hour per IP+identifier,
+ *   answered with the same generic success as a real send (the
+ *   Phase 4 mail guard then caps actual mail at 3/day/email)
+ * - reset complete / change password: 5 / 15 min per IP
+ *
+ * Every guarded attempt is recorded (even blocked ones, so hammering
+ * keeps the window full). Sign-ups are also scored for multi-account
+ * abuse (IP velocity, burst, alias/dot variants, canonical duplicates
+ * of an existing account, repeated verification failures): score >= 40
+ * writes a pending row to authFlag - the owner-only review queue
+ * (scripts/auth-flags.mjs); score >= 90, a disposable domain, or a
+ * canonical duplicate blocks the signup. Nothing is silently banned:
+ * flags wait for Yash to review/resolve them in the database.
+ *
+ * The route wrapper also writes authAuditLog rows (signup/sign-in
+ * success+failure, resets, password changes, verification outcomes,
+ * sign-out) with the salted IP hash only. Passwords and tokens are
+ * never read into the audit path beyond email/username identifiers.
+ * Tables are created if missing (same DDL as
+ * db/auth-hardening-schema.sql) so applying the SQL is belt-and-braces,
+ * not a hard deploy prerequisite. DB failure fails closed (503).
+ */
+
+let ensurePromise: Promise<void> | null = null;
+
+export function ensureHardeningTables(): Promise<void> {
+  if (!ensurePromise) {
+    ensurePromise = (async () => {
+      await dbPool.query(
+        "create table if not exists \"authRateAttempt\" (\"id\" text not null primary key, \"purpose\" text not null, \"identifier\" text not null, \"ipHash\" text not null, \"createdAt\" timestamptz default CURRENT_TIMESTAMP not null)",
+      );
+      await dbPool.query(
+        "create table if not exists \"authAuditLog\" (\"id\" text not null primary key, \"event\" text not null, \"identifier\" text, \"email\" text, \"ipHash\" text not null, \"userId\" text, \"status\" integer, \"createdAt\" timestamptz default CURRENT_TIMESTAMP not null)",
+      );
+      await dbPool.query(
+        "create table if not exists \"authFlag\" (\"id\" text not null primary key, \"email\" text, \"username\" text, \"ipHash\" text not null, \"score\" integer not null, \"reasons\" text not null, \"status\" text not null default 'pending', \"createdAt\" timestamptz default CURRENT_TIMESTAMP not null, \"reviewedAt\" timestamptz)",
+      );
+      await dbPool.query(
+        "create index if not exists \"authRateAttempt_purpose_identifier_created_idx\" on \"authRateAttempt\" (\"purpose\", \"identifier\", \"createdAt\")",
+      );
+      await dbPool.query(
+        "create index if not exists \"authRateAttempt_purpose_ipHash_created_idx\" on \"authRateAttempt\" (\"purpose\", \"ipHash\", \"createdAt\")",
+      );
+      await dbPool.query(
+        "create index if not exists \"authAuditLog_event_created_idx\" on \"authAuditLog\" (\"event\", \"createdAt\")",
+      );
+      await dbPool.query(
+        "create index if not exists \"authFlag_status_score_idx\" on \"authFlag\" (\"status\", \"score\")",
+      );
+    })().catch((error) => {
+      ensurePromise = null;
+      throw error;
+    });
+  }
+  return ensurePromise;
+}
+
+export type AuthRequestInfo = {
+  path: string;
+  method: string;
+  identifier: string;
+  email: string | null;
+  username: string | null;
+  ipHash: string;
+  body: Record<string, unknown>;
+};
+
+function bodyString(body: Record<string, unknown>, key: string): string | null {
+  const value = body[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+export async function inspectAuthRequest(
+  request: Request,
+): Promise<AuthRequestInfo> {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api\/auth/, "") || "/";
+  let body: Record<string, unknown> = {};
+  if (request.method === "POST") {
+    try {
+      const parsed: unknown = await request.clone().json();
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        body = parsed as Record<string, unknown>;
+      }
+    } catch {
+      body = {};
+    }
+  }
+  const emailRaw = bodyString(body, "email");
+  const email = emailRaw ? emailRaw.toLowerCase() : null;
+  const usernameRaw = bodyString(body, "username");
+  const username = usernameRaw ? usernameRaw.toLowerCase() : null;
+  const identifier = (email ?? username ?? "anon").slice(0, 254);
+  return {
+    path,
+    method: request.method,
+    identifier,
+    email,
+    username,
+    ipHash: hashIp(extractClientIp(request)),
+    body,
+  };
+}
+
+type GuardPurpose =
+  | "sign-in"
+  | "sign-up"
+  | "reset-request"
+  | "verify-resend"
+  | "reset-complete"
+  | "change-password";
+
+function purposeForPath(path: string): GuardPurpose | null {
+  if (path === "/sign-in/email" || path === "/sign-in/username") return "sign-in";
+  if (path === "/sign-up/email") return "sign-up";
+  if (path === "/request-password-reset") return "reset-request";
+  if (path === "/send-verification-email") return "verify-resend";
+  if (path === "/reset-password") return "reset-complete";
+  if (path === "/change-password") return "change-password";
+  return null;
+}
+
+function jsonResponse(
+  status: number,
+  body: Record<string, unknown>,
+  retryAfterSeconds?: number,
+): Response {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (retryAfterSeconds) headers["Retry-After"] = String(retryAfterSeconds);
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function retryAfterFrom(
+  oldest: unknown,
+  windowSeconds: number,
+): number {
+  if (!oldest) return windowSeconds;
+  const oldestMs = new Date(oldest as string).getTime();
+  const remaining = Math.ceil((oldestMs + windowSeconds * 1000 - Date.now()) / 1000);
+  return Math.min(windowSeconds, Math.max(1, remaining));
+}
+
+type CountRow = { count: number; oldest: string | null };
+
+async function countAttempts(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any,
+  purpose: GuardPurpose,
+  column: "identifier" | "ipHash",
+  value: string,
+  windowSeconds: number,
+): Promise<CountRow> {
+  const result = await client.query(
+    "select count(*)::int as count, min(\"createdAt\") as oldest from \"authRateAttempt\" where purpose = $1 and " +
+      '"' + column + '"' +
+      " = $2 and \"createdAt\" > now() - make_interval(secs => $3)",
+    [purpose, value, windowSeconds],
+  );
+  return {
+    count: Number(result.rows[0]?.count ?? 0),
+    oldest: result.rows[0]?.oldest ?? null,
+  };
+}
+
+
+async function countAttemptsForIpIdentifier(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any,
+  purpose: GuardPurpose,
+  identifier: string,
+  ipHash: string,
+  windowSeconds: number,
+): Promise<CountRow> {
+  const result = await client.query(
+    'select count(*)::int as count, min("createdAt") as oldest from "authRateAttempt" where purpose = $1 and identifier = $2 and "ipHash" = $3 and "createdAt" > now() - make_interval(secs => $4)',
+    [purpose, identifier, ipHash, windowSeconds],
+  );
+  return {
+    count: Number(result.rows[0]?.count ?? 0),
+    oldest: result.rows[0]?.oldest ?? null,
+  };
+}
+
+export async function guardBeforeAuth(
+  info: AuthRequestInfo,
+): Promise<Response | null> {
+  if (info.method !== "POST") return null;
+  const purpose = purposeForPath(info.path);
+  if (!purpose) return null;
+
+  const client = await dbPool.connect();
+  try {
+    await ensureHardeningTables();
+    await client.query("begin");
+    await client.query("select pg_advisory_xact_lock(hashtext($1))", [
+      "intcp-guard-id:" + purpose + ":" + info.identifier,
+    ]);
+    await client.query("select pg_advisory_xact_lock(hashtext($1))", [
+      "intcp-guard-ip:" + purpose + ":" + info.ipHash,
+    ]);
+
+    const recordAttempt = async () => {
+      await client.query(
+        "insert into \"authRateAttempt\" (id, purpose, identifier, \"ipHash\") values ($1, $2, $3, $4)",
+        [randomUUID(), purpose, info.identifier, info.ipHash],
+      );
+    };
+    const commitBlock = async (response: Response): Promise<Response> => {
+      await recordAttempt();
+      await client.query("commit");
+      return response;
+    };
+
+    if (purpose === "sign-up" && info.email) {
+      if (isDisposableEmail(info.email)) {
+        await client.query(
+          "insert into \"authFlag\" (id, email, username, \"ipHash\", score, reasons) values ($1, $2, $3, $4, $5, $6)",
+          [randomUUID(), info.email, info.username, info.ipHash, 100, "disposable_domain"],
+        );
+        return commitBlock(
+          jsonResponse(400, {
+            code: "EMAIL_DOMAIN_NOT_ALLOWED",
+            message: "Use a permanent email address. Temporary inboxes cannot be used for signup.",
+          }),
+        );
+      }
+      const blockingFlag = await client.query(
+        "select id from \"authFlag\" where \"ipHash\" = $1 and \"status\" = 'pending' and score >= 90 and \"createdAt\" > now() - interval '24 hours' limit 1",
+        [info.ipHash],
+      );
+      if (blockingFlag.rows.length > 0) {
+        return commitBlock(
+          jsonResponse(403, {
+            code: "SIGNUP_TEMPORARILY_BLOCKED",
+            message: "Account creation is temporarily unavailable from this network. Try again later, or contact help@intcp.online.",
+          }),
+        );
+      }
+    }
+
+    let blockedRetry: number | null = null;
+    let genericMailSuccess = false;
+    if (purpose === "sign-in") {
+      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 15 * 60);
+      const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 15 * 60);
+      if (perIdentifier.count >= 5) blockedRetry = retryAfterFrom(perIdentifier.oldest, 15 * 60);
+      else if (perIp.count >= 30) blockedRetry = retryAfterFrom(perIp.oldest, 15 * 60);
+    } else if (purpose === "sign-up") {
+      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 60 * 60);
+      const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 60 * 60);
+      if (perIdentifier.count >= 3) blockedRetry = retryAfterFrom(perIdentifier.oldest, 60 * 60);
+      else if (perIp.count >= 3) blockedRetry = retryAfterFrom(perIp.oldest, 60 * 60);
+    } else if (purpose === "reset-request" || purpose === "verify-resend") {
+      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 60 * 60);
+      if (perIdentifier.count >= 3) genericMailSuccess = true;
+    } else {
+      // reset-complete / change-password: 5 per 15 min per IP.
+      const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 15 * 60);
+      if (perIp.count >= 5) blockedRetry = retryAfterFrom(perIp.oldest, 15 * 60);
+    }
+
+    if (blockedRetry !== null) {
+      return commitBlock(
+        jsonResponse(
+          429,
+          {
+            code: "RATE_LIMITED",
+            message: "Too many attempts. Please wait a bit and try again.",
+          },
+          blockedRetry,
+        ),
+      );
+    }
+    if (genericMailSuccess) {
+      // Mirror Better Auth's own generic bodies exactly, so a suppressed
+      // request is indistinguishable from one that reached the handler.
+      return commitBlock(
+        jsonResponse(
+          200,
+          purpose === "reset-request"
+            ? {
+                status: true,
+                message:
+                  "If this email exists in our system, check your email for the reset link",
+              }
+            : { status: true },
+        ),
+      );
+    }
+
+    if (purpose === "sign-up" && info.email) {
+      const reasons: string[] = [];
+      let score = 0;
+      const ipHour = await countAttempts(client, purpose, "ipHash", info.ipHash, 60 * 60);
+      if (ipHour.count >= 2) {
+        score += 45;
+        reasons.push("ip_signup_velocity_1h");
+      } else if (ipHour.count === 1) {
+        score += 25;
+        reasons.push("ip_signup_velocity_1h");
+      }
+      const ipDay = await countAttempts(client, purpose, "ipHash", info.ipHash, 24 * 60 * 60);
+      if (ipDay.count >= 5) {
+        score += 30;
+        reasons.push("ip_signup_velocity_24h");
+      }
+      const ipBurst = await countAttempts(client, purpose, "ipHash", info.ipHash, 10 * 60);
+      if (ipBurst.count >= 2) {
+        score += 20;
+        reasons.push("signup_burst_10m");
+      }
+      if (hasEmailAliasVariant(info.email)) {
+        score += 15;
+        reasons.push("email_alias_variant");
+      }
+      const canonical = canonicalEmail(info.email);
+      if (canonical !== info.email) {
+        const existing = await client.query(
+          "select email from \"user\" where lower(email) <> $1 limit 500",
+          [info.email],
+        );
+        for (const row of existing.rows as Array<{ email: string }>) {
+          if (canonicalEmail(row.email) === canonical) {
+            score += 100;
+            reasons.push("canonical_email_duplicate");
+            break;
+          }
+        }
+      }
+      if (info.username) {
+        const taken = await client.query(
+          "select id from \"user\" where username = $1 limit 1",
+          [info.username],
+        );
+        if (taken.rows.length > 0) {
+          score += 20;
+          reasons.push("username_taken_probe");
+        }
+      }
+      const verifyFailures = await client.query(
+        "select count(*)::int as count from \"authAuditLog\" where event = 'email_verify_failed' and \"ipHash\" = $1 and \"createdAt\" > now() - interval '24 hours'",
+        [info.ipHash],
+      );
+      if (Number(verifyFailures.rows[0]?.count ?? 0) >= 3) {
+        score += 30;
+        reasons.push("repeated_verify_failures");
+      }
+      if (score >= 40) {
+        await client.query(
+          "insert into \"authFlag\" (id, email, username, \"ipHash\", score, reasons) values ($1, $2, $3, $4, $5, $6)",
+          [randomUUID(), info.email, info.username, info.ipHash, score, reasons.join(",")],
+        );
+      }
+      await recordAttempt();
+      await client.query("commit");
+      if (score >= 90) {
+        return jsonResponse(403, {
+          code: "SIGNUP_TEMPORARILY_BLOCKED",
+          message: "Account creation is temporarily unavailable from this network. Try again later, or contact help@intcp.online.",
+        });
+      }
+      return null;
+    }
+
+    await recordAttempt();
+    await client.query("commit");
+    return null;
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    console.error(
+      "[intcp-auth-guard] guard unavailable: " +
+        (error instanceof Error ? error.message : "unknown error"),
+    );
+    return jsonResponse(503, {
+      code: "AUTH_UNAVAILABLE",
+      message: "Authentication is temporarily unavailable. Please try again shortly.",
+    });
+  } finally {
+    client.release();
+  }
+}
+
+function auditEventFor(path: string, method: string, status: number): string | null {
+  const ok = status >= 200 && status < 300;
+  if (method === "GET" && path === "/verify-email") {
+    // A successful click sets the session and 302-redirects to the
+    // callback URL; only non-redirect outcomes are failures.
+    return ok || status === 302 ? "email_verified" : "email_verify_failed";
+  }
+  if (method !== "POST") return null;
+  switch (path) {
+    case "/sign-up/email":
+      return ok ? "signup_success" : "signup_failure";
+    case "/sign-in/email":
+    case "/sign-in/username":
+      return ok ? "signin_success" : "signin_failure";
+    case "/request-password-reset":
+      return ok ? "reset_requested" : "reset_request_failed";
+    case "/send-verification-email":
+      return ok ? "verification_resend_requested" : "verification_resend_failed";
+    case "/reset-password":
+      return ok ? "password_reset_success" : "password_reset_failure";
+    case "/change-password":
+      return ok ? "password_change_success" : "password_change_failure";
+    case "/sign-out":
+      return ok ? "signout" : null;
+    case "/update-user":
+      return ok ? "profile_updated" : "profile_update_failure";
+    default:
+      return null;
+  }
+}
+
+/**
+ * Write one audit row for a completed auth request. Never throws and
+ * never logs passwords/tokens: only event, identifier, email, user id
+ * (when the response carried one), status and the salted IP hash.
+ */
+export async function auditAuthEvent(
+  info: AuthRequestInfo,
+  status: number,
+  userId?: string | null,
+): Promise<void> {
+  const event = auditEventFor(info.path, info.method, status);
+  if (!event) return;
+  try {
+    await ensureHardeningTables();
+    await dbPool.query(
+      "insert into \"authAuditLog\" (id, event, identifier, email, \"ipHash\", \"userId\", status) values ($1, $2, $3, $4, $5, $6, $7)",
+      [
+        randomUUID(),
+        event,
+        info.identifier,
+        info.email,
+        info.ipHash,
+        userId ?? null,
+        status,
+      ],
+    );
+  } catch {
+    console.error("[intcp-auth-guard] audit write failed");
+  }
+}

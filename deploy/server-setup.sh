@@ -3,7 +3,10 @@
 # Upload intcp-release.zip to the server, then run:
 #   unzip intcp-release.zip && sudo bash server-setup.sh
 #
-# Static docs site — no database, no auth, no secrets required.
+# LEGACY one-time provisioning for a FRESH VM only (pre-auth). Do NOT
+# re-run this on the live VM: it does not install Docker or the auth
+# cron jobs, and re-running it can churn the running service. For the
+# existing VM follow the Phase 7 checklist in deploy/DEPLOY.md instead.
 
 set -euo pipefail
 

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import ThemeToggle from '@/components/ThemeToggle';
 import StaggeredMenu from '@/components/reactbits/StaggeredMenu';
-import { useStubSession } from '@/components/auth/useStubSession';
+import { useSession } from '@/components/auth/useSession';
 
 const NAV_TABS = [
   { name: 'Home', path: '/' },
@@ -38,7 +38,7 @@ function avatarInitials(name: string): string {
 export default function Navigation() {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
-  const session = useStubSession();
+  const session = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the menu whenever the route changes (render-time adjustment
@@ -57,8 +57,7 @@ export default function Navigation() {
   const isDark = resolvedTheme === 'dark';
 
   // Logged-out state shows Log in / Sign up; the authenticated branch
-  // (verified only via a temporary local preview) shows Profile / Sign out.
-  // While the stub session loads, no auth items are offered yet.
+  // shows Profile / Sign out. While the session loads, no auth items yet.
   const authMenuItems =
     session.status === 'authenticated' && session.user
       ? [

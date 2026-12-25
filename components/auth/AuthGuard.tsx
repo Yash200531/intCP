@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useStubSession, type StubUser } from './useStubSession';
+import { useSession, type AuthUser } from './useSession';
 
 /** Session-loading skeleton shown by the route guard while the session resolves. */
 export function SessionSkeleton() {
@@ -33,18 +33,18 @@ export function SessionSkeleton() {
 interface AuthGuardProps {
   /** Where guests are sent, with ?next=<current path> appended. */
   loginPath?: string;
-  children: (user: StubUser) => ReactNode;
+  children: (user: AuthUser) => ReactNode;
 }
 
 /**
  * Route-guard shell for protected pages.
  *
- * While the (stub) session loads, the skeleton shows. Guests are
+ * While the session loads, the skeleton shows. Guests are
  * redirected to /login?next=<current path>. Only an authenticated
  * session renders the protected content.
  */
 export default function AuthGuard({ loginPath = '/login', children }: AuthGuardProps) {
-  const session = useStubSession();
+  const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const status = session.status;

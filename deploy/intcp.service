@@ -7,6 +7,9 @@ Type=simple
 WorkingDirectory=/opt/intcp
 ExecStart=/usr/bin/npm run start
 Environment=NODE_ENV=production
+# Server-only secrets (Phase 7). Optional (-) so a fresh VM without
+# /opt/intcp/.env yet still boots the public site; auth needs real values.
+EnvironmentFile=-/opt/intcp/.env
 Restart=always
 RestartSec=5
 User=www-data

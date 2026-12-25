@@ -8,7 +8,6 @@ import {
   AuthField,
   AuthSubmitButton,
   AuthTextInput,
-  BACKEND_NEXT_NOTICE,
   EmailField,
   PasswordField,
 } from './AuthFields';
@@ -23,43 +22,64 @@ import {
   validateUsername,
   type FieldErrors,
 } from './auth-validation';
-import { useStubSession } from './useStubSession';
+import { authClient } from '@/lib/auth-client';
+import { useSession } from './useSession';
 import { cn } from '@/lib/utils';
 
-/**
- * Stub submit behaviour shared by every auth form: a brief pending state,
- * then the honest backend-next notice. No network call, no storage, no
- * fake success — nothing is created, sent, changed or signed into.
- */
-function useStubSubmit(message: string) {
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+export type Notice = { tone: 'info' | 'error' | 'success'; title: string; message: string };
 
-  useEffect(() => {
-    const pendingTimers = timers.current;
-    return () => pendingTimers.forEach((timer) => clearTimeout(timer));
-  }, []);
-
-  const submit = () => {
-    setNotice(null);
-    setPending(true);
-    timers.current.push(
-      setTimeout(() => {
-        setPending(false);
-        setNotice(message);
-      }, 450),
-    );
-  };
-
-  return { pending, notice, submit, clearNotice: () => setNotice(null) };
+/** Map a Better Auth client error to a safe, user-facing line. */
+export function friendlyAuthError(error: unknown, fallback: string): string {
+  const candidate = error as { code?: string; message?: string } | null;
+  const code = candidate?.code ?? '';
+  if (code.includes('INVALID_EMAIL_OR_PASSWORD') || code.includes('INVALID_USERNAME_OR_PASSWORD')) {
+    return 'Incorrect email or password. Check both and try again.';
+  }
+  if (code.includes('USERNAME_IS_ALREADY_TAKEN')) {
+    return 'That username is already taken. Try another one.';
+  }
+  if (code.includes('USER_ALREADY_EXISTS')) {
+    return 'An account with this email already exists. Log in instead.';
+  }
+  if (code.includes('PASSWORD_TOO_COMMON')) {
+    return 'That password is too common or contains your email name. Choose a different one.';
+  }
+  if (code.includes('INVALID_NEW_PASSWORD')) {
+    return 'Use at least 12 characters with a letter and a number, and make it different from your current password.';
+  }
+  if (code.includes('EMAIL_DOMAIN_NOT_ALLOWED')) {
+    return 'Use a permanent email address. Temporary inboxes cannot be used for signup.';
+  }
+  if (code.includes('RATE_LIMITED') || code.includes('SIGNUP_TEMPORARILY_BLOCKED')) {
+    return 'Too many attempts from this network right now. Wait a bit and try again, or contact help@intcp.online.';
+  }
+  if (code.includes('PASSWORD_TOO_SHORT')) {
+    return 'Use at least 12 characters.';
+  }
+  if (code.includes('INVALID_PASSWORD') || code.includes('INCORRECT_PASSWORD')) {
+    return 'Your current password is incorrect.';
+  }
+  if (code.includes('EMAIL_NOT_VERIFIED')) {
+    return 'Verify your email first. Check your inbox for the verification link — or resend it from the verify page.';
+  }
+  if ((code.includes('TOKEN') || code.includes('EXPIRED')) && code) {
+    return 'This link has expired or was already used. Request a new one.';
+  }
+  if (
+    candidate?.message &&
+    candidate.message.length <= 180 &&
+    !/fetch|network|econn/i.test(candidate.message)
+  ) {
+    return candidate.message;
+  }
+  return fallback;
 }
 
-function FormNotice({ notice }: { notice: string | null }) {
+function FormNotice({ notice }: { notice: Notice | null }) {
   if (!notice) return null;
   return (
-    <AlertBanner tone="info" title="Not connected yet">
-      {notice}
+    <AlertBanner tone={notice.tone} title={notice.title}>
+      {notice.message}
     </AlertBanner>
   );
 }
@@ -82,18 +102,16 @@ function SwitchLine({ prompt, href, linkLabel }: { prompt: string; href: string;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const session = useStubSession();
+  const session = useSession();
   const next = safeNextPath(searchParams.get('next'));
-  const { pending, notice, submit } = useStubSubmit(
-    `Sign-in isn't connected yet, so you weren't signed in. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  // Authenticated branch (backend phase): honour a safe ?next= target.
-  // With today's stub session this never fires on the live site.
+  // Already signed in: honour a safe ?next= target.
   useEffect(() => {
     if (session.status === 'authenticated') {
       router.replace(next);
@@ -105,7 +123,7 @@ export function LoginForm() {
     password: validateRequiredPassword(password),
   });
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -113,7 +131,32 @@ export function LoginForm() {
       focusFirstError(nextErrors, ['email', 'password']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setNotice({
+          tone: 'error',
+          title: "Couldn't log in",
+          message: friendlyAuthError(error, 'Log-in failed. Please try again.'),
+        });
+        return;
+      }
+      router.replace(next);
+      router.refresh();
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't log in",
+        message: 'Something went wrong while logging in. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   const signupHref = next === '/profile' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`;
@@ -149,9 +192,9 @@ export function LoginForm() {
 }
 
 export function SignupForm() {
-  const { pending, notice, submit } = useStubSubmit(
-    `Account creation isn't connected yet, so no account was created. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -160,7 +203,7 @@ export function SignupForm() {
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: FieldErrors = {
       name: validateName(name),
@@ -174,7 +217,42 @@ export function SignupForm() {
       focusFirstError(nextErrors, ['name', 'username', 'email', 'password', 'confirm']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        username: username.trim(),
+        displayUsername: username.trim(),
+      });
+      if (error) {
+        const code = (error as { code?: string }).code ?? '';
+        if (code.includes('USERNAME_IS_ALREADY_TAKEN')) {
+          setErrors((current) => ({ ...current, username: 'That username is already taken.' }));
+        } else if (code.includes('USER_ALREADY_EXISTS')) {
+          setErrors((current) => ({ ...current, email: 'An account with this email already exists.' }));
+        }
+        setNotice({
+          tone: 'error',
+          title: "Couldn't create your account",
+          message: friendlyAuthError(error, 'Account creation failed. Please try again.'),
+        });
+        return;
+      }
+      // Pending until verified: no session exists yet, so send the user
+      // to the verify page (with the address prefilled for resend).
+      router.replace(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't create your account",
+        message: 'Something went wrong while creating your account. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -230,7 +308,7 @@ export function SignupForm() {
         onChange={setPassword}
         onBlur={() => setErrors((current) => ({ ...current, password: validateNewPassword(password) }))}
         autoComplete="new-password"
-        hint="At least 8 characters, with a letter and a number."
+        hint="At least 12 characters, with a letter and a number."
         error={errors.password}
       />
       <PasswordField
@@ -255,14 +333,13 @@ export function SignupForm() {
 }
 
 export function ForgotPasswordForm() {
-  const { pending, notice, submit } = useStubSubmit(
-    `Password-reset emails aren't connected yet, so no email was sent. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: FieldErrors = { email: validateEmail(email) };
     setErrors(nextErrors);
@@ -270,7 +347,36 @@ export function ForgotPasswordForm() {
       focusFirstError(nextErrors, ['email']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) {
+        setNotice({
+          tone: 'error',
+          title: "Couldn't send the reset link",
+          message: friendlyAuthError(error, 'Could not request a reset link. Please try again.'),
+        });
+        return;
+      }
+      setNotice({
+        tone: 'success',
+        title: 'Check your email',
+        message:
+          'If an account exists for that email, a reset link is on its way. It can only be used once — request a new one if it expires.',
+      });
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't send the reset link",
+        message: 'Something went wrong while requesting the reset link. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -281,7 +387,6 @@ export function ForgotPasswordForm() {
         onChange={setEmail}
         onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
         error={errors.email}
-        hint="We'll email a reset link to this address once the backend is wired."
       />
       <AuthSubmitButton pending={pending} label="Email me a reset link" pendingLabel="Sending…" />
       <SwitchLine prompt="Remembered it?" href="/login" linkLabel="Back to log in" />
@@ -291,17 +396,26 @@ export function ForgotPasswordForm() {
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
-  const hasToken = Boolean(searchParams.get('token'));
-  const { pending, notice, submit } = useStubSubmit(
-    `Password changes aren't connected yet, so your password wasn't changed. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const token = searchParams.get('token');
+  const hasToken = Boolean(token);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [done, setDone] = useState(false);
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!token) {
+      setNotice({
+        tone: 'error',
+        title: 'No reset token in this link',
+        message: 'Open this page from the password-reset email, or request a new link below.',
+      });
+      return;
+    }
     const nextErrors: FieldErrors = {
       password: validateNewPassword(password),
       confirm: validateConfirmPassword(password, confirm),
@@ -311,20 +425,51 @@ export function ResetPasswordForm() {
       focusFirstError(nextErrors, ['password', 'confirm']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.resetPassword({
+        token,
+        newPassword: password,
+      });
+      if (error) {
+        setNotice({
+          tone: 'error',
+          title: "Couldn't set a new password",
+          message: friendlyAuthError(error, 'This reset link could not be used. Request a new one below.'),
+        });
+        return;
+      }
+      setDone(true);
+      setPassword('');
+      setConfirm('');
+      setNotice({
+        tone: 'success',
+        title: 'Password updated',
+        message: 'Your password has changed. Log in with your new password.',
+      });
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't set a new password",
+        message: 'Something went wrong while saving your new password. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       {hasToken ? (
         <AlertBanner tone="info" title="Reset link received">
-          The backend that verifies this link is being wired next, so a new password
-          can&rsquo;t be saved here yet.
+          This link still works. Choose a new password below — the link can only be
+          used once.
         </AlertBanner>
       ) : (
         <AlertBanner tone="error" title="No reset token in this link">
           Open this page from the password-reset email instead — the link carries a
-          one-time token the backend will check next.
+          one-time token. Request a new one if yours expired.
         </AlertBanner>
       )}
       <FormNotice notice={notice} />
@@ -336,7 +481,7 @@ export function ResetPasswordForm() {
         onChange={setPassword}
         onBlur={() => setErrors((current) => ({ ...current, password: validateNewPassword(password) }))}
         autoComplete="new-password"
-        hint="At least 8 characters, with a letter and a number."
+        hint="At least 12 characters, with a letter and a number."
         error={errors.password}
       />
       <PasswordField
@@ -352,21 +497,84 @@ export function ResetPasswordForm() {
         error={errors.confirm}
       />
       <AuthSubmitButton pending={pending} label="Set new password" pendingLabel="Saving…" />
-      <SwitchLine prompt="Link expired?" href="/forgot-password" linkLabel="Request a new one" />
+      {done ? (
+        <SwitchLine prompt="Password saved." href="/login" linkLabel="Log in with your new password" />
+      ) : (
+        <SwitchLine prompt="Link expired?" href="/forgot-password" linkLabel="Request a new one" />
+      )}
     </form>
+  );
+}
+
+
+export function VerifyEmailTokenHandler() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const token = searchParams.get('token');
+  const callbackURL = safeNextPath(searchParams.get('callbackURL'));
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!token || started.current) return;
+    started.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { error } = await authClient.verifyEmail({ query: { token, callbackURL } });
+        if (cancelled) return;
+        if (error) {
+          setNotice({
+            tone: 'error',
+            title: 'This verification link does not work',
+            message: friendlyAuthError(
+              error,
+              'This link has expired or was already used. Request a fresh link below.',
+            ),
+          });
+          return;
+        }
+        router.replace(callbackURL);
+        router.refresh();
+      } catch {
+        if (!cancelled) {
+          setNotice({
+            tone: 'error',
+            title: 'This verification link does not work',
+            message: 'Something went wrong while verifying. Request a fresh link below.',
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, callbackURL, router]);
+
+  if (!token) return null;
+
+  return (
+    <FormNotice
+      notice={
+        notice ?? {
+          tone: 'info',
+          title: 'Verifying your email…',
+          message: 'Confirming your email address — this only takes a moment.',
+        }
+      }
+    />
   );
 }
 
 export function ResendVerificationForm() {
   const searchParams = useSearchParams();
-  const { pending, notice, submit } = useStubSubmit(
-    `Verification emails aren't connected yet, so no email was sent. ${BACKEND_NEXT_NOTICE}`,
-  );
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const [email, setEmail] = useState(() => searchParams.get('email') ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: FieldErrors = { email: validateEmail(email) };
     setErrors(nextErrors);
@@ -374,7 +582,36 @@ export function ResendVerificationForm() {
       focusFirstError(nextErrors, ['email']);
       return;
     }
-    submit();
+    setNotice(null);
+    setPending(true);
+    try {
+      const { error } = await authClient.sendVerificationEmail({
+        email: email.trim(),
+        callbackURL: '/profile',
+      });
+      if (error) {
+        setNotice({
+          tone: 'error',
+          title: "Couldn't resend the email",
+          message: friendlyAuthError(error, 'Could not resend the verification email. Please try again.'),
+        });
+        return;
+      }
+      setNotice({
+        tone: 'success',
+        title: 'Verification email requested',
+        message:
+          'If an account exists and still needs verification, a fresh link is on its way. Check spam or promotions if it does not arrive.',
+      });
+    } catch {
+      setNotice({
+        tone: 'error',
+        title: "Couldn't resend the email",
+        message: 'Something went wrong while resending the verification email. Please try again.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (

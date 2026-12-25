@@ -47,7 +47,7 @@ Write-Host "[4/5] Packing..." -ForegroundColor Cyan
 $stage = "$env:TEMP\intcp-stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory $stage | Out-Null
-foreach ($item in 'app','components','lib','public','package.json','package-lock.json','next.config.ts','postcss.config.mjs','tailwind.config.ts','tsconfig.json','next-env.d.ts') {
+foreach ($item in 'app','components','lib','public','db','scripts','deploy','docker-compose.yml','package.json','package-lock.json','next.config.ts','postcss.config.mjs','tailwind.config.ts','tsconfig.json','next-env.d.ts') {
     Copy-Item "$ROOT\$item" "$stage\" -Recurse -Force
 }
 $archive = "$ROOT\intcp-deploy.tar.gz"
