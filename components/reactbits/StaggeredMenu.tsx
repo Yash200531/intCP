@@ -34,8 +34,11 @@ import { gsap } from 'gsap';
 export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
-  link: string;
+  link?: string;
   current?: boolean;
+  /** Action items (e.g. sign out) render as a button instead of a link. */
+  onClick?: () => void;
+  disabled?: boolean;
 }
 
 export interface StaggeredMenuSocialItem {
@@ -478,7 +481,21 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
               );
               return (
                 <li className="sm-panel-itemWrap" key={it.label + idx}>
-                  {it.link.startsWith('/') ? (
+                  {it.onClick ? (
+                    <button
+                      type="button"
+                      className={itemClass}
+                      aria-label={it.ariaLabel}
+                      data-index={idx + 1}
+                      disabled={it.disabled}
+                      onClick={() => {
+                        onOpenChange(false);
+                        it.onClick?.();
+                      }}
+                    >
+                      {inner}
+                    </button>
+                  ) : it.link?.startsWith('/') ? (
                     <Link
                       href={it.link}
                       className={itemClass}
@@ -491,7 +508,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                     </Link>
                   ) : (
                     <a
-                      href={it.link}
+                      href={it.link ?? '#'}
                       className={itemClass}
                       aria-label={it.ariaLabel}
                       aria-current={it.current ? 'page' : undefined}
@@ -551,7 +568,9 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope .sm-panel-inner { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; min-height: 0; }
 .sm-scope .sm-panel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.65rem; }
 .sm-scope .sm-panel-itemWrap { position: relative; overflow: hidden; line-height: 1; }
-.sm-scope a.sm-panel-item { position: relative; color: var(--ink); font-weight: 600; font-size: clamp(2rem, 7vw, 3rem); cursor: pointer; line-height: 1.08; letter-spacing: -0.03em; text-transform: uppercase; transition: color 200ms ease; display: inline-block; text-decoration: none; padding-right: 1.9em; max-width: 100%; }
+.sm-scope a.sm-panel-item, .sm-scope button.sm-panel-item { position: relative; color: var(--ink); font-weight: 600; font-size: clamp(2rem, 7vw, 3rem); cursor: pointer; line-height: 1.08; letter-spacing: -0.03em; text-transform: uppercase; transition: color 200ms ease; display: inline-block; text-decoration: none; padding-right: 1.9em; max-width: 100%; }
+.sm-scope button.sm-panel-item { background: transparent; border: 0; padding: 0; padding-right: 1.9em; font: inherit; text-align: left; }
+.sm-scope button.sm-panel-item:disabled { opacity: 0.6; cursor: wait; }
 .sm-scope .sm-panel-itemLabel { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
 .sm-scope .sm-panel-item:hover, .sm-scope .sm-panel-item:focus-visible { color: var(--sm-accent); }
 .sm-scope a.sm-panel-item[aria-current='page'] { color: var(--sm-accent); }

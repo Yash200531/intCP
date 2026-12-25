@@ -106,7 +106,12 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const session = useSession();
-  const next = safeNextPath(searchParams.get('next'));
+  const nextParam = searchParams.get('next');
+  const validatedNext = safeNextPath(nextParam);
+  // Login now lands on home by default instead of /profile; an explicit
+  // safe ?next= target (e.g. the route guard's) is still honoured.
+  const next =
+    validatedNext === '/profile' && nextParam !== '/profile' ? '/' : validatedNext;
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -165,7 +170,8 @@ export function LoginForm() {
     }
   };
 
-  const signupHref = next === '/profile' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`;
+  const signupHref =
+    next === '/' || next === '/profile' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`;
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">

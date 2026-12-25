@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import ThemeToggle from '@/components/ThemeToggle';
 import StaggeredMenu from '@/components/reactbits/StaggeredMenu';
 import { useSession } from '@/components/auth/useSession';
+import { authClient } from '@/lib/auth-client';
 
 const NAV_TABS = [
   { name: 'Home', path: '/' },
@@ -37,9 +38,11 @@ function avatarInitials(name: string): string {
 
 export default function Navigation() {
   const pathname = usePathname();
+  const router = useRouter();
   const { resolvedTheme } = useTheme();
   const session = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Close the menu whenever the route changes (render-time adjustment
   // pattern — avoids an effect-triggered extra render).
@@ -47,6 +50,26 @@ export default function Navigation() {
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setMenuOpen(false);
+  }
+
+  // Instant menu sign-out: no confirmation step and no artificial delay.
+  // The pending flag also guards against double-clicks.
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setMenuOpen(false);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) return;
+      if (pathname?.startsWith('/profile')) {
+        router.replace('/');
+      }
+      router.refresh();
+    } catch {
+      // Leave the session state untouched if the request fails.
+    } finally {
+      setSigningOut(false);
+    }
   }
 
   function isActive(href: string): boolean {
@@ -70,7 +93,8 @@ export default function Navigation() {
           {
             label: 'Sign out',
             ariaLabel: 'Sign out',
-            link: '/profile#sign-out',
+            onClick: handleSignOut,
+            disabled: signingOut,
             current: false,
           },
         ]
