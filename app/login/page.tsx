@@ -13,7 +13,7 @@ export default function LoginPage() {
     <AuthShell
       eyebrow="// log in"
       title="Welcome back"
-      description="Log in to continue where you left off — walkthroughs, animations and the playground all work without an account too."
+      description="Log in to continue where you left off — walkthroughs and animations work without an account; signing in adds saved problems and the playground."
     >
       <Suspense fallback={<FormSkeleton />}>
         <LoginForm />

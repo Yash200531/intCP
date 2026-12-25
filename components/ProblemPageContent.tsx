@@ -11,6 +11,7 @@ import DynamicAnimation from '@/components/DynamicAnimation';
 import ExternalResources from '@/components/ExternalResources';
 import ManimEmbed from '@/components/ManimEmbed';
 import LogicPlayground from '@/components/compiler/LogicPlayground';
+import SaveProblemButton from '@/components/auth/SaveProblemButton';
 import { getLogicTemplate } from '@/lib/logicMode';
 import ProblemContentSections from '@/app/problems/[slug]/ProblemContentSections';
 import type { ProblemData } from '@/lib/problems';
@@ -165,6 +166,9 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
               </span>
               <span className="inline-flex items-center rounded-full border border-hairline bg-canvas-parchment px-2.5 py-0.5 font-mono text-xs font-medium text-ink-muted-80">
                 #{problem.number}
+              </span>
+              <span className="ml-auto">
+                <SaveProblemButton slug={problem.slug} title={problem.title} />
               </span>
             </div>
             <h1 className="text-[32px] font-semibold leading-[1.15] tracking-tight text-ink">{problem.title}</h1>

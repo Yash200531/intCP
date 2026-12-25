@@ -113,8 +113,8 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
           </div>
 
           <p className="mx-auto mt-5 max-w-[420px] px-2 text-center text-xs leading-relaxed text-ink-muted-48">
-            Problems, animations and the playground need no account — signing in powers your saved
-            progress across devices.{' '}
+            Problems and animations need no account — signing in adds saved problems, the playground
+            and your progress across devices.{' '}
             <Link
               href="/problems"
               className="font-medium text-primary underline-offset-4 hover:text-primary-focus hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"

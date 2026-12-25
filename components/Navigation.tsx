@@ -14,10 +14,13 @@ const NAV_TABS = [
   { name: 'Problems', path: '/problems' },
   { name: 'Collections', path: '/collections' },
   { name: 'Manim', path: '/manim' },
-  { name: 'Playground', path: '/playground' },
   { name: "Let's Talk", path: '/lets-talk' },
   { name: 'About', path: '/about' },
 ];
+
+// Playground is login-only and no longer a menu tab for anyone; for
+// signed-in users it lives inside Yours, which takes Playground's old
+// slot (right after Manim) in the menu tab list below.
 
 // Exact social links already used in the footer/about sections.
 const SOCIAL_ITEMS = [
@@ -61,7 +64,11 @@ export default function Navigation() {
     try {
       const { error } = await authClient.signOut();
       if (error) return;
-      if (pathname?.startsWith('/profile')) {
+      if (
+        pathname?.startsWith('/profile') ||
+        pathname?.startsWith('/yours') ||
+        pathname?.startsWith('/playground')
+      ) {
         router.replace('/');
       }
       router.refresh();
@@ -115,6 +122,17 @@ export default function Navigation() {
           ]
         : [];
 
+  // Yours appears only after a successful login, in the slot the
+  // Playground tab used to hold (right after Manim).
+  const tabs =
+    session.status === 'authenticated' && session.user
+      ? [
+          ...NAV_TABS.slice(0, 4),
+          { name: 'Yours', path: '/yours' },
+          ...NAV_TABS.slice(4),
+        ]
+      : NAV_TABS;
+
   const menuItems = [
     {
       label: 'Search problems',
@@ -122,7 +140,7 @@ export default function Navigation() {
       link: '/problems#problems-search',
       current: false,
     },
-    ...NAV_TABS.map((tab) => ({
+    ...tabs.map((tab) => ({
       label: tab.name,
       ariaLabel: tab.name,
       link: tab.path,

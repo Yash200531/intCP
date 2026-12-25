@@ -1,14 +1,31 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { auth } from '@/lib/auth';
 import JavaPlayground from '@/components/compiler/JavaPlayground';
 
 export const metadata: Metadata = {
   title: 'Java Playground — intCP',
   description:
     'Write, compile and run Java entirely in your browser. Full-code mode with Scanner input, plus just-logic practice inside walkthroughs. No server execution, no upload.',
+  robots: { index: false, follow: false },
 };
 
-export default function PlaygroundPage() {
+/**
+ * Server-side gate, same pattern as /profile: the playground is for
+ * signed-in users only. Guests go straight to /login?next=/playground
+ * and return here after signing in. (The just-logic editors inside
+ * walkthroughs stay public — this gates only the full-code page.)
+ */
+export default async function PlaygroundPage() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    redirect('/login?next=%2Fplayground');
+  }
   return (
     <div className="mx-auto max-w-container px-6 py-12">
       <header className="mb-10 max-w-[720px]">

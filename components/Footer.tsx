@@ -1,18 +1,33 @@
+'use client';
+
 import Link from 'next/link';
 import FooterLogo from '@/components/FooterLogo';
+import { useSession } from '@/components/auth/useSession';
 
 const INTERNAL_LINKS = [
   { name: 'Home', href: '/' },
   { name: 'Problems', href: '/problems' },
   { name: 'Collections', href: '/collections' },
   { name: 'Manim', href: '/manim' },
-  { name: 'Playground', href: '/playground' },
   { name: "Let's Talk", href: '/lets-talk' },
   { name: 'About', href: '/about' },
 ];
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const session = useSession();
+
+  // Playground is login-only and lives inside Yours now: no Playground
+  // link for anyone here, and Yours appears only after a successful
+  // login, in Playground's old slot (right after Manim).
+  const links =
+    session.status === 'authenticated' && session.user
+      ? [
+          ...INTERNAL_LINKS.slice(0, 4),
+          { name: 'Yours', href: '/yours' },
+          ...INTERNAL_LINKS.slice(4),
+        ]
+      : INTERNAL_LINKS;
 
   return (
     <footer className="relative z-10 border-t border-hairline bg-canvas-parchment/60">
@@ -26,7 +41,7 @@ export default function Footer() {
 
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <ul className="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 p-0 list-none">
-            {INTERNAL_LINKS.map((link) => (
+            {links.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
