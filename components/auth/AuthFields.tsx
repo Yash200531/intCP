@@ -36,7 +36,7 @@ interface FieldProps {
   error?: string;
   /** Extra control rendered on the label row (e.g. a "Forgot password?" link). */
   labelAction?: ReactNode;
-  /** Coffee variant: bolder label, used only on /login and /signup. */
+  /** Coffee variant: bolder label, used on the coffee auth pages (login/signup/forgot/verify). */
   coffee?: boolean;
   children: ReactNode;
 }

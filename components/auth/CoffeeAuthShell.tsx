@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import CoffeeNextSwitchLink from './CoffeeNextSwitchLink';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 
@@ -9,15 +10,17 @@ interface CoffeeAuthShellProps {
   switchPrompt: string;
   switchHref: string;
   switchLabel: string;
+  /** When true, the switch href is resolved on the client from ?next= so the page can stay static (used by /login only). */
+  switchUsesNext?: boolean;
   children: ReactNode;
 }
 
 const SHOWCASE_ROWS = ['Intuition first', 'Approach, step by step', 'Dry run you can replay'];
 
 /**
- * Bright split-panel shell for /login and /signup only: an orange brand
- * panel beside a calm form panel. All artwork and copy are intCP's own.
- * Other auth pages keep the existing AuthShell.
+ * Bright split-panel shell for /login, /signup, /forgot-password and
+ * /verify-email: an orange brand panel beside a calm form panel. All
+ * artwork and copy are intCP's own. Reset/profile keep AuthShell.
  */
 export default function CoffeeAuthShell({
   title,
@@ -25,6 +28,7 @@ export default function CoffeeAuthShell({
   switchPrompt,
   switchHref,
   switchLabel,
+  switchUsesNext = false,
   children,
 }: CoffeeAuthShellProps) {
   return (
@@ -92,15 +96,37 @@ export default function CoffeeAuthShell({
                 int<span className="text-primary">CP</span>
               </p>
             </div>
-            <p className="text-sm text-ink-muted-80">
-              {switchPrompt}{' '}
-              <Link
-                href={switchHref}
-                className="font-semibold text-ink underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            {switchUsesNext ? (
+              <Suspense
+                fallback={
+                  <p className="text-sm text-ink-muted-80">
+                    {switchPrompt}{' '}
+                    <Link
+                      href={switchHref}
+                      className="font-semibold text-ink underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
+                      {switchLabel}
+                    </Link>
+                  </p>
+                }
               >
-                {switchLabel}
-              </Link>
-            </p>
+                <CoffeeNextSwitchLink
+                  prompt={switchPrompt}
+                  label={switchLabel}
+                  defaultHref={switchHref}
+                />
+              </Suspense>
+            ) : (
+              <p className="text-sm text-ink-muted-80">
+                {switchPrompt}{' '}
+                <Link
+                  href={switchHref}
+                  className="font-semibold text-ink underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  {switchLabel}
+                </Link>
+              </p>
+            )}
           </div>
 
           <div className="mx-auto mt-10 w-full max-w-[420px] sm:mt-14">

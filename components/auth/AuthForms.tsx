@@ -156,7 +156,7 @@ export function LoginForm() {
         return;
       }
       setDone(true);
-      await wait(650);
+      await wait(350);
       router.replace(next);
       router.refresh();
     } catch {
@@ -255,7 +255,7 @@ export function SignupForm() {
         return;
       }
       setDone(true);
-      await wait(650);
+      await wait(350);
       // Pending until verified: no session exists yet, so send the user
       // to the verify page (with the address prefilled for resend).
       router.replace(`/verify-email?email=${encodeURIComponent(email.trim())}`);
@@ -403,13 +403,13 @@ export function ForgotPasswordForm() {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <FormNotice notice={notice} />
-      <EmailField
+      <EmailField coffee
         value={email}
         onChange={setEmail}
         onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
         error={errors.email}
       />
-      <AuthSubmitButton pending={pending} label="Email me a reset link" pendingLabel="Sending…" success={done} successLabel="Link sent" />
+      <AuthSubmitButton coffee pending={pending} label="Email me a reset link" pendingLabel="Sending…" success={done} successLabel="Link sent" />
       <SwitchLine prompt="Remembered it?" href="/login" linkLabel="Back to log in" />
     </form>
   );
@@ -588,6 +588,63 @@ export function VerifyEmailTokenHandler() {
   );
 }
 
+export function VerifyEmailAutoRedirect() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const token = searchParams.get('token');
+  const callbackURL = safeNextPath(searchParams.get('callbackURL'));
+  const started = useRef(false);
+
+  useEffect(() => {
+    // With a token in the URL, VerifyEmailTokenHandler owns verification
+    // and the redirect (unchanged behaviour).
+    if (token || started.current) return;
+    let cancelled = false;
+
+    const check = async () => {
+      if (cancelled || started.current) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const { data } = await authClient.getSession();
+        if (cancelled || started.current) return;
+        const user = data?.user as { emailVerified?: boolean } | undefined;
+        if (user && Boolean(user.emailVerified)) {
+          started.current = true;
+          router.replace(callbackURL);
+          router.refresh();
+        }
+      } catch {
+        // Session check failed (network/DB): keep waiting and retry on
+        // the next poll/focus — never redirect on an unverified guess.
+      }
+    };
+
+    // Runs on mount, so a manual refresh is checked immediately; then
+    // polls + focus/visibility checks catch verification completed in
+    // another tab (e.g. the emailed link) without a refresh.
+    void check();
+    const interval = window.setInterval(() => {
+      void check();
+    }, 4000);
+    const onFocus = () => {
+      void check();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [token, callbackURL, router]);
+
+  return null;
+}
+
 export function ResendVerificationForm() {
   const searchParams = useSearchParams();
   const [pending, setPending] = useState(false);
@@ -642,14 +699,14 @@ export function ResendVerificationForm() {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       <FormNotice notice={notice} />
-      <EmailField
+      <EmailField coffee
         value={email}
         onChange={setEmail}
         onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
         error={errors.email}
         hint="Enter the address you signed up with."
       />
-      <AuthSubmitButton pending={pending} label="Resend verification email" pendingLabel="Sending…" success={done} successLabel="Requested" />
+      <AuthSubmitButton coffee pending={pending} label="Resend verification email" pendingLabel="Sending…" success={done} successLabel="Requested" />
     </form>
   );
 }
