@@ -363,7 +363,7 @@ export async function sendResetPasswordMail(data: MailHookData, request?: Reques
 
 
 /**
- * One-time welcome mail (welcome@intcp.online).
+ * One-time welcome mail (delivered to each verified user once).
  *
  * Sent exactly once per verified user, tracked in "welcomeMailSend"
  * (unique per user, see db/welcome-mail-schema.sql; the table is also
@@ -374,15 +374,18 @@ export async function sendResetPasswordMail(data: MailHookData, request?: Reques
  * no endpoint that can trigger this mail, and unverified users never
  * reserve a row, so verification later still sends it once.
  *
- * From welcome@intcp.online, BCC welcome@intcp.online (the owner's
- * copy lands in the same iCloud inbox the address belongs to — this
- * welcome carries no secret links, unlike verification/reset mail,
- * which keeps From no-reply@ with no copies), Reply-To help@.
+ * From no-reply@intcp.online (same sender as verification/reset —
+ * Apple SMTP accepts it; welcome@intcp.online is not yet linked as a
+ * Send From identity and was rejected with 550 EENVELOPE), BCC
+ * welcome@intcp.online (the owner's copy lands in the same iCloud
+ * inbox the address belongs to — this welcome carries no secret
+ * links, unlike verification/reset mail, which keeps no copies),
+ * Reply-To help@.
  * A definite transport failure releases the reservation so the next
  * sign-in can retry; a successful hand-off keeps it forever.
  */
 
-const WELCOME_FROM = "welcome@intcp.online";
+const WELCOME_BCC = "welcome@intcp.online";
 
 let ensureWelcomePromise: Promise<void> | null = null;
 
@@ -492,7 +495,7 @@ function welcomeHtml(name: string): string {
     ) + "</tr>" +
     // footer
     '<tr>' + cell(
-      '<p style="margin:0;padding-top:20px;border-top:1px solid #e4e4e7;font-size:12px;line-height:1.6;color:#a1a1aa;">You are receiving this one-time welcome because your intCP email was verified. Verification and password-reset mail comes separately from no-reply@intcp.online.</p>',
+      '<p style="margin:0;padding-top:20px;border-top:1px solid #e4e4e7;font-size:12px;line-height:1.6;color:#a1a1aa;">You are receiving this one-time welcome because your intCP email was verified. Verification and password-reset mail also comes from no-reply@intcp.online.</p>',
       "padding:8px 40px 36px;",
     ) + "</tr>" +
     "</table>" +
@@ -538,9 +541,9 @@ export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
 
     try {
       await transporter.sendMail({
-        from: "intCP <" + WELCOME_FROM + ">",
+        from: "intCP <" + fromAddress() + ">",
         to: email,
-        bcc: WELCOME_FROM,
+        bcc: WELCOME_BCC,
         replyTo: REPLY_TO,
         subject: "Welcome to intCP",
         text: welcomeText(greetingText),
@@ -568,8 +571,8 @@ export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
             subject: "Welcome to intCP",
             text: welcomeText(greetingText),
             html: welcomeHtml(greeting),
-            from: "intCP <" + WELCOME_FROM + ">",
-            bcc: WELCOME_FROM,
+            from: "intCP <" + fromAddress() + ">",
+            bcc: WELCOME_BCC,
             replyTo: REPLY_TO,
           }) + "\n",
           "utf8",
