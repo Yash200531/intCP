@@ -1,0 +1,94 @@
+/* Own-code styles for StrokeText (see StrokeText.tsx). Colours come
+   from the site's design tokens so light/dark both follow the theme:
+   terracotta outline + brand segment, ink fill elsewhere. */
+
+.strokeText {
+  display: inline-block;
+  width: 100%;
+  max-width: 620px;
+  font-family: var(--font-display);
+}
+
+.strokeTextSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-display);
+}
+
+/* Settled state (also the no-JS / pre-arm state): plain readable
+   filled letters, no outline overlay. */
+.strokeTextFillLayer {
+  fill: var(--ink);
+}
+
+.strokeTextFill.toneBrand {
+  fill: var(--primary);
+}
+
+.strokeTextStrokeLayer {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.strokeTextGlyph {
+  fill: none;
+}
+
+/* Armed (client-measured): outline draws on per glyph, then the
+   fill floods in behind it. Before arming, delays keep the fill
+   layer hidden via the backwards fill of the animation below. */
+.strokeText.isArmed .strokeTextStrokeLayer {
+  opacity: 1;
+}
+
+.strokeText.isArmed .strokeTextGlyph {
+  animation-name: strokeTextDraw;
+  animation-duration: var(--stroke-draw, 1.4s);
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  animation-fill-mode: both;
+}
+
+.strokeText.isArmed .strokeTextFill {
+  opacity: 0;
+  animation-name: strokeTextFillIn;
+  animation-duration: var(--stroke-fill, 0.45s);
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+@keyframes strokeTextDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes strokeTextFillIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: plain heading, no stroke animation at all. */
+@media (prefers-reduced-motion: reduce) {
+  .strokeTextStrokeLayer {
+    display: none;
+  }
+
+  .strokeText.isArmed .strokeTextGlyph,
+  .strokeText.isArmed .strokeTextFill {
+    animation: none;
+  }
+
+  .strokeText.isArmed .strokeTextFill {
+    opacity: 1;
+  }
+}

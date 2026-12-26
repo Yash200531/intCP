@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import ComplexityReveal from '@/components/ComplexityReveal';
+import StrokeText from '@/components/reactbits/StrokeText';
 import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complexityReveal';
 
 const DIFFICULTY_COLORS: Record<string, string> = {
@@ -123,22 +124,15 @@ export default function ProblemsPage() {
     <div className="mx-auto max-w-container px-6 py-12">
       {/* Page Header */}
       <header className="mb-12 max-w-[680px]">
-        <span className="text-sm font-mono text-ink-muted-48">
-          {'// explore how people think through problems'}
-        </span>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">
-          <span className="inline-flex items-baseline">
-            <span className="text-ink">int</span>
-            <span className="text-primary font-bold">CP</span>
-          </span>{' '}
-          walkthroughs
+        <h1 aria-label="intCP Walkthroughs" className="text-ink">
+          <StrokeText
+            segments={[
+              { text: 'int' },
+              { text: 'CP', tone: 'brand' },
+              { text: ' Walkthroughs' },
+            ]}
+          />
         </h1>
-        <p className="mt-3 text-[17px] text-ink-muted-80 leading-[1.47]">
-          Each walkthrough explores the <strong>thought process</strong> behind a
-          solution: the initial intuition, alternative approaches, common mistakes,
-          and the reasoning that leads to the final implementation. Use the filters
-          below to find problems by difficulty or algorithmic pattern.
-        </p>
       </header>
 
       {/* Search and Filter Controls */}
