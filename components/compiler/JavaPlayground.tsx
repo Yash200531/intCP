@@ -1263,61 +1263,62 @@ export default function JavaPlayground({
               ))
             )}
           </div>
-          {showFailureReport ? (
-        reportComposerOpen ? (
-          <div className="mt-3 rounded-xl border border-hairline bg-canvas-parchment/60 p-3 sm:p-4">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="m-0 text-sm font-semibold text-ink">Report this issue</p>
-              <button
-                type="button"
-                onClick={() => setReportOpen(false)}
-                className="shrink-0 rounded text-xs font-medium text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                Cancel
-              </button>
-            </div>
-            <GhostComposer
-              value={reportDraft}
-              onChange={setReportDraft}
-              onSend={sendFailureReport}
-              suggestions={reportSuggestions}
-              placeholder="Describe what happened…"
-              ariaLabel="Issue report to intCP support"
-              sendLabel="Send report"
-              autoFocus
-            />
-          </div>
-        ) : reportSent ? (
-          <div
-            role="status"
-            className="mt-3 flex items-center gap-2 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3 text-sm text-ink"
-          >
-            <Check size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>Issue sent — we’ll reply in your Yours inbox.</span>
-          </div>
-        ) : (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="m-0 text-sm font-medium text-ink">Having any issues? Write to us</p>
-              <p className="m-0 mt-0.5 text-xs leading-relaxed text-ink-muted-80">
-                Tell us what failed — we reply in your Yours inbox, and the admin gets an email notice.
-              </p>
-            </div>
-            <SlingButton
-              label="Report issue"
-              ariaLabel="Report this issue to intCP support"
-              onFire={openFailureReport}
-            />
-          </div>
-        )
-      ) : null}
 
       <p className="m-0 mt-3 text-xs leading-relaxed text-ink-muted-48">
             “Runnable practice” templates print the walkthrough’s expected output as-is. “Walkthrough logic”
             imports that walkthrough’s Java Solution with a Main TODO to hook your call into.
           </p>
         </div>
+
       )}
+  {showFailureReport ? (
+reportComposerOpen ? (
+  <div className="mt-3 rounded-xl border border-hairline bg-canvas-parchment/60 p-3 sm:p-4">
+    <div className="mb-2 flex items-center justify-between gap-3">
+      <p className="m-0 text-sm font-semibold text-ink">Report this issue</p>
+      <button
+        type="button"
+        onClick={() => setReportOpen(false)}
+        className="shrink-0 rounded text-xs font-medium text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        Cancel
+      </button>
+    </div>
+    <GhostComposer
+      value={reportDraft}
+      onChange={setReportDraft}
+      onSend={sendFailureReport}
+      suggestions={reportSuggestions}
+      placeholder="Describe what happened…"
+      ariaLabel="Issue report to intCP support"
+      sendLabel="Send report"
+      autoFocus
+    />
+  </div>
+) : reportSent ? (
+  <div
+    role="status"
+    className="mt-3 flex items-center gap-2 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3 text-sm text-ink"
+  >
+    <Check size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
+    <span>Issue sent — we’ll reply in your Yours inbox.</span>
+  </div>
+) : (
+  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3">
+    <div className="min-w-0 flex-1">
+      <p className="m-0 text-sm font-medium text-ink">Having any issues? Write to us</p>
+      <p className="m-0 mt-0.5 text-xs leading-relaxed text-ink-muted-80">
+        Tell us what failed — we reply in your Yours inbox, and the admin gets an email notice.
+      </p>
+    </div>
+    <SlingButton
+      label="Report issue"
+      ariaLabel="Report this issue to intCP support"
+      onFire={openFailureReport}
+    />
+  </div>
+)
+      ) : null}
 
       {settingsOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Editor settings">

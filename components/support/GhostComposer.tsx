@@ -84,7 +84,16 @@ export default function GhostComposer({
   }, [value]);
 
   useEffect(() => {
-    if (autoFocus) textareaRef.current?.focus();
+    if (!autoFocus) return;
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.focus();
+    // A prefilled draft (playground failure summary) must start with the
+    // caret at the end, where the ghost sits — otherwise Tab/ArrowRight
+    // acceptance can never fire for the first suggestion.
+    ta.selectionStart = ta.value.length;
+    ta.selectionEnd = ta.value.length;
+    setCaretAtEnd(true);
   }, [autoFocus]);
 
   const activeGhost = value.trim() ? ghost : '';
