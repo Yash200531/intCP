@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { dbPool } from "./db";
 import { extractClientIp, hashIp } from "./client-ip";
+import { ensureAdminTables } from "./admin";
 import {
   canonicalEmail,
   hasEmailAliasVariant,
@@ -209,6 +210,7 @@ export async function guardBeforeAuth(
   const client = await dbPool.connect();
   try {
     await ensureHardeningTables();
+    await ensureAdminTables();
     await client.query("begin");
     await client.query("select pg_advisory_xact_lock(hashtext($1))", [
       "intcp-guard-id:" + purpose + ":" + info.identifier,
@@ -228,6 +230,35 @@ export async function guardBeforeAuth(
       await client.query("commit");
       return response;
     };
+
+    // Admin-panel block (lib/admin.ts): a blocked email/username cannot
+    // sign in or sign up again, even after the account row is gone.
+    // Reset/verification-resend stay generic so blocked addresses are
+    // not enumerable through those endpoints.
+    if ((purpose === "sign-in" || purpose === "sign-up" || purpose === "reset-request" || purpose === "verify-resend") && (info.email || info.username)) {
+      const blockedRow = await client.query(
+        'select id from "adminBlockedUser" where ($1::text is not null and lower(email) = $1) or ($2::text is not null and lower(username) = $2) limit 1',
+        [info.email, info.username],
+      );
+      if (blockedRow.rows.length > 0) {
+        if (purpose === "reset-request" || purpose === "verify-resend") {
+          return commitBlock(
+            jsonResponse(
+              200,
+              purpose === "reset-request"
+                ? { status: true, message: "If this email exists in our system, check your email for the reset link" }
+                : { status: true },
+            ),
+          );
+        }
+        return commitBlock(
+          jsonResponse(403, {
+            code: "ACCOUNT_BLOCKED",
+            message: "This account is blocked on intCP. Contact help@intcp.online if you think this is a mistake.",
+          }),
+        );
+      }
+    }
 
     if (purpose === "sign-up" && info.email) {
       if (isDisposableEmail(info.email)) {

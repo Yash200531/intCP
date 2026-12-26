@@ -6,6 +6,7 @@ import Toast from '@/components/Toast';
 import Navigation from '@/components/Navigation';
 import RouteScrollManager from '@/components/RouteScrollManager';
 import Footer from '@/components/Footer';
+import CookieBanner from '@/components/CookieBanner';
 import './globals.css';
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,7 @@ export default function RootLayout({
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
             <Footer />
             <Toast />
+            <CookieBanner />
           </ToastProvider>
         </ThemeProvider>
       </body>

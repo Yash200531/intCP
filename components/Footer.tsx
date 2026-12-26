@@ -65,6 +65,16 @@ export default function Footer() {
               </a>
             </li>
             <li>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('intcp:open-cookie-settings'))}
+                aria-label="Open cookie settings"
+                className="cursor-pointer rounded text-xs text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                Cookie settings
+              </button>
+            </li>
+            <li>
               <a href="mailto:help@intcp.online" aria-label="Email help@intcp.online" className="rounded text-xs text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                 Email
               </a>

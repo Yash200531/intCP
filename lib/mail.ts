@@ -361,6 +361,57 @@ export async function sendResetPasswordMail(data: MailHookData, request?: Reques
   }
 }
 
+/**
+ * Admin newsletter send (lib/admin.ts). Admin-initiated, so it does not
+ * use the per-email anti mail-bombing slots above; the panel caps each
+ * send, records every recipient, and audits the campaign instead.
+ * Same iCloud SMTP identity and local-test capture transport as the
+ * auth mail. Returns true only on a successful transport hand-off.
+ */
+export async function sendNewsletterMail(mail: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<boolean> {
+  const email = normalizeEmail(mail.to);
+  if (!isValidEmail(email)) return false;
+  const transporter = createTransporter();
+  if (!transporter) {
+    console.error("[intcp-mail] newsletter mail not sent (transport not configured)");
+    return false;
+  }
+  const from = "intCP <" + fromAddress() + ">";
+  try {
+    await transporter.sendMail({
+      from,
+      to: email,
+      replyTo: REPLY_TO,
+      subject: mail.subject.slice(0, 200),
+      text: mail.text,
+      headers: {
+        "List-Unsubscribe": "<mailto:help@intcp.online?subject=Unsubscribe%20intCP%20newsletter>",
+      },
+    });
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code ?? "";
+    console.error("[intcp-mail] newsletter mail failed" + (code ? " (" + code + ")" : ""));
+    return false;
+  }
+  const capture = captureFilePath();
+  if (capture) {
+    try {
+      await appendFile(
+        capture,
+        JSON.stringify({ to: email, subject: mail.subject, text: mail.text, from, replyTo: REPLY_TO, kind: "newsletter" }) + "\n",
+        "utf8",
+      );
+    } catch {
+      console.error("[intcp-mail] capture write failed for newsletter mail");
+    }
+  }
+  return true;
+}
+
 
 /**
  * One-time welcome mail (delivered to each verified user once).
