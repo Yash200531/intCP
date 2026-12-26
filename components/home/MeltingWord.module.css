@@ -1,50 +1,62 @@
-/* Homepage melting-word pilot. Scoped to this section only.
-   Sits open on the sitewide static dotted field (globals.css body
-   background) — no card, no canvas, no extra background layer. */
+/* Homepage hero melting word. Scoped to the hero block only.
+   Sits inside the hero stage on the sitewide static dotted field —
+   no extra card, canvas or background layer. Left-aligned to match
+   the reference composition: small prefix above-left, giant orange
+   word below it. */
 
-.section {
+.heroBlock {
   position: relative;
-  text-align: center;
-  padding: clamp(3.75rem, 8vw, 6.5rem) 1.5rem;
+  text-align: left;
+  width: 100%;
+  max-width: 56rem;
   margin-inline: auto;
-  max-width: 72rem;
 }
 
-.eyebrow {
+.prefix {
   display: flex;
-  width: 100%;
-  justify-content: center;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0 0 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--ink-muted-80);
+  align-items: baseline;
+  gap: 0.1em;
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 4.5vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   user-select: none;
 }
 
-.eyebrowDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: linear-gradient(135deg, var(--primary), var(--home-accent-2, #0f766e));
-  flex: none;
+.prefixAccent {
+  color: var(--primary);
+}
+
+.caret {
+  width: 3px;
+  height: 0.85em;
+  margin-left: 0.18em;
+  background: var(--ink);
+  opacity: 0.75;
+  transform: translateY(0.08em);
+  animation: caretBlink 1.1s steps(1, end) infinite;
+}
+
+@keyframes caretBlink {
+  0%, 55% { opacity: 0.75; }
+  56%, 100% { opacity: 0; }
 }
 
 .giant {
   position: relative;
   display: flex;
   width: 100%;
-  justify-content: center;
+  justify-content: flex-start;
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.9rem, 11.5vw, 8rem);
+  font-size: clamp(2.9rem, 11vw, 8rem);
   line-height: 0.95;
   letter-spacing: -0.03em;
-  color: var(--ink);
+  color: var(--primary);
 }
 
 .sizer {
@@ -58,7 +70,7 @@
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   white-space: nowrap;
   user-select: none;
   pointer-events: none;
@@ -73,23 +85,19 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.4rem, 9vw, 6rem);
+  font-size: clamp(2rem, 8vw, 5rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
-  color: var(--ink);
+  color: var(--primary);
   text-wrap: balance;
-}
-
-.subline {
-  margin: 1.75rem auto 0;
-  max-width: 34rem;
-  font-size: 17px;
-  line-height: 1.47;
-  color: var(--ink-muted-80);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wordLayer {
     will-change: auto;
+  }
+
+  .caret {
+    animation: none;
   }
 }

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
-import HeroBadge from '@/components/HeroBadge';
 import JourneyScrub from '@/components/home/JourneyScrub';
 import MeltingWord from '@/components/home/MeltingWord';
 import HomeSearch from '@/components/home/HomeSearch';
@@ -132,28 +131,28 @@ export default async function HomePage() {
           <div className="relative max-w-container mx-auto px-4 sm:px-6">
             <div className={journey.heroStage}>
             <FadeContent y={10}>
-              <p className="mb-7 flex justify-center" data-hero-eyebrow>
+              <p className="mb-7 flex justify-start" data-hero-eyebrow>
                 <span className={journey.eyebrowPill}>
                   <span aria-hidden="true" className={journey.eyebrowDot} />
                   {'// scroll the field · open-source walkthroughs'}
                 </span>
               </p>
             </FadeContent>
-            <div className="mb-2 relative">
-              <HeroBadge />
+            <div className="mb-2 relative text-left">
+              <MeltingWord />
             </div>
-            <p className="text-sm sm:text-[15px] font-medium text-ink-muted-80 mt-6 mb-4 tracking-tight">
+            <p className="text-left text-sm sm:text-[15px] font-medium text-ink-muted-80 mt-5 mb-4 tracking-tight">
               Learn how people think{' '}
               <span aria-hidden="true" className="text-primary">&middot;</span> Explore multiple approaches{' '}
               <span aria-hidden="true" className="text-primary">&middot;</span> Grow together
             </p>
-            <p className="text-[17px] sm:text-lg text-ink-muted-80 max-w-2xl mx-auto mb-10 leading-[1.47]">
+            <p className="text-left text-[17px] sm:text-lg text-ink-muted-80 max-w-2xl mb-10 leading-[1.47]">
               An open source community for understanding how people solve problems.
               Each walkthrough explores <strong className="text-ink font-semibold">thought processes</strong>,
               alternative approaches, and the reasoning behind every decision. Built for
               everyone who wants to understand the <em className="text-primary font-semibold">how</em> and <em className="text-primary font-semibold">why</em> of algorithmic thinking.
             </p>
-            <div className="flex items-center justify-center gap-4 flex-wrap">
+            <div className="flex items-center justify-start gap-4 flex-wrap">
               <ClickSpark sparkColor="#ffffff"><Link
                 href="/problems"
                 className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill ${journey.ctaPrimary} text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
@@ -179,9 +178,6 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
-
-        {/* ── Homepage melting-word pilot ─────────────────────────── */}
-        <MeltingWord />
 
         {/* ── Beat 1 · By the numbers, in the field ────────────────── */}
         <section id="field-numbers" className="relative py-24 sm:py-32">
