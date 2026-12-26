@@ -1,0 +1,126 @@
+/* Own-code styles for GhostComposer (see GhostComposer.tsx). The shell
+   and mirror share one text metric so the ghost remainder sits exactly
+   where the caret will continue the sentence. */
+
+.shell {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  border: 1px solid var(--hairline);
+  border-radius: 1rem;
+  background: var(--surface-pearl);
+  padding: 0.5rem;
+  transition: border-color 160ms ease;
+}
+
+.shell:focus-within {
+  border-color: var(--primary);
+}
+
+.fieldWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.textarea,
+.mirror {
+  margin: 0;
+  padding: 0.45rem 0.35rem;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: transparent;
+}
+
+.textarea {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 3.4rem;
+  max-height: 150px;
+  resize: none;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--primary);
+  outline: none;
+}
+
+.textarea::placeholder {
+  color: var(--ink-muted-48);
+}
+
+.textarea:disabled {
+  opacity: 0.65;
+}
+
+.ghost {
+  color: var(--ink-muted-48);
+  opacity: 0;
+  animation-name: ghost-fade;
+  animation-duration: 190ms;
+  animation-timing-function: ease;
+  animation-fill-mode: forwards;
+}
+
+@keyframes ghost-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+.error {
+  margin: 0.45rem 0.1rem 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #b91c1c;
+}
+
+:global(.dark) .error {
+  color: #fca5a5;
+}
+
+.retry {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.retry:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.hint {
+  margin: 0.45rem 0.1rem 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted-48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost {
+    animation-duration: 0.01ms;
+    opacity: 0.55;
+  }
+}

@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useToast } from '@/components/ToastProvider';
+import SupportInbox from '@/components/support/SupportInbox';
 import type {
   AdminOverview,
   AdminUserRow,
@@ -127,6 +128,10 @@ export default function AdminPanel(props: Props) {
           </div>
         ))}
       </section>
+
+      <div id="inbox" className="mt-6 scroll-mt-24">
+        <SupportInbox mode="admin" />
+      </div>
 
       <section aria-label="Users" className="docs-card auth-enter mt-6 p-6 sm:p-8" id="users">
         <div className="flex flex-wrap items-center gap-3">

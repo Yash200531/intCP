@@ -1,0 +1,518 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, LifeBuoy, MailPlus, RotateCcw } from 'lucide-react';
+import GhostComposer from './GhostComposer';
+
+/**
+ * SupportInbox — the two-way support conversation panel, shared by the
+ * Yours page (mode="user") and /admin (mode="admin"). Structure follows
+ * Yash's chat-panel reference (header, a context strip, avatar-initial
+ * rows with name + time and message body, and a composer fixed at the
+ * bottom of the thread view) in intCP's own theme: no poll card, no
+ * member counts, no reactions. Message bodies always render as React
+ * text children, never HTML.
+ *
+ * Data comes from /api/support (user) and /api/admin/inbox (admin);
+ * both return the same normalized thread shapes. Opening a thread
+ * marks it read on the viewer's side server-side.
+ */
+
+interface MessageView {
+  id: string;
+  senderRole: 'user' | 'admin';
+  senderName: string;
+  body: string;
+  createdAt: string;
+}
+
+interface ThreadSummary {
+  id: string;
+  subject: string;
+  source: string | null;
+  failureContext: string | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string | null;
+  lastMessagePreview: string | null;
+  lastSenderRole: string | null;
+  unreadForViewer: number;
+  userName: string | null;
+  userUsername: string | null;
+  userDisplayUsername: string | null;
+  userEmail: string | null;
+}
+
+interface ThreadDetail extends ThreadSummary {
+  messages: MessageView[];
+}
+
+const USER_SUGGESTIONS = [
+  'Hi, I need help with the playground.',
+  'The Java engine is not loading for me.',
+  'My code runs but the output is blank.',
+  'I get an error I do not understand. It says:',
+  'Something on the site is not working. It happens when:',
+];
+
+const ADMIN_SUGGESTIONS = [
+  'Thanks for writing in - looking into this now.',
+  'Could you share what you clicked or typed before it failed?',
+  'I have reproduced this and am working on a fix.',
+  'This should be fixed now - please try again and tell me if it still happens.',
+];
+
+function fmtTime(value: string | null): string {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString();
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+async function readJson(res: Response): Promise<Record<string, unknown>> {
+  const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!res.ok) {
+    const message =
+      (typeof data?.error === 'string' ? data.error : null) ??
+      (res.status === 401
+        ? 'Please sign in to continue.'
+        : 'Something went wrong. Please try again.');
+    throw new Error(message);
+  }
+  return data ?? {};
+}
+
+export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
+  const isAdmin = mode === 'admin';
+  const base = isAdmin ? '/api/admin/inbox' : '/api/support';
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<ThreadDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [composingNew, setComposingNew] = useState(false);
+  const [newDraft, setNewDraft] = useState('');
+  const [replyDraft, setReplyDraft] = useState('');
+  const [statusBusy, setStatusBusy] = useState(false);
+  const messagesRef = useRef<HTMLDivElement>(null);
+
+  const unreadTotal = threads.reduce((sum, t) => sum + t.unreadForViewer, 0);
+
+  const fetchList = useCallback(async (): Promise<ThreadSummary[]> => {
+    const res = await fetch(base, { credentials: 'same-origin' });
+    const data = await readJson(res);
+    return Array.isArray(data.threads) ? (data.threads as ThreadSummary[]) : [];
+  }, [base]);
+
+  const loadList = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setThreads(await fetchList());
+    } catch {
+      setLoadError('Your messages could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchList]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchList()
+      .then((list) => {
+        if (!cancelled) setThreads(list);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError('Your messages could not be loaded.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchList]);
+
+  useEffect(() => {
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [detail?.messages.length, selectedId]);
+
+  async function openThread(id: string) {
+    setSelectedId(id);
+    setDetail(null);
+    setDetailLoading(true);
+    setReplyDraft('');
+    try {
+      const res = await fetch(`${base}/${id}`, { credentials: 'same-origin' });
+      const data = await readJson(res);
+      const thread = data.thread as ThreadDetail | undefined;
+      if (thread) {
+        setDetail(thread);
+        setThreads((current) =>
+          current.map((t) => (t.id === id ? { ...t, unreadForViewer: 0 } : t)),
+        );
+      }
+    } catch {
+      setLoadError('This conversation could not be loaded.');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function applyReturnedThread(returned: ThreadDetail, mergeList: boolean) {
+    setDetail(returned);
+    setSelectedId(returned.id);
+    if (mergeList) {
+      setThreads((current) => {
+        const rest = current.filter((t) => t.id !== returned.id);
+        return [
+          {
+            id: returned.id,
+            subject: returned.subject,
+            source: returned.source,
+            failureContext: returned.failureContext,
+            status: returned.status,
+            createdAt: returned.createdAt,
+            updatedAt: returned.updatedAt,
+            lastMessageAt: returned.lastMessageAt,
+            lastMessagePreview: returned.lastMessagePreview,
+            lastSenderRole: returned.lastSenderRole,
+            unreadForViewer: 0,
+            userName: returned.userName,
+            userUsername: returned.userUsername,
+            userDisplayUsername: returned.userDisplayUsername,
+            userEmail: returned.userEmail,
+          },
+          ...rest,
+        ];
+      });
+    }
+  }
+
+  async function sendNew(draft: string) {
+    const res = await fetch(base, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ body: draft }),
+    });
+    const data = await readJson(res);
+    const thread = data.thread as ThreadDetail | undefined;
+    if (!thread) throw new Error('Message sent but could not be loaded. It is saved in your inbox.');
+    setComposingNew(false);
+    applyReturnedThread(thread, true);
+  }
+
+  async function sendReply(draft: string) {
+    if (!selectedId) return;
+    const res = await fetch(`${base}/${selectedId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ body: draft }),
+    });
+    const data = await readJson(res);
+    const thread = data.thread as ThreadDetail | undefined;
+    if (!thread) throw new Error('Message sent but could not be loaded. Refresh to see it.');
+    applyReturnedThread(thread, true);
+  }
+
+  async function toggleStatus() {
+    if (!detail || statusBusy) return;
+    const action = detail.status === 'resolved' ? 'reopen' : 'resolve';
+    setStatusBusy(true);
+    try {
+      const res = await fetch(`${base}/${detail.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action }),
+      });
+      const data = await readJson(res);
+      const thread = data.thread as ThreadDetail | undefined;
+      if (thread) applyReturnedThread(thread, true);
+    } catch {
+      setLoadError('Status could not be updated.');
+    } finally {
+      setStatusBusy(false);
+    }
+  }
+
+  const peerName = (thread: ThreadSummary): string =>
+    isAdmin
+      ? thread.userName ?? thread.userEmail ?? 'Deleted account'
+      : 'intCP support';
+
+  const detailPeerName = detail ? peerName(detail) : '';
+
+  function renderAvatar(role: 'user' | 'admin' | null, name: string) {
+    if (!isAdmin && role === 'admin') {
+      return (
+        <span
+          aria-hidden="true"
+          className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"
+        >
+          <LifeBuoy size={16} />
+        </span>
+      );
+    }
+    return (
+      <span
+        aria-hidden="true"
+        className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas-parchment text-[11px] font-semibold text-ink-muted-80"
+      >
+        {initials(name)}
+      </span>
+    );
+  }
+
+  return (
+    <section aria-label={isAdmin ? 'Message inbox' : 'Inbox'} className="docs-card p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 flex items-center gap-2 text-[22px] font-semibold tracking-tight text-ink">
+            {isAdmin ? 'Message inbox' : 'Inbox'}
+            {unreadTotal > 0 ? (
+              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-white">
+                {unreadTotal}
+              </span>
+            ) : null}
+          </h2>
+          <p className="m-0 mt-1 text-sm leading-relaxed text-ink-muted-80">
+            {isAdmin
+              ? 'Every support thread, newest first. Opening a thread marks it read for you.'
+              : 'Write to us here about anything on intCP - replies land in this inbox.'}
+          </p>
+        </div>
+        {!isAdmin ? (
+          <button
+            type="button"
+            onClick={() => setComposingNew((open) => !open)}
+            aria-expanded={composingNew}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            <MailPlus size={15} aria-hidden="true" />
+            Write to us
+          </button>
+        ) : null}
+      </div>
+
+      {!isAdmin && composingNew ? (
+        <div className="mt-4 rounded-2xl border border-hairline bg-canvas-parchment/50 p-3 sm:p-4">
+          <p className="m-0 mb-2 text-sm font-medium text-ink">New message to intCP support</p>
+          <GhostComposer
+            value={newDraft}
+            onChange={setNewDraft}
+            onSend={sendNew}
+            suggestions={USER_SUGGESTIONS}
+            placeholder="Write to us…"
+            ariaLabel="New message to intCP support"
+            sendLabel="Send message"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={() => setComposingNew(false)}
+            className="mt-1 rounded text-xs font-medium text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            Cancel
+          </button>
+        </div>
+      ) : null}
+
+      {loadError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3 text-sm text-ink-muted-80">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void loadList()}
+            className="inline-flex items-center gap-1 rounded-pill border border-hairline bg-surface-pearl px-3 py-1 text-xs font-medium text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <RotateCcw size={13} aria-hidden="true" /> Try again
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mt-4 flex flex-col gap-4">
+        <div aria-label={isAdmin ? 'Support threads' : 'Your conversations'}>
+          {loading ? (
+            <div aria-busy="true" className="flex flex-col gap-2">
+              <p role="status" className="sr-only">Loading messages…</p>
+              {[0, 1].map((index) => (
+                <div key={index} aria-hidden="true" className="h-[68px] animate-pulse rounded-xl border border-hairline bg-surface-pearl" />
+              ))}
+            </div>
+          ) : threads.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-hairline px-4 py-8 text-center">
+              <p className="m-0 text-sm font-semibold text-ink">
+                {isAdmin ? 'No support messages yet' : 'No messages yet'}
+              </p>
+              <p className="mx-auto mt-1 max-w-[420px] text-sm leading-relaxed text-ink-muted-80">
+                {isAdmin
+                  ? 'When a signed-in user writes to support, their thread appears here.'
+                  : 'Questions, issues, anything - press “Write to us” and it will be here, with our reply.'}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              {threads.map((thread) => {
+                const name = peerName(thread);
+                const selected = thread.id === selectedId;
+                const unread = thread.unreadForViewer > 0;
+                return (
+                  <button
+                    key={thread.id}
+                    type="button"
+                    onClick={() => void openThread(thread.id)}
+                    aria-current={selected ? 'true' : undefined}
+                    className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                      selected
+                        ? 'border-primary/60 bg-primary/10'
+                        : 'border-hairline bg-surface-pearl hover:border-primary/50'
+                    }`}
+                  >
+                    {renderAvatar(
+                      isAdmin ? 'user' : thread.lastSenderRole === 'admin' ? 'admin' : 'user',
+                      name,
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className={`truncate text-sm ${unread ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>
+                          {name}
+                        </span>
+                        {isAdmin && thread.userEmail ? (
+                          <span className="truncate text-xs font-normal text-ink-muted-48">{thread.userEmail}</span>
+                        ) : null}
+                        <span className="ml-auto shrink-0 text-[11px] text-ink-muted-48">
+                          {fmtTime(thread.lastMessageAt ?? thread.updatedAt)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-sm text-ink-muted-80">
+                        <span className={unread ? 'font-medium text-ink' : undefined}>{thread.subject}</span>
+                        {thread.lastMessagePreview ? (
+                          <span className="text-ink-muted-48"> — {thread.lastMessagePreview}</span>
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      {thread.status === 'resolved' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                          <CheckCircle2 size={11} aria-hidden="true" /> Resolved
+                        </span>
+                      ) : null}
+                      {unread ? (
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                          {thread.unreadForViewer}
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {selectedId ? (
+          <div className="overflow-hidden rounded-2xl border border-hairline">
+            <div className="border-b border-hairline bg-canvas-parchment/70 px-4 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="m-0 truncate text-sm font-semibold text-ink">
+                    {detail ? detail.subject : 'Conversation'}
+                  </p>
+                  <p className="m-0 mt-0.5 truncate text-xs text-ink-muted-80">
+                    {isAdmin && detail
+                      ? `${detail.userName ?? 'Deleted account'}${detail.userDisplayUsername ?? detail.userUsername ? ` (@${detail.userDisplayUsername ?? detail.userUsername})` : ''} · ${detail.userEmail ?? ''}`
+                      : isAdmin
+                        ? 'Support thread'
+                        : 'You and intCP support'}
+                  </p>
+                </div>
+                {isAdmin && detail ? (
+                  <button
+                    type="button"
+                    onClick={() => void toggleStatus()}
+                    disabled={statusBusy}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-hairline bg-surface-pearl px-3 text-xs font-medium text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
+                  >
+                    <CheckCircle2 size={13} aria-hidden="true" />
+                    {detail.status === 'resolved' ? 'Reopen' : 'Mark resolved'}
+                  </button>
+                ) : null}
+              </div>
+              {detail?.failureContext ? (
+                <div className="mt-2.5 rounded-lg border border-hairline bg-surface-pearl px-3 py-2">
+                  <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted-48">
+                    Playground failure
+                  </p>
+                  <p className="m-0 mt-1 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-ink-muted-80">
+                    {detail.failureContext}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            {detailLoading ? (
+              <p role="status" className="m-0 px-4 py-8 text-center text-sm text-ink-muted-80">
+                Loading conversation…
+              </p>
+            ) : detail ? (
+              <>
+                <div ref={messagesRef} className="max-h-[380px] space-y-4 overflow-y-auto bg-surface-pearl px-4 py-4">
+                  {detail.messages.map((message) => {
+                    const own = isAdmin ? message.senderRole === 'admin' : message.senderRole === 'user';
+                    const displayName = own
+                      ? 'You'
+                      : isAdmin
+                        ? message.senderName
+                        : 'intCP support';
+                    return (
+                      <div key={message.id} className="flex items-start gap-2.5">
+                        {renderAvatar(message.senderRole, message.senderName)}
+                        <div className="min-w-0 max-w-[640px]">
+                          <p className="m-0 text-[13px]">
+                            <span className="font-semibold text-ink">{displayName}</span>
+                            <span className="ml-2 text-[11px] text-ink-muted-48">{fmtTime(message.createdAt)}</span>
+                          </p>
+                          <p className="m-0 mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">
+                            {message.body}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="border-t border-hairline bg-canvas-parchment/50 p-3 sm:p-4">
+                  <GhostComposer
+                    key={detail.id}
+                    value={replyDraft}
+                    onChange={setReplyDraft}
+                    onSend={sendReply}
+                    suggestions={isAdmin ? ADMIN_SUGGESTIONS : USER_SUGGESTIONS}
+                    placeholder={isAdmin ? `Reply to ${detailPeerName.split(' ')[0] || 'user'}…` : 'Message intCP support…'}
+                    ariaLabel={isAdmin ? 'Reply to user' : 'Message intCP support'}
+                    sendLabel={isAdmin ? 'Send reply' : 'Send message'}
+                  />
+                </div>
+              </>
+            ) : (
+              <p className="m-0 px-4 py-8 text-center text-sm text-ink-muted-80">
+                This conversation could not be loaded.
+              </p>
+            )}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

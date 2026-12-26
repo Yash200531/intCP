@@ -6,6 +6,7 @@ import { getProblemBySlug, type ProblemData } from '@/lib/problems';
 import type { AuthUser } from './useSession';
 import TextPressure from '@/components/reactbits/TextPressure';
 import MemberCard from '@/components/reactbits/MemberCard';
+import SupportInbox from '@/components/support/SupportInbox';
 
 interface SavedEntry {
   slug: string;
@@ -225,6 +226,10 @@ export default function YoursSections({ user }: { user: AuthUser }) {
           </div>
         )}
       </section>
+
+      <div className="mt-12" id="inbox">
+        <SupportInbox mode="user" />
+      </div>
     </div>
   );
 }
