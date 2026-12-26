@@ -11,7 +11,6 @@ import ClickSpark from '@/components/reactbits/ClickSpark';
 import FadeContent from '@/components/reactbits/FadeContent';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import MaskedHeading from '@/components/reactbits/MaskedHeading';
-import OptionWheel from '@/components/reactbits/OptionWheel';
 
 export const metadata: Metadata = {
   title: 'Collections — intCP',
@@ -87,19 +86,6 @@ export default function CollectionsPage() {
           </span>
         </div>
       </header>
-
-      {/* Collection wheel finder (own piece, revertible on its own) */}
-      <section aria-label="Collection wheel finder" className="mb-12">
-        <OptionWheel
-          items={collections.map(({ collection, problems }) => ({
-            id: collection.id,
-            label: collection.name,
-            count: problems.length,
-          }))}
-          hint="Scroll, drag or use the arrow keys — when the wheel settles, we take you to that collection."
-          ariaLabel="Collection picker. Use up and down arrow keys, scroll, or drag to choose a collection."
-        />
-      </section>
 
       {/* Collection overview */}
       <nav aria-label="Collection index" className="mb-12">
