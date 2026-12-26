@@ -3,7 +3,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AtSign, BadgeCheck, Check, Loader2, LogOut, User } from 'lucide-react';
+import { AtSign, BadgeCheck, LogOut, User } from 'lucide-react';
+import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import { AlertBanner, AuthField, AuthSubmitButton, AuthTextInput, PasswordField } from './AuthFields';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -358,12 +359,12 @@ function SignOutAction() {
         >
           {done ? (
             <>
-              <Check size={18} aria-hidden="true" className="auth-pop" />
+              <LatticeLoader status="done" size={20} />
               Signed out
             </>
           ) : pending ? (
             <>
-              <Loader2 size={18} aria-hidden="true" className="motion-safe:animate-spin" />
+              <LatticeLoader status="working" size={20} />
               Signing out…
             </>
           ) : (

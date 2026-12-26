@@ -5,16 +5,15 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
-  CheckCircle2,
   Circle,
   Eye,
   EyeOff,
   Info,
-  Loader2,
   LockKeyhole,
   Mail,
   type LucideIcon,
 } from 'lucide-react';
+import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import { cn } from '@/lib/utils';
 
 const inputClassName = (hasError: boolean, coffee = false) =>
@@ -296,12 +295,12 @@ export function AuthSubmitButton({ pending, label, pendingLabel, success, succes
     >
       {success ? (
         <>
-          <Check size={18} aria-hidden="true" className="auth-pop" />
+          <LatticeLoader status="done" size={20} />
           {successLabel ?? 'Done'}
         </>
       ) : pending ? (
         <>
-          <Loader2 size={18} aria-hidden="true" className="motion-safe:animate-spin" />
+          <LatticeLoader status="working" size={20} />
           {pendingLabel ?? 'Please wait…'}
         </>
       ) : (
@@ -329,7 +328,6 @@ interface AlertBannerProps {
 }
 
 export function AlertBanner({ tone = 'info', title, children }: AlertBannerProps) {
-  const Icon = tone === 'error' ? AlertCircle : tone === 'success' ? CheckCircle2 : Info;
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
@@ -342,18 +340,13 @@ export function AlertBanner({ tone = 'info', title, children }: AlertBannerProps
             : 'border-hairline border-l-primary bg-canvas-parchment/70 text-ink-muted-80',
       )}
     >
-      <Icon
-        size={18}
-        aria-hidden="true"
-        className={cn(
-          'mt-0.5 shrink-0',
-          tone === 'error'
-            ? 'text-red-700 dark:text-red-300'
-            : tone === 'success'
-              ? 'text-emerald-700 dark:text-emerald-300'
-              : 'text-primary',
-        )}
-      />
+      {tone === 'error' ? (
+        <LatticeLoader status="error" size={20} className="mt-0.5 shrink-0 text-red-700 dark:text-red-300" />
+      ) : tone === 'success' ? (
+        <LatticeLoader status="done" size={20} className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+      ) : (
+        <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+      )}
       <div className="min-w-0">
         {title ? <p className="font-semibold">{title}</p> : null}
         <div className={title ? 'mt-0.5' : undefined}>{children}</div>

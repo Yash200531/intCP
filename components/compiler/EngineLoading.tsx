@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import type { JavaProgress } from '@/lib/javaRunner';
 
 function stageLabel(progress: JavaProgress | null): { title: string; detail: string } {
@@ -39,19 +39,22 @@ export default function EngineLoading({
     <div
       role="status"
       aria-live="polite"
-      className={`flex items-start gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 ${compact ? 'p-3' : 'p-4'}`}
+      className={`rounded-xl border border-hairline bg-canvas-parchment/70 text-primary ${compact ? 'p-3' : 'p-4'}`}
     >
-      <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-primary" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="m-0 text-sm font-semibold text-ink">{title}</p>
-        <p className="m-0 mt-1 text-sm leading-relaxed text-ink-muted-80">{detail}</p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-hairline" aria-hidden="true">
-          <div className="h-full w-2/3 animate-pulse rounded-full bg-primary" />
-        </div>
-        <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
-          Everything runs in your browser in an isolated worker. Nothing is uploaded to a server.
-        </p>
+      <LatticeLoader
+        status="working"
+        size={compact ? 28 : 32}
+        label={title}
+        showTimer
+        className="text-sm font-semibold text-ink"
+      />
+      <p className="m-0 mt-2 text-sm leading-relaxed text-ink-muted-80">{detail}</p>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-hairline" aria-hidden="true">
+        <div className="h-full w-2/3 animate-pulse rounded-full bg-primary" />
       </div>
+      <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
+        Everything runs in your browser in an isolated worker. Nothing is uploaded to a server.
+      </p>
     </div>
   );
 }

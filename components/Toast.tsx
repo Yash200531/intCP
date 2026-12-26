@@ -1,12 +1,7 @@
 'use client';
 
 import { useToast } from '@/components/ToastProvider';
-
-const icons: Record<string, string> = {
-  success: '✓',
-  info: 'ℹ',
-  warning: '⚠',
-};
+import LatticeLoader from '@/components/reactbits/LatticeLoader';
 
 export default function Toast() {
   const { toasts, dismissToast } = useToast();
@@ -23,7 +18,13 @@ export default function Toast() {
           onClick={() => dismissToast(toast.id)}
         >
           <span className="toast-icon" aria-hidden="true">
-            {icons[toast.type] || icons.info}
+            {toast.type === 'success' ? (
+              <LatticeLoader status="done" size={18} />
+            ) : toast.type === 'warning' ? (
+              <LatticeLoader status="error" size={18} />
+            ) : (
+              'ℹ'
+            )}
           </span>
           <span className="toast-msg">{toast.message}</span>
         </div>

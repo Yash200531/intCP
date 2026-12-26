@@ -15,6 +15,7 @@ import {
 import EditorSideTools, { type EditorTool } from '@/components/compiler/EditorSideTools';
 import { fixJavaCode, formatJavaCode } from '@/lib/editorTools';
 import EngineLoading from '@/components/compiler/EngineLoading';
+import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import {
   ensureJavaRuntime,
   runJava,
@@ -436,7 +437,11 @@ export default function JavaPlayground() {
           disabled={running || !engineReady}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 md:mt-7"
         >
-          <Play className="h-4 w-4" aria-hidden="true" />
+          {running || !engineReady ? (
+            <LatticeLoader status="working" size={18} />
+          ) : (
+            <Play className="h-4 w-4" aria-hidden="true" />
+          )}
           {running ? 'Running...' : engineReady ? 'Run code' : 'Loading engine...'}
         </button>
       </div>
@@ -450,6 +455,7 @@ export default function JavaPlayground() {
       {result && (
         <div className="mt-6" aria-live="polite">
           <div className="flex flex-wrap items-center gap-2">
+            <LatticeLoader status={result.ok && !result.timedOut ? 'done' : 'error'} size={20} />
             <h3 className="m-0 text-base font-semibold text-ink">
               {result.timedOut ? 'Run stopped' : result.ok ? 'Output' : 'No output'}
             </h3>

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlignLeft,
   Check,
-  CheckCircle2,
   Copy,
   Download,
   Eraser,
@@ -13,8 +12,8 @@ import {
   Trash2,
   Undo2,
   Wrench,
-  XCircle,
 } from 'lucide-react';
+import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import EditorSideTools, { type EditorTool } from '@/components/compiler/EditorSideTools';
 import EngineLoading from '@/components/compiler/EngineLoading';
 import { runJava, truncateForDisplay, type JavaProgress, type JavaRunResult } from '@/lib/javaRunner';
@@ -329,24 +328,28 @@ export default function LogicPlayground({
           disabled={running}
           className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Play className="h-4 w-4" aria-hidden="true" />
+          {running ? (
+            <LatticeLoader status="working" size={18} />
+          ) : (
+            <Play className="h-4 w-4" aria-hidden="true" />
+          )}
           {running ? 'Running...' : 'Run my logic'}
         </button>
         {status === 'passed' && (
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            <LatticeLoader status="done" size={18} />
             Passed the harness tests
           </span>
         )}
         {status === 'failed' && (
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300">
-            <XCircle className="h-4 w-4" aria-hidden="true" />
+            <LatticeLoader status="error" size={18} />
             Not yet — compare actual vs expected below
           </span>
         )}
         {status === 'error' && (
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 dark:text-red-300">
-            <XCircle className="h-4 w-4" aria-hidden="true" />
+            <LatticeLoader status="error" size={18} />
             Could not run — see the error below
           </span>
         )}
