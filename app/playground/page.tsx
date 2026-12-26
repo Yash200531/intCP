@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import JavaPlayground from '@/components/compiler/JavaPlayground';
+import { getAllProblems } from '@/lib/problems';
+import { buildPlaygroundTemplates } from '@/lib/playgroundTemplates';
 import TextType from '@/components/reactbits/TextType';
 
 export const metadata: Metadata = {
@@ -54,7 +56,7 @@ export default async function PlaygroundPage() {
         </p>
       </header>
 
-      <JavaPlayground />
+      <JavaPlayground templates={buildPlaygroundTemplates(getAllProblems())} />
 
       <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
         <div className="docs-card h-full p-5">

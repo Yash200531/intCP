@@ -1,19 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlignLeft,
   Check,
   Copy,
   Eraser,
+  FileCode2,
   Play,
   RotateCcw,
+  Search,
+  Settings,
   Trash2,
   Undo2,
   Wrench,
+  X,
 } from 'lucide-react';
-import EditorSideTools, { type EditorTool } from '@/components/compiler/EditorSideTools';
 import { fixJavaCode, formatJavaCode } from '@/lib/editorTools';
+import {
+  searchPlaygroundTemplates,
+  type PlaygroundTemplate,
+} from '@/lib/playgroundTemplates';
 import EngineLoading from '@/components/compiler/EngineLoading';
 import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import {
@@ -52,6 +59,32 @@ type PendingConfirm = {
   message: string;
   confirmLabel: string;
   run: () => void;
+};
+
+type EditorThemeName = 'light' | 'dark';
+type PaneTab = 'input' | 'output' | 'error';
+
+const LINE_HEIGHT = 1.6;
+const FONT_SIZE_OPTIONS = [12, 14, 16, 18];
+
+const EDITOR_THEMES: Record<
+  EditorThemeName,
+  { bg: string; gutterBg: string; gutterText: string; text: string; caret: string }
+> = {
+  light: {
+    bg: '#ffffff',
+    gutterBg: '#f7f7f5',
+    gutterText: '#a39e93',
+    text: '#24292f',
+    caret: '#c2410c',
+  },
+  dark: {
+    bg: '#0d1117',
+    gutterBg: '#151a21',
+    gutterText: '#6e7681',
+    text: '#e6edf3',
+    caret: '#f59a6d',
+  },
 };
 
 const EXAMPLES: { name: string; code: string; input: string }[] = [
@@ -117,12 +150,200 @@ class TreeNode {
   },
 ];
 
+const STARTER_TEMPLATES: PlaygroundTemplate[] = EXAMPLES.map((example) => ({
+  kind: 'starter',
+  sourceId: `starter-${example.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+  title: example.name,
+  subtitle: 'Starter example',
+  tags: ['starter', 'example'],
+  description: '',
+  code: example.code,
+  input: example.input,
+}));
+
+const JAVA_KEYWORDS = new Set([
+  'abstract', 'assert', 'break', 'case', 'catch', 'class', 'const', 'continue',
+  'default', 'do', 'else', 'enum', 'extends', 'final', 'finally', 'for', 'goto',
+  'if', 'implements', 'import', 'instanceof', 'interface', 'native', 'new',
+  'package', 'private', 'protected', 'public', 'return', 'static', 'strictfp',
+  'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient',
+  'try', 'var', 'void', 'volatile', 'while', 'true', 'false', 'null', 'record',
+  'sealed', 'permits', 'yield',
+]);
+
+/**
+ * Small Java highlighter for the editor overlay: comments, strings, char
+ * literals, keywords, types and numbers get spans; everything else is plain
+ * text. It only ever builds React text nodes from the user's own code, and
+ * the visible layer is aria-hidden behind the real textarea.
+ */
+function highlightJava(code: string, dark: boolean): ReactNode[] {
+  const colors = dark
+    ? { base: '#e6edf3', keyword: '#79c0ff', string: '#f0b26b', comment: '#7d8590', number: '#f78c6c', type: '#7ee0b8', annotation: '#d2a8ff' }
+    : { base: '#24292f', keyword: '#0550ae', string: '#9a3412', comment: '#6e7781', number: '#b45309', type: '#116329', annotation: '#8250df' };
+  const nodes: ReactNode[] = [];
+  let buffer = '';
+  let key = 0;
+  const flush = () => {
+    if (buffer) {
+      nodes.push(buffer);
+      buffer = '';
+    }
+  };
+  const push = (text: string, color: string) => {
+    flush();
+    nodes.push(
+      <span key={key++} style={{ color }}>
+        {text}
+      </span>,
+    );
+  };
+
+  let i = 0;
+  const n = code.length;
+  while (i < n) {
+    const c = code[i];
+    const next = code[i + 1] ?? '';
+
+    if (c === '/' && next === '/') {
+      const end = code.indexOf('\n', i);
+      const stop = end === -1 ? n : end;
+      push(code.slice(i, stop), colors.comment);
+      i = stop;
+      continue;
+    }
+    if (c === '/' && next === '*') {
+      const end = code.indexOf('*/', i + 2);
+      const stop = end === -1 ? n : end + 2;
+      push(code.slice(i, stop), colors.comment);
+      i = stop;
+      continue;
+    }
+    if (c === '"') {
+      if (code.startsWith('"""', i)) {
+        const end = code.indexOf('"""', i + 3);
+        const stop = end === -1 ? n : end + 3;
+        push(code.slice(i, stop), colors.string);
+        i = stop;
+        continue;
+      }
+      let j = i + 1;
+      while (j < n && code[j] !== '"' && code[j] !== '\n') {
+        if (code[j] === '\\') j++;
+        j++;
+      }
+      if (j < n && code[j] === '"') j++;
+      push(code.slice(i, j), colors.string);
+      i = j;
+      continue;
+    }
+    if (c === "'") {
+      let j = i + 1;
+      while (j < n && code[j] !== "'" && code[j] !== '\n') {
+        if (code[j] === '\\') j++;
+        j++;
+      }
+      if (j < n && code[j] === "'") j++;
+      push(code.slice(i, j), colors.string);
+      i = j;
+      continue;
+    }
+    if (c === '@' && /[A-Za-z_$]/.test(next)) {
+      let j = i + 1;
+      while (j < n && /[\w$]/.test(code[j])) j++;
+      push(code.slice(i, j), colors.annotation);
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(c)) {
+      let j = i;
+      while (j < n && /[\w$]/.test(code[j])) j++;
+      const word = code.slice(i, j);
+      if (JAVA_KEYWORDS.has(word)) push(word, colors.keyword);
+      else if (/^[A-Z]/.test(word)) push(word, colors.type);
+      else buffer += word;
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(c)) {
+      let j = i;
+      while (j < n && /[0-9a-zA-Z._]/.test(code[j])) j++;
+      push(code.slice(i, j), colors.number);
+      i = j;
+      continue;
+    }
+    buffer += c;
+    i++;
+  }
+  flush();
+  void colors.base;
+  return nodes;
+}
+
+function GutterNumbers({ count, fontSize, bg, fg }: { count: number; fontSize: number; bg: string; fg: string }) {
+  return (
+    <div
+      className="py-4 pr-2 text-right font-mono select-none"
+      style={{ fontSize, lineHeight: `${fontSize * LINE_HEIGHT}px`, color: fg, background: bg }}
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }, (_, idx) => (
+        <div key={idx}>{idx + 1}</div>
+      ))}
+    </div>
+  );
+}
+
+function ReadPane({
+  text,
+  placeholder,
+  fontSize,
+  theme,
+}: {
+  text: string;
+  placeholder: string;
+  fontSize: number;
+  theme: (typeof EDITOR_THEMES)[EditorThemeName];
+}) {
+  const preRef = useRef<HTMLPreElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+  const shown = text || placeholder;
+  const lineCount = Math.max(1, shown.split('\n').length);
+  return (
+    <div className="flex h-full min-h-0">
+      <div ref={gutterRef} className="w-11 shrink-0 overflow-hidden sm:w-12" aria-hidden="true">
+        <GutterNumbers count={lineCount} fontSize={fontSize} bg={theme.gutterBg} fg={theme.gutterText} />
+      </div>
+      <pre
+        ref={preRef}
+        onScroll={(event) => {
+          if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop;
+        }}
+        className="m-0 min-w-0 flex-1 overflow-auto whitespace-pre p-4 font-mono"
+        style={{ fontSize, lineHeight: `${fontSize * LINE_HEIGHT}px`, color: text ? theme.text : theme.gutterText, background: theme.bg, border: 'none', margin: 0, padding: '1rem', borderRadius: 0 }}
+      >
+        {shown}
+      </pre>
+    </div>
+  );
+}
+
 function formatMs(value?: number): string | null {
   if (typeof value !== 'number' || Number.isNaN(value)) return null;
   return `${Math.round(value)} ms`;
 }
 
-export default function JavaPlayground() {
+function kindLabel(kind: PlaygroundTemplate['kind']): string {
+  if (kind === 'starter') return 'Starter';
+  if (kind === 'runnable') return 'Runnable practice';
+  return 'Walkthrough logic';
+}
+
+export default function JavaPlayground({
+  templates = [],
+}: {
+  templates?: PlaygroundTemplate[];
+}) {
   const [code, setCode] = useState(STARTER_CODE);
   const [input, setInput] = useState(STARTER_INPUT);
   const [engineReady, setEngineReady] = useState(false);
@@ -130,21 +351,44 @@ export default function JavaPlayground() {
   const [progress, setProgress] = useState<JavaProgress | null>(null);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<JavaRunResult | null>(null);
+  const [resultStale, setResultStale] = useState(false);
+  const [activeTab, setActiveTab] = useState<PaneTab>('input');
   const initStarted = useRef(false);
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [copied, setCopied] = useState(false);
   const codeRef = useRef<HTMLTextAreaElement>(null);
+  const codeHighlightRef = useRef<HTMLPreElement>(null);
+  const codeGutterRef = useRef<HTMLDivElement>(null);
+  const inputGutterRef = useRef<HTMLDivElement>(null);
 
-  // Auto-grow the editor with the code (CSS max-height caps it; beyond the
-  // cap the textarea scrolls internally instead of stretching the page).
+  const [fontSize, setFontSize] = useState(14);
+  const [editorTheme, setEditorTheme] = useState<EditorThemeName>('light');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsCloseRef = useRef<HTMLButtonElement>(null);
+
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [templateQuery, setTemplateQuery] = useState('');
+  const [templateActiveIndex, setTemplateActiveIndex] = useState(0);
+  const templateSearchRef = useRef<HTMLInputElement>(null);
+
+  const theme = EDITOR_THEMES[editorTheme];
+  const editorDark = editorTheme === 'dark';
+  const codeLineCount = Math.max(1, code.split('\n').length);
+
+  // The site forces >=16px textareas at <=640px to stop iOS focus zoom.
+  // Match the visible code layer to that so caret and text never drift.
+  const [isNarrow, setIsNarrow] = useState(false);
   useEffect(() => {
-    const el = codeRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [code]);
+    const mq = window.matchMedia('(max-width: 640px)');
+    const update = () => setIsNarrow(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  const effectiveFontSize = isNarrow ? 16 : fontSize;
+  const lineHeightPx = effectiveFontSize * LINE_HEIGHT;
 
   const initEngine = useCallback(async () => {
     setEngineFailed(null);
@@ -169,10 +413,35 @@ export default function JavaPlayground() {
     void initEngine();
   }, [initEngine]);
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    settingsCloseRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSettingsOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [settingsOpen]);
+
+  useEffect(() => {
+    if (templatesOpen) templateSearchRef.current?.focus();
+  }, [templatesOpen]);
+
+  const allTemplates = useMemo(
+    () => [...STARTER_TEMPLATES, ...templates],
+    [templates],
+  );
+  const filteredTemplates = useMemo(
+    () => searchPlaygroundTemplates(allTemplates, templateQuery),
+    [allTemplates, templateQuery],
+  );
+
   async function handleRun() {
     if (running) return;
     setRunning(true);
+    setEngineFailed(null);
     setResult(null);
+    setResultStale(false);
     setProgress(
       engineReady
         ? { stage: 'compile', detail: 'Compiling your Java code...' }
@@ -181,6 +450,7 @@ export default function JavaPlayground() {
     try {
       const runResult = await runJava(code, input, (p) => setProgress(p));
       setResult(runResult);
+      setActiveTab(runResult.ok && !runResult.timedOut ? 'output' : 'error');
       if (runResult.timedOut) {
         setEngineReady(false);
         initStarted.current = false;
@@ -202,6 +472,7 @@ export default function JavaPlayground() {
     setUndoStack((stack) => [...stack.slice(-19), code]);
     setCode(next);
     setResult(null);
+    setResultStale(false);
     setConfirm(null);
     setCopied(false);
     if (message) setNotice(message);
@@ -245,14 +516,17 @@ export default function JavaPlayground() {
       run: () => {
         applyCode(STARTER_CODE, 'Reset to the starter code and input.');
         setInput(STARTER_INPUT);
+        setActiveTab('input');
       },
     });
   }
 
   function handleClean() {
     setResult(null);
+    setResultStale(false);
     setInput('');
     setConfirm(null);
+    setActiveTab('input');
     setNotice('Output and input cleared. Your code is untouched.');
   }
 
@@ -277,6 +551,7 @@ export default function JavaPlayground() {
     setUndoStack((stack) => stack.slice(0, -1));
     setCode(previous);
     setResult(null);
+    setResultStale(false);
     setConfirm(null);
     setCopied(false);
     setNotice('Undone.');
@@ -292,7 +567,26 @@ export default function JavaPlayground() {
     }
   }
 
-  const tools: EditorTool[] = [
+  function applyTemplate(template: PlaygroundTemplate) {
+    guardOverwrite({
+      message: `Import "${template.title}" into the editor? Your current code will be replaced (Undo brings it back).`,
+      confirmLabel: 'Import it',
+      run: () => {
+        applyCode(
+          template.code,
+          template.kind === 'walkthrough'
+            ? `Imported ${template.title}. Add your call in Main, then press Run.`
+            : `Imported ${template.title}. Press Run.`,
+        );
+        setInput(template.input);
+        setTemplatesOpen(false);
+        setTemplateQuery('');
+        setActiveTab(template.input ? 'input' : 'output');
+      },
+    });
+  }
+
+  const tools: { id: string; label: string; title: string; icon: typeof AlignLeft; onClick: () => void; disabled?: boolean }[] = [
     { id: 'format', label: 'Format', title: 'Format code (reindent, tidy blank lines)', icon: AlignLeft, onClick: handleFormat, disabled: running },
     { id: 'fix', label: 'Fix', title: 'Fix imports and class name', icon: Wrench, onClick: handleFix, disabled: running },
     { id: 'reset', label: 'Reset', title: 'Reset to the starter code and input', icon: RotateCcw, onClick: handleReset, disabled: running },
@@ -302,36 +596,120 @@ export default function JavaPlayground() {
     { id: 'copy', label: copied ? 'Copied' : 'Copy', title: 'Copy code', icon: copied ? Check : Copy, onClick: () => void handleCopy(), disabled: running || code.trim().length === 0 },
   ];
 
-  function loadExample(index: number) {
-    const example = EXAMPLES[index];
-    if (!example) return;
-    if (example.code !== code) {
-      setUndoStack((stack) => [...stack.slice(-19), code]);
-      setCopied(false);
-    }
-    setConfirm(null);
-    setNotice(null);
-    setCode(example.code);
-    setInput(example.input);
-    setResult(null);
-  }
-
   const metaParts = [
     formatMs(result?.compileMs) ? `compile ${formatMs(result?.compileMs)}` : null,
     formatMs(result?.generateMs) ? `generate ${formatMs(result?.generateMs)}` : null,
     formatMs(result?.runMs) ? `run ${formatMs(result?.runMs)}` : null,
   ].filter(Boolean);
 
+  const outputText = result ? truncateForDisplay(result.stdout) : '';
+  const errorText = result ? truncateForDisplay(result.error || result.stderr) : '';
+  const hasErrorBadge = Boolean(result && (result.error || result.stderr));
+  const hasOutputBadge = Boolean(result?.stdout);
+
+  const engineStatus = engineFailed
+    ? { dot: 'bg-red-500', label: 'Engine failed to load' }
+    : engineReady
+      ? { dot: 'bg-emerald-500', label: 'Engine ready' }
+      : { dot: 'bg-amber-500 animate-pulse motion-reduce:animate-none', label: 'Loading engine…' };
+
+  function syncCodeScroll() {
+    const ta = codeRef.current;
+    if (!ta) return;
+    if (codeHighlightRef.current) {
+      codeHighlightRef.current.scrollTop = ta.scrollTop;
+      codeHighlightRef.current.scrollLeft = ta.scrollLeft;
+    }
+    if (codeGutterRef.current) {
+      codeGutterRef.current.scrollTop = ta.scrollTop;
+    }
+  }
+
+  function handleCodeKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault();
+      void handleRun();
+      return;
+    }
+    if (event.key === 'Escape' && templatesOpen) {
+      setTemplatesOpen(false);
+      return;
+    }
+    // Typing / on an otherwise empty line opens the template picker, the
+    // way slash commands work in chat editors. The slash itself is not
+    // inserted, so division and comments are never disturbed.
+    if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      const ta = event.currentTarget;
+      const upto = ta.value.slice(0, ta.selectionStart);
+      const line = upto.slice(upto.lastIndexOf('\n') + 1);
+      if (line.trim() === '') {
+        event.preventDefault();
+        setTemplateQuery('');
+        setTemplateActiveIndex(0);
+        setTemplatesOpen(true);
+      }
+    }
+  }
+
+  const tabDefs: { id: PaneTab; label: string; badge: boolean }[] = [
+    { id: 'input', label: 'Input', badge: false },
+    { id: 'output', label: 'Output', badge: hasOutputBadge },
+    { id: 'error', label: 'Error', badge: hasErrorBadge },
+  ];
+
   return (
-    <section aria-label="Full-code Java playground" className="docs-card p-4 sm:p-6">
-      {!engineReady && !engineFailed && (
-        <div className="mb-5">
-          <EngineLoading progress={progress} />
+    <section aria-label="Full-code Java playground">
+      {/* Toolbar: templates + engine status on the left, settings + Run on the right. */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => { setTemplateActiveIndex(0); setTemplatesOpen((open) => !open); }}
+          aria-expanded={templatesOpen}
+          className="inline-flex items-center gap-2 rounded-full border border-hairline bg-[var(--surface-pearl)] px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-primary/50 hover:text-primary"
+        >
+          <FileCode2 className="h-4 w-4" aria-hidden="true" />
+          Templates
+          <kbd className="hidden rounded border border-hairline px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink-muted-48 sm:inline">/</kbd>
+        </button>
+        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted-48" role="status">
+          <span className={`h-2 w-2 rounded-full ${engineStatus.dot}`} aria-hidden="true" />
+          {engineStatus.label}
+        </span>
+
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Editor settings"
+            title="Editor settings"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-[var(--surface-pearl)] text-ink-muted-80 transition-colors hover:border-primary/50 hover:text-primary"
+          >
+            <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleRun()}
+            disabled={running}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {running ? (
+              <LatticeLoader status="working" size={18} />
+            ) : (
+              <Play className="h-4 w-4" aria-hidden="true" />
+            )}
+            {running ? 'Running…' : 'Run'}
+          </button>
+        </div>
+      </div>
+
+      {((!engineReady && !engineFailed) || running) && (
+        <div className="mb-3">
+          <EngineLoading progress={progress} compact />
         </div>
       )}
 
       {engineFailed && (
-        <div role="alert" className="mb-5 rounded-xl border border-hairline bg-canvas-parchment/70 p-4">
+        <div role="alert" className="mb-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-4">
           <p className="m-0 text-sm font-semibold text-ink">The Java engine could not load</p>
           <p className="m-0 mt-1 text-sm leading-relaxed text-ink-muted-80">{engineFailed}</p>
           <button
@@ -348,46 +726,8 @@ export default function JavaPlayground() {
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-ink-muted-80">Examples:</span>
-        {EXAMPLES.map((example, index) => (
-          <button
-            key={example.name}
-            type="button"
-            onClick={() => loadExample(index)}
-            className="rounded-full border border-hairline px-3 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-primary/50 hover:text-primary"
-          >
-            {example.name}
-          </button>
-        ))}
-      </div>
-
-      <label htmlFor="java-playground-code" className="mb-2 block text-sm font-semibold text-ink">
-        Your Java code
-      </label>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <EditorSideTools tools={tools} label="Code editor tools" />
-        <textarea
-          ref={codeRef}
-          id="java-playground-code"
-          value={code}
-          onChange={(event) => {
-            setCode(event.target.value);
-            setCopied(false);
-          }}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          className="min-h-[420px] max-h-[70vh] w-full min-w-0 flex-1 resize-y overflow-y-auto rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 sm:min-h-[500px] sm:max-h-[640px]"
-        />
-      </div>
-      <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
-        Side tools: Format, Fix (imports and class name only - it cannot fix logic mistakes), Reset,
-        Clean, Erase, Undo and Copy.
-      </p>
-
       {confirm && (
-        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-3">
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-3">
           <p className="m-0 text-sm leading-relaxed text-ink">{confirm.message}</p>
           <span className="inline-flex gap-2">
             <button
@@ -409,88 +749,339 @@ export default function JavaPlayground() {
       )}
 
       {notice && !confirm && (
-        <p aria-live="polite" className="m-0 mt-3 text-[13px] leading-relaxed text-ink-muted-80">
+        <p aria-live="polite" className="m-0 mb-3 text-[13px] leading-relaxed text-ink-muted-80">
           {notice}
         </p>
       )}
 
-      <div className="mt-5 grid gap-5 md:grid-cols-[1fr_auto] md:items-start">
-        <div>
-          <label htmlFor="java-playground-input" className="mb-2 block text-sm font-semibold text-ink">
-            Input for Scanner <span className="font-normal text-ink-muted-48">(optional)</span>
-          </label>
-          <textarea
-            id="java-playground-input"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            placeholder="Type lines your program reads with Scanner..."
-            className="min-h-[96px] w-full resize-y rounded-xl border border-hairline bg-canvas-parchment/60 p-3 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void handleRun()}
-          disabled={running || !engineReady}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 md:mt-7"
-        >
-          {running || !engineReady ? (
-            <LatticeLoader status="working" size={18} />
-          ) : (
-            <Play className="h-4 w-4" aria-hidden="true" />
-          )}
-          {running ? 'Running...' : engineReady ? 'Run code' : 'Loading engine...'}
-        </button>
-      </div>
-
-      {running && (
-        <div className="mt-5">
-          <EngineLoading progress={progress} compact />
-        </div>
-      )}
-
-      {result && (
-        <div className="mt-6" aria-live="polite">
-          <div className="flex flex-wrap items-center gap-2">
-            <LatticeLoader status={result.ok && !result.timedOut ? 'done' : 'error'} size={20} />
-            <h3 className="m-0 text-base font-semibold text-ink">
-              {result.timedOut ? 'Run stopped' : result.ok ? 'Output' : 'No output'}
-            </h3>
-            {metaParts.length > 0 && (
-              <span className="text-xs text-ink-muted-48">{metaParts.join(' · ')}</span>
+      {templatesOpen && (
+        <div className="mb-3 rounded-2xl border border-hairline bg-[var(--surface-pearl)] p-3 sm:p-4">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 className="m-0 text-sm font-semibold text-ink">Import a template</h3>
+            <p className="m-0 text-xs text-ink-muted-48">
+              Pick one — its Java code lands in the editor. Search by title, tag or problem number.
+            </p>
+          </div>
+          <div className="relative mt-3">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted-48" aria-hidden="true" />
+            <input
+              ref={templateSearchRef}
+              type="text"
+              value={templateQuery}
+              onChange={(event) => { setTemplateQuery(event.target.value); setTemplateActiveIndex(0); }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  setTemplatesOpen(false);
+                } else if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setTemplateActiveIndex((idx) => Math.min(idx + 1, Math.max(0, filteredTemplates.length - 1)));
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setTemplateActiveIndex((idx) => Math.max(idx - 1, 0));
+                } else if (event.key === 'Enter') {
+                  event.preventDefault();
+                  const chosen = filteredTemplates[templateActiveIndex];
+                  if (chosen) applyTemplate(chosen);
+                }
+              }}
+              placeholder="Search templates, e.g. hash map, tree, #1…"
+              aria-label="Search templates"
+              className="w-full rounded-xl border border-hairline bg-canvas-parchment/60 py-2.5 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+          <div className="mt-3 max-h-[320px] overflow-y-auto rounded-xl border border-hairline" role="listbox" aria-label="Templates">
+            {filteredTemplates.length === 0 ? (
+              <p className="m-0 p-4 text-sm text-ink-muted-80">
+                No template matches “{templateQuery}”. Try a tag like “array”, “string” or “tree”.
+              </p>
+            ) : (
+              filteredTemplates.map((template, index) => (
+                <button
+                  key={`${template.kind}-${template.sourceId}`}
+                  type="button"
+                  role="option"
+                  aria-selected={index === templateActiveIndex}
+                  onMouseEnter={() => setTemplateActiveIndex(index)}
+                  onClick={() => applyTemplate(template)}
+                  className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${
+                    index === templateActiveIndex
+                      ? 'bg-primary/10'
+                      : 'bg-transparent hover:bg-canvas-parchment/70'
+                  } ${index > 0 ? 'border-t border-hairline' : ''}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-ink">{template.title}</span>
+                    <span className="block truncate text-xs text-ink-muted-48">{template.subtitle}</span>
+                  </span>
+                  <span className="shrink-0 rounded-full border border-hairline px-2 py-0.5 text-[11px] font-medium text-ink-muted-80">
+                    {kindLabel(template.kind)}
+                  </span>
+                </button>
+              ))
             )}
           </div>
-
-          {result.stdout ? (
-            <pre className="mt-3 max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-hairline bg-canvas-parchment/70 p-4 font-mono text-[13px] leading-relaxed text-ink">
-              {truncateForDisplay(result.stdout)}
-            </pre>
-          ) : (
-            <p className="m-0 mt-2 text-sm text-ink-muted-80">
-              Your program printed nothing. Check the code or the error below.
-            </p>
-          )}
-
-          {(result.error || result.stderr) && (
-            <div className="mt-4">
-              <h4 className="m-0 text-sm font-semibold text-ink">
-                {result.ok ? 'Program stderr' : 'Compile / run error'}
-              </h4>
-              <pre className="mt-2 max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-red-200 bg-red-50 p-4 font-mono text-[13px] leading-relaxed text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
-                {truncateForDisplay(result.error || result.stderr)}
-              </pre>
-            </div>
-          )}
+          <p className="m-0 mt-3 text-xs leading-relaxed text-ink-muted-48">
+            “Runnable practice” templates print the walkthrough’s expected output as-is. “Walkthrough logic”
+            imports that walkthrough’s Java Solution with a Main TODO to hook your call into.
+          </p>
         </div>
       )}
 
-      <p className="m-0 mt-5 text-xs leading-relaxed text-ink-muted-48">
-        Tip: after the first load, the engine stays ready in this tab, so repeat runs only pay the
-        compile + generate step. Reloading the page downloads the engine again unless your browser
-        cache serves it.
+      {settingsOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Editor settings">
+          <button
+            type="button"
+            aria-label="Close settings"
+            onClick={() => setSettingsOpen(false)}
+            className="absolute inset-0 bg-black/45"
+          />
+          <div className="relative shrink-0 rounded-2xl border border-hairline bg-[var(--surface-pearl)] p-5 shadow-xl" style={{ width: 'min(24rem, calc(100vw - 2rem))' }}>
+            <div className="flex items-center justify-between">
+              <h3 className="m-0 text-base font-semibold text-ink">Configuration</h3>
+              <button
+                ref={settingsCloseRef}
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                aria-label="Close settings"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-ink-muted-80 transition-colors hover:border-primary/50 hover:text-primary"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="m-0 mt-5 text-sm font-medium text-ink">Editor font size</p>
+            <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Editor font size">
+              {FONT_SIZE_OPTIONS.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  role="radio"
+                  aria-checked={fontSize === size}
+                  onClick={() => setFontSize(size)}
+                  className={`flex-1 rounded-lg border px-2 py-2 text-sm transition-colors ${
+                    fontSize === size
+                      ? 'border-primary bg-primary/10 font-semibold text-primary'
+                      : 'border-hairline text-ink-muted-80 hover:border-primary/50 hover:text-ink'
+                  }`}
+                >
+                  {size}px
+                </button>
+              ))}
+            </div>
+
+            <p className="m-0 mt-5 text-sm font-medium text-ink">Theme</p>
+            <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Editor theme">
+              {(['light', 'dark'] as EditorThemeName[]).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={editorTheme === name}
+                  onClick={() => setEditorTheme(name)}
+                  className={`overflow-hidden rounded-xl border text-left transition-colors ${
+                    editorTheme === name ? 'border-primary ring-2 ring-primary/30' : 'border-hairline hover:border-primary/50'
+                  }`}
+                >
+                  <span
+                    className="block space-y-1.5 p-3"
+                    style={{ background: EDITOR_THEMES[name].bg }}
+                    aria-hidden="true"
+                  >
+                    <span className="block h-2 w-3/4 rounded" style={{ background: name === 'light' ? '#0550ae' : '#79c0ff' }} />
+                    <span className="block h-2 w-1/2 rounded" style={{ background: name === 'light' ? '#9a3412' : '#f0b26b' }} />
+                    <span className="block h-2 w-2/3 rounded" style={{ background: name === 'light' ? '#d8d8d2' : '#2a323d' }} />
+                  </span>
+                  <span className="block bg-[var(--surface-pearl)] px-3 py-1.5 text-xs font-medium capitalize text-ink">
+                    {name}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <p className="m-0 mt-4 text-xs leading-relaxed text-ink-muted-48">
+              Settings apply to this editor only and reset when you reload the page. On phones (under 640px) the editor uses 16px so focus does not zoom.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Editor card: header strip, line-numbered code editor, INPUT/OUTPUT/ERROR panes. */}
+      <div className="overflow-hidden rounded-2xl border border-hairline shadow-sm">
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline px-3 py-2 sm:px-4"
+          style={{ background: theme.gutterBg }}
+        >
+          <span className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: theme.text }}>
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-white" aria-hidden="true">
+              Ja
+            </span>
+            Java
+            <span className="hidden text-xs font-normal sm:inline" style={{ color: theme.gutterText }}>
+              runs in your browser · Java 21 APIs
+            </span>
+          </span>
+          <div className="ml-auto flex flex-wrap items-center gap-1" role="toolbar" aria-label="Code editor tools">
+            {tools.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  title={tool.title}
+                  aria-label={tool.title}
+                  disabled={tool.disabled}
+                  onClick={tool.onClick}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  style={{ color: theme.text }}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden md:inline">{tool.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex h-[400px] sm:h-[460px]" style={{ background: theme.bg }}>
+          <div ref={codeGutterRef} className="w-11 shrink-0 overflow-hidden sm:w-12" aria-hidden="true">
+            <GutterNumbers count={codeLineCount} fontSize={effectiveFontSize} bg={theme.gutterBg} fg={theme.gutterText} />
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <pre
+              ref={codeHighlightRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre p-4 font-mono"
+              style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, color: theme.text, tabSize: 4, background: theme.bg, border: 'none', margin: 0, padding: '1rem', borderRadius: 0, overflow: 'hidden' }}
+            >
+              <code>
+                {highlightJava(code, editorDark)}
+                {code.endsWith('\n') ? ' ' : ''}
+              </code>
+            </pre>
+            <label htmlFor="java-playground-code" className="sr-only">
+              Your Java code
+            </label>
+            <textarea
+              ref={codeRef}
+              id="java-playground-code"
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+                setCopied(false);
+                if (result) setResultStale(true);
+              }}
+              onScroll={syncCodeScroll}
+              onKeyDown={handleCodeKeyDown}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              aria-label="Java code editor. Type slash on an empty line to import a template. Control Enter to run."
+              className="absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent p-4 font-mono text-transparent caret-[var(--primary)] outline-none selection:bg-primary/30 selection:text-transparent"
+              style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, tabSize: 4, caretColor: theme.caret, border: 'none' }}
+            />
+          </div>
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-x-1 border-y border-hairline px-3 sm:px-4"
+          style={{ background: theme.gutterBg }}
+          role="tablist"
+          aria-label="Playground panes"
+        >
+          {tabDefs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-[13px] tracking-wide transition-colors ${
+                activeTab === tab.id ? 'font-semibold' : 'font-medium hover:opacity-80'
+              }`}
+              style={{
+                color: activeTab === tab.id ? theme.text : theme.gutterText,
+                boxShadow: activeTab === tab.id ? 'inset 0 -2px 0 var(--primary)' : 'none',
+              }}
+            >
+              {tab.label.toUpperCase()}
+              {tab.badge && (
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ background: tab.id === 'error' ? '#dc2626' : 'var(--primary)' }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          ))}
+          <span className="ml-auto hidden items-center gap-2 py-1 text-xs sm:inline-flex" style={{ color: theme.gutterText }}>
+            {resultStale && <span>Code changed since last run</span>}
+            {result && (
+              <span className="inline-flex items-center gap-1.5">
+                <LatticeLoader status={result.ok && !result.timedOut ? 'done' : 'error'} size={16} />
+                {metaParts.join(' · ')}
+              </span>
+            )}
+          </span>
+        </div>
+
+        <div className="h-56 sm:h-64" style={{ background: theme.bg }} role="tabpanel" aria-label={`${activeTab} pane`}>
+          {activeTab === 'input' && (
+            <div className="flex h-full min-h-0">
+              <div ref={inputGutterRef} className="w-11 shrink-0 overflow-hidden sm:w-12" aria-hidden="true">
+                <GutterNumbers
+                  count={Math.max(1, input.split('\n').length)}
+                  fontSize={effectiveFontSize}
+                  bg={theme.gutterBg}
+                  fg={theme.gutterText}
+                />
+              </div>
+              <label htmlFor="java-playground-input" className="sr-only">
+                Input for Scanner (optional)
+              </label>
+              <textarea
+                id="java-playground-input"
+                value={input}
+                onChange={(event) => {
+                  setInput(event.target.value);
+                  if (result) setResultStale(true);
+                }}
+                onScroll={(event) => {
+                  if (inputGutterRef.current) inputGutterRef.current.scrollTop = event.currentTarget.scrollTop;
+                }}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                placeholder="Type lines your program reads with Scanner…"
+                aria-label="Input for Scanner, optional"
+                className="h-full min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-transparent p-4 font-mono outline-none"
+                style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, color: theme.text, caretColor: theme.caret, tabSize: 4, border: 'none' }}
+              />
+            </div>
+          )}
+          {activeTab === 'output' && (
+            <ReadPane
+              text={outputText}
+              placeholder={result ? 'Your program printed nothing. Check the code or the Error pane.' : 'Run your code to see output here.'}
+              fontSize={effectiveFontSize}
+              theme={theme}
+            />
+          )}
+          {activeTab === 'error' && (
+            <ReadPane
+              text={errorText}
+              placeholder={result ? 'No compile or run errors.' : 'Compile and runtime errors appear here.'}
+              fontSize={effectiveFontSize}
+              theme={theme}
+            />
+          )}
+        </div>
+      </div>
+
+      <p className="m-0 mt-3 text-xs leading-relaxed text-ink-muted-48">
+        Tip: type <span className="font-mono font-semibold text-ink-muted-80">/</span> on a new line to import a
+        walkthrough template, or press <span className="font-mono font-semibold text-ink-muted-80">Ctrl+Enter</span> to
+        run. After the first load the engine stays ready in this tab; reloads may download it again unless your
+        browser cache serves it. Fix only tidies imports and the class name — it cannot fix logic mistakes.
       </p>
     </section>
   );

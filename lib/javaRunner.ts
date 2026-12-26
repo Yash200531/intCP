@@ -97,6 +97,11 @@ function loadEngineScript(): Promise<void> {
     script.onerror = () => reject(new Error('Could not download the Java engine. Check your connection and try again.'));
     document.head.appendChild(script);
   });
+  // A failed download must not cache its rejection forever: clear the stored
+  // promise so the next retry (or Run) attempts the download again.
+  scriptPromise.catch(() => {
+    scriptPromise = null;
+  });
   return scriptPromise;
 }
 
