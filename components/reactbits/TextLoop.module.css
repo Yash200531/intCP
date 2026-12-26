@@ -1,22 +1,27 @@
-/* Own-code styles for TextLoop (see TextLoop.tsx). Two bands cross
-   in an X inside a cropped-height strip: the front orange band
-   descends at +7 degrees, the pale band behind ascends at -7
-   degrees, and their text travels in opposite directions. */
+/* Own-code styles for TextLoop (see TextLoop.tsx). On the Let's
+   Talk page the two bands form a tall X filling the whole area
+   below the banner: the front orange band descends one way, the
+   pale band behind crosses the other, and their text travels in
+   opposite directions. The angle grows as the container gets
+   narrower/taller so the arms still reach near the corners;
+   overflow hidden on .root clips the overshoot. */
 
 .root {
+  --textloop-angle: 23deg;
   position: relative;
   width: 100%;
-  height: 200px;
+  height: 100%;
   overflow: hidden;
-  font-size: clamp(20px, 3.4vw, 32px);
+  font-size: clamp(20px, 2.6vw, 32px);
   touch-action: pan-y;
+  pointer-events: none;
 }
 
 .band {
   position: absolute;
-  left: -25%;
+  left: -35%;
   top: 50%;
-  width: 150%;
+  width: 170%;
   overflow: hidden;
   padding: 0.5em 0;
   color: #120f17;
@@ -26,14 +31,14 @@
 .bandMain {
   z-index: 2;
   background: #ff5a36;
-  transform: translateY(-50%) rotate(7deg);
+  transform: translateY(-50%) rotate(var(--textloop-angle));
   box-shadow: 0 12px 32px rgb(18 15 23 / 0.14);
 }
 
 .bandCross {
   z-index: 1;
   background: #ffc0b3;
-  transform: translateY(-50%) rotate(-7deg);
+  transform: translateY(-50%) rotate(calc(var(--textloop-angle) * -1));
 }
 
 .track {
@@ -59,19 +64,22 @@
   letter-spacing: 1px;
 }
 
-.root:hover .track {
-  animation-play-state: paused;
-}
-
 @keyframes textLoopMove {
   to {
     transform: translateX(-50%);
   }
 }
 
+@media (max-width: 1023px) {
+  .root {
+    --textloop-angle: 33deg;
+  }
+}
+
 @media (max-width: 640px) {
   .root {
-    height: 150px;
+    --textloop-angle: 42deg;
+    font-size: clamp(16px, 5vw, 22px);
   }
 }
 

@@ -1,9 +1,10 @@
 import styles from './TextLoop.module.css';
 
 /**
- * TextLoop - own-code tape strip inspired by the React Bits tape
+ * TextLoop - own-code tape X inspired by the React Bits tape
  * preset: two crossing bands with one phrase travelling in
- * opposite directions across the full page width. Decorative and
+ * opposite directions, filling their container corner to corner.
+ * Decorative and
  * aria-hidden (the page already says it in words); pure CSS, so
  * no JS measurement, drag handling, or animation library needed.
  */
@@ -21,7 +22,7 @@ export default function TextLoop({
   // width so travel speed stays put for short or long phrases.
   const repeatsPerHalf = Math.max(
     3,
-    Math.ceil(144 / Math.max(unit.length, 1)),
+    Math.ceil(180 / Math.max(unit.length, 1)),
   );
   const durationSeconds = Math.max(
     14,
