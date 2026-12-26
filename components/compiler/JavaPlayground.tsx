@@ -67,6 +67,16 @@ type PaneTab = 'input' | 'output' | 'error';
 const LINE_HEIGHT = 1.6;
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18];
 
+// The highlight <pre> and the transparent <textarea> stacked on top of it
+// must use pixel-identical font metrics, or the caret (drawn by the
+// textarea) drifts away from the visible glyphs as a line gets longer.
+// Site globals would otherwise split them: `pre code` pins the visible
+// layer to 13.5px while the textarea uses the chosen editor size, and
+// body letter-spacing reaches the <pre> but not form controls. Both
+// layers therefore set the same family, weight and letter-spacing inline.
+const EDITOR_MONO_FONT =
+  "var(--font-fragment, 'Fragment Mono'), 'SF Mono', Menlo, Consolas, monospace";
+
 const EDITOR_THEMES: Record<
   EditorThemeName,
   { bg: string; gutterBg: string; gutterText: string; text: string; caret: string }
@@ -951,12 +961,10 @@ export default function JavaPlayground({
               ref={codeHighlightRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre p-4 font-mono"
-              style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, color: theme.text, tabSize: 4, background: theme.bg, border: 'none', margin: 0, padding: '1rem', borderRadius: 0, overflow: 'hidden' }}
+              style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, fontFamily: EDITOR_MONO_FONT, fontWeight: 400, letterSpacing: 'normal', color: theme.text, tabSize: 4, background: theme.bg, border: 'none', margin: 0, padding: '1rem', borderRadius: 0, overflow: 'hidden' }}
             >
-              <code>
-                {highlightJava(code, editorDark)}
-                {code.endsWith('\n') ? ' ' : ''}
-              </code>
+              {highlightJava(code, editorDark)}
+              {code.endsWith('\n') ? ' ' : ''}
             </pre>
             <label htmlFor="java-playground-code" className="sr-only">
               Your Java code
@@ -977,7 +985,7 @@ export default function JavaPlayground({
               autoCorrect="off"
               aria-label="Java code editor. Type slash on an empty line to import a template. Control Enter to run."
               className="absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent p-4 font-mono text-transparent caret-[var(--primary)] outline-none selection:bg-primary/30 selection:text-transparent"
-              style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, tabSize: 4, caretColor: theme.caret, border: 'none' }}
+              style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, fontFamily: EDITOR_MONO_FONT, fontWeight: 400, letterSpacing: 'normal', tabSize: 4, padding: '1rem', margin: 0, caretColor: theme.caret, border: 'none' }}
             />
           </div>
         </div>
