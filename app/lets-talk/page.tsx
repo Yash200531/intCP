@@ -10,31 +10,22 @@ export const metadata: Metadata = {
 export default function LetsTalkPage() {
   return (
     <main className="min-h-screen bg-canvas-parchment/60">
-      {/* Header */}
-      <section className="bg-surface-pearl border-b border-hairline px-6 py-10">
-        <div className="mx-auto max-w-2xl text-center">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Let&apos;s Talk
-          </h1>
-          <p className="mt-2 text-sm text-ink-muted-48">
-            Share approaches, ask questions, and learn from each other.
-          </p>
-        </div>
-      </section>
-
-      {/* Tape X background: two crossing bands fill the whole area
-          from just under the Let's Talk banner to the page bottom.
-          Decorative only (aria-hidden, pointer-events-none) and
-          always behind the card; the site menu/profile bar and the
-          banner above stay clear of it. */}
-      <section className="relative overflow-hidden">
+      {/* Tall tape X behind the whole page area, starting right
+          under the site menu/profile bar. Decorative only
+          (aria-hidden, pointer-events-none); the header above
+          stays clear of it. The coming-soon card overrides the
+          old upper Let's Talk banner: it sits at the top of
+          this area, on top of the bands, instead of over the
+          X crossing in the middle, so Explore problems / help
+          stay visible and clickable while the crossing below
+          the card stays uncovered. */}
+      <section className="relative min-h-[540px] overflow-hidden sm:min-h-[620px] lg:min-h-[640px]">
         <div className="pointer-events-none absolute inset-0">
           <TextLoop text="We're working on it — coming soon" separator="✦" />
         </div>
 
-        {/* Coming soon banner — centred over the X crossing, on top
-            of the bands, so Explore problems / help stay clickable */}
-        <div className="relative z-10 mx-auto flex min-h-[540px] w-full max-w-2xl items-center px-6 py-14 sm:min-h-[620px] lg:min-h-[640px]">
+        <div className="relative z-10 mx-auto w-full max-w-2xl px-6 pt-10 sm:pt-12">
+          <h1 className="sr-only">Let&apos;s Talk</h1>
           <div
             role="note"
             aria-label="Coming soon"
