@@ -902,7 +902,12 @@ export default function JavaPlayground({
       .slice(0, 3)
       .join(' ');
     const clipped = lines.length > 280 ? lines.slice(0, 277) + '...' : lines;
-    return clipped || 'Something went wrong.';
+    // Support messages are capped at 75 words, so the summary also
+    // stops at 61 words: 61 + the longest prefix (6 words) + the
+    // longest suggestion suffix (8 words) still fits the cap.
+    const words = clipped.split(/\s+/).filter(Boolean);
+    const withinWordBudget = words.length > 61 ? words.slice(0, 61).join(' ') : clipped;
+    return withinWordBudget || 'Something went wrong.';
   }
 
   function openFailureReport() {

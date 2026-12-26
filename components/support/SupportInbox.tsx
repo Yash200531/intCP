@@ -746,6 +746,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     placeholder={isAdmin ? `Reply to ${detailPeerName.split(' ')[0] || 'user'}…` : 'Message intCP support…'}
                     ariaLabel={isAdmin ? 'Reply to user' : 'Message intCP support'}
                     sendLabel={isAdmin ? 'Send reply' : 'Send message'}
+                    enforceWordLimit={!isAdmin}
                     disabled={!isAdmin && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT}
                     disabledMessage="Waiting for our reply - you can send more once we reply."
                   />

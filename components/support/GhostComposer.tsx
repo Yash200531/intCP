@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SlingButton from './SlingButton';
+import {
+  SUPPORT_MESSAGE_MAX_CHARS,
+  SUPPORT_MESSAGE_MAX_WORDS,
+} from '../../lib/support-message-limit';
 import styles from './GhostComposer.module.css';
 
 /**
@@ -15,6 +19,15 @@ import styles from './GhostComposer.module.css';
  * - Tab accepts the whole suggestion; Right-arrow accepts one word at
  *   a time (only while the caret is at the end, where the ghost sits).
  * - Ctrl/Command+Enter or the send pad sends the written draft only.
+ * - User drafts are capped at SUPPORT_MESSAGE_MAX_WORDS (75 words,
+ *   whitespace-separated) plus the server's pre-existing hard
+ *   SUPPORT_MESSAGE_MAX_CHARS (4000) sanity cap, so one giant token
+ *   cannot bypass the word rule: the counter under the composer
+ *   shows the word count and sending over either limit is blocked
+ *   with a plain explanation. Admin replies pass
+ *   enforceWordLimit={false} - no counter, no blocking, matching
+ *   the server, which enforces no limit on admin replies. Draft
+ *   text is never discarded either way.
  * - If sending fails, the draft is preserved verbatim with an inline
  *   error and the send stays available for a retry.
  * - On success the composer clears itself.
@@ -35,6 +48,8 @@ export interface GhostComposerProps {
   autoFocus?: boolean;
   disabled?: boolean;
   disabledMessage?: string;
+  /** User-message limits (75 words + 4000-char sanity cap); admin replies pass false. */
+  enforceWordLimit?: boolean;
 }
 
 function nextGhost(value: string, suggestions: string[]): string {
@@ -59,6 +74,7 @@ export default function GhostComposer({
   autoFocus = false,
   disabled = false,
   disabledMessage = '',
+  enforceWordLimit = true,
 }: GhostComposerProps) {
   const [ghost, setGhost] = useState('');
   const [ghostVisible, setGhostVisible] = useState(false);
@@ -66,6 +82,20 @@ export default function GhostComposer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // The limits count the trimmed draft - exactly what send() sends and
+  // what the server's cleanBody checks - so the counter, the send
+  // guard and the API all agree on the same numbers: words are
+  // whitespace-separated tokens, and the character count is the
+  // pre-existing hard sanity cap behind the word rule.
+  const trimmedValue = value.trim();
+  const wordCount = trimmedValue ? trimmedValue.split(/\s+/).filter(Boolean).length : 0;
+  const tooManyWords = enforceWordLimit && wordCount > SUPPORT_MESSAGE_MAX_WORDS;
+  const tooManyChars = enforceWordLimit && trimmedValue.length > SUPPORT_MESSAGE_MAX_CHARS;
+  const overLimit = tooManyWords || tooManyChars;
+  const limitErrorText = tooManyWords
+    ? `Message is too long. Please keep it to ${SUPPORT_MESSAGE_MAX_WORDS} words or less.`
+    : `Message is too long. Please keep it to ${SUPPORT_MESSAGE_MAX_CHARS} characters or less.`;
 
   // Debounced suggestion lookup, like the reference's suggest delay.
   // An empty draft simply masks any stale ghost at render time below.
@@ -138,6 +168,14 @@ export default function GhostComposer({
       setError('Write a message first.');
       return;
     }
+    if (enforceWordLimit && draft.split(/\s+/).filter(Boolean).length > SUPPORT_MESSAGE_MAX_WORDS) {
+      setError(`Message is too long. Please keep it to ${SUPPORT_MESSAGE_MAX_WORDS} words or less.`);
+      return;
+    }
+    if (enforceWordLimit && draft.length > SUPPORT_MESSAGE_MAX_CHARS) {
+      setError(`Message is too long. Please keep it to ${SUPPORT_MESSAGE_MAX_CHARS} characters or less.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -154,7 +192,7 @@ export default function GhostComposer({
     } finally {
       setBusy(false);
     }
-  }, [busy, disabled, onChange, onSend, value]);
+  }, [busy, disabled, enforceWordLimit, onChange, onSend, value]);
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -203,7 +241,7 @@ export default function GhostComposer({
             placeholder={placeholder}
             aria-label={ariaLabel}
             rows={2}
-            maxLength={4000}
+            aria-invalid={overLimit || undefined}
             disabled={busy || disabled}
             className={styles.textarea}
           />
@@ -211,19 +249,33 @@ export default function GhostComposer({
         <SlingButton
           onFire={() => void send()}
           ariaLabel={busy ? 'Sending…' : sendLabel}
-          disabled={busy || disabled || !value.trim()}
+          disabled={busy || disabled || !value.trim() || overLimit}
         />
       </div>
-      {error ? (
-        <p role="alert" className={styles.error}>
-          {error}{' '}
-          <button type="button" className={styles.retry} onClick={() => void send()} disabled={busy}>
-            Try again
-          </button>
-        </p>
-      ) : (
-        <p className={styles.hint}>{disabled && disabledMessage ? disabledMessage : 'Tab finishes a suggestion · Ctrl+Enter sends'}</p>
-      )}
+      <div className={styles.metaRow}>
+        {error ? (
+          <p role="alert" className={styles.error}>
+            {error}{' '}
+            <button type="button" className={styles.retry} onClick={() => void send()} disabled={busy}>
+              Try again
+            </button>
+          </p>
+        ) : overLimit ? (
+          <p role="alert" className={styles.error}>
+            {limitErrorText}
+          </p>
+        ) : (
+          <p className={styles.hint}>{disabled && disabledMessage ? disabledMessage : 'Tab finishes a suggestion · Ctrl+Enter sends'}</p>
+        )}
+        {enforceWordLimit ? (
+          <p
+            className={overLimit ? `${styles.counter} ${styles.counterOver}` : styles.counter}
+            aria-live="polite"
+          >
+            {wordCount} / {SUPPORT_MESSAGE_MAX_WORDS} words
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
