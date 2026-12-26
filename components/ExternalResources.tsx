@@ -204,7 +204,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
                       zIndex: focusedIndex === index ? 20 : index + 1,
                       boxShadow: '0 0 0 2px var(--surface-pearl)',
                     }}
-                    className={`relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold tracking-wide text-white transition-[margin,transform] duration-300 ease-out motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[10px] font-bold sm:h-[34px] sm:w-[34px] sm:text-[11px] tracking-wide text-white transition-[margin,transform] duration-300 ease-out motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       isActive ? 'scale-110' : ''
                     }`}
                   >
