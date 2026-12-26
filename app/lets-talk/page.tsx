@@ -22,9 +22,11 @@ export default function LetsTalkPage() {
         </div>
       </section>
 
-      {/* Tape loop strip - decorative, the card below says it in words */}
-      <section className="mx-auto w-full max-w-4xl px-6 pt-8">
-        <TextLoop text="Let's Talk" separator="✦" />
+      {/* Tape loop strip - full page width below the header (never
+          over the menu/profile bar), decorative; the card below
+          says it in words and stays fully clickable */}
+      <section className="w-full pt-8">
+        <TextLoop text="We're working on it — coming soon" separator="✦" />
       </section>
 
       {/* Coming soon banner */}
