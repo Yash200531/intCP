@@ -14,6 +14,8 @@ import LogicPlayground from '@/components/compiler/LogicPlayground';
 import SaveProblemButton from '@/components/auth/SaveProblemButton';
 import { getLogicTemplate } from '@/lib/logicMode';
 import ProblemContentSections from '@/app/problems/[slug]/ProblemContentSections';
+import ComplexityReveal from '@/components/ComplexityReveal';
+import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complexityReveal';
 import type { ProblemData } from '@/lib/problems';
 
 // Illustrative examples for the preview; no contributor identities or vote counts are shown.
@@ -171,7 +173,13 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
                 <SaveProblemButton slug={problem.slug} title={problem.title} />
               </span>
             </div>
-            <h1 className="text-[32px] font-semibold leading-[1.15] tracking-tight text-ink">{problem.title}</h1>
+            {(() => {
+              const complexities = isComplexityRevealEnabled(problem.slug)
+                ? getProblemComplexities(problem)
+                : null;
+              const titleBlock = (
+                <>
+                  <h1 className="text-[32px] font-semibold leading-[1.15] tracking-tight text-ink">{problem.title}</h1>
             {problem.tags.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {problem.tags.map((tag) => (
@@ -179,6 +187,26 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
                 ))}
               </div>
             )}
+                </>
+              );
+              // Pilot (26 Dec 2026): on Target Pair Match only, hovering /
+              // focusing / tapping the title box reveals its Time/Space
+              // complexity inside the same rectangle (lib/complexityReveal.ts).
+              // All other walkthroughs render titleBlock unchanged.
+              return complexities ? (
+                <ComplexityReveal
+                  complexities={complexities}
+                  focusable
+                  ariaLabel={`Time complexity ${complexities.time}, space complexity ${complexities.space}`}
+                  overlayClassName="bg-transparent"
+                  className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  {titleBlock}
+                </ComplexityReveal>
+              ) : (
+                titleBlock
+              );
+            })()}
           </header>
 
           {/* Controlled Tabs */}

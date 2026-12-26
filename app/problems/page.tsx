@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
+import ComplexityReveal from '@/components/ComplexityReveal';
+import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complexityReveal';
 
 const DIFFICULTY_COLORS: Record<string, string> = {
   Easy: 'bg-green-100 text-green-800 border-green-200',
@@ -358,42 +360,67 @@ export default function ProblemsPage() {
 }
 
 function ProblemCard({ problem }: { problem: ProblemData }) {
+  const cardBody = (
+    <>
+      {/* Card Top: Number + Difficulty Badge */}
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-mono text-ink-muted-48">
+          #{problem.number}
+        </span>
+        <span
+          className={`inline-block px-2 py-0.5 text-xs font-medium rounded border ${
+            DIFFICULTY_COLORS[problem.difficulty]
+          }`}
+        >
+          {problem.difficulty}
+        </span>
+      </div>
+
+      {/* Title */}
+      <h3 className="text-base font-semibold text-ink leading-snug mb-3">
+        {problem.title}
+      </h3>
+
+      {/* Tags */}
+      <div className="flex flex-wrap gap-1.5">
+        {problem.tags.map((tag) => (
+          <span
+            key={tag}
+            className="px-2 py-0.5 text-xs bg-canvas-parchment text-ink-muted-80 rounded border border-hairline"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+
+  // Pilot (26 Dec 2026): the inside-box complexity reveal is enabled
+  // for Target Pair Match only — see lib/complexityReveal.ts. Every
+  // other card renders cardBody exactly as before. Touch: first tap
+  // reveals inside the box, second tap follows the link.
+  const complexities = isComplexityRevealEnabled(problem.slug)
+    ? getProblemComplexities(problem)
+    : null;
+
   return (
     <Link
       href={`/problems/${problem.slug}`}
       className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
-        {/* Card Top: Number + Difficulty Badge */}
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-mono text-ink-muted-48">
-            #{problem.number}
-          </span>
-          <span
-            className={`inline-block px-2 py-0.5 text-xs font-medium rounded border ${
-              DIFFICULTY_COLORS[problem.difficulty]
-            }`}
+        {complexities ? (
+          <ComplexityReveal
+            complexities={complexities}
+            interceptTouchTap
+            hint="Click again to open"
+            className="h-full"
           >
-            {problem.difficulty}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h3 className="text-base font-semibold text-ink leading-snug mb-3">
-          {problem.title}
-        </h3>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-1.5">
-          {problem.tags.map((tag) => (
-            <span
-              key={tag}
-              className="px-2 py-0.5 text-xs bg-canvas-parchment text-ink-muted-80 rounded border border-hairline"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
+            {cardBody}
+          </ComplexityReveal>
+        ) : (
+          cardBody
+        )}
       </SpotlightCard>
     </Link>
   );
