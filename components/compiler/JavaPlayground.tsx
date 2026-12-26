@@ -527,6 +527,13 @@ export default function JavaPlayground({
     runKey: number;
   }>({ status: 'idle', runKey: 0 });
   const [engineDoneFlash, setEngineDoneFlash] = useState(false);
+  const [flash, setFlash] = useState<{
+    icon: 'file' | 'edit';
+    name: string;
+    argument?: string;
+    statusLabel: string;
+    key: number;
+  } | null>(null);
   const [engineLoadMs, setEngineLoadMs] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<PaneTab>('input');
   const initStarted = useRef(false);
@@ -600,6 +607,21 @@ export default function JavaPlayground({
     initStarted.current = true;
     void initEngine();
   }, [initEngine]);
+
+  function showFlash(icon: 'file' | 'edit', name: string, argument: string | undefined, statusLabel: string) {
+    setFlash({ icon, name, argument, statusLabel, key: Date.now() });
+    setNotice(null);
+  }
+
+  useEffect(() => {
+    if (!flash) return;
+    const shownKey = flash.key;
+    const id = window.setTimeout(
+      () => setFlash((prev) => (prev?.key === shownKey ? null : prev)),
+      2800,
+    );
+    return () => window.clearTimeout(id);
+  }, [flash]);
 
   function clearSettledRunChip() {
     setRunChip((prev) =>
@@ -724,6 +746,7 @@ export default function JavaPlayground({
       return;
     }
     applyCode(formatted, 'Formatted.');
+    showFlash('edit', 'Format', 'done', 'Formatted.');
   }
 
   function handleFix() {
@@ -733,6 +756,7 @@ export default function JavaPlayground({
       return;
     }
     applyCode(fixed, changes.length > 0 ? `Fixed: ${changes.join(' ')}` : 'Fixed imports / class name.');
+    showFlash('edit', 'Fix', 'done', 'Fixed imports and class name.');
   }
 
   function handleReset() {
@@ -747,6 +771,7 @@ export default function JavaPlayground({
         applyCode(STARTER_CODE, 'Reset to the starter code and input.');
         setInput(STARTER_INPUT);
         setActiveTab('input');
+        showFlash('edit', 'Reset', 'done', 'Reset to the starter code and input.');
       },
     });
   }
@@ -758,6 +783,7 @@ export default function JavaPlayground({
     setConfirm(null);
     setActiveTab('input');
     setNotice('Output and input cleared. Your code is untouched.');
+    showFlash('edit', 'Clean', 'done', 'Output and input cleared. Code untouched.');
   }
 
   function handleErase() {
@@ -768,7 +794,10 @@ export default function JavaPlayground({
     guardOverwrite({
       message: 'Erase your code? The editor goes back to an empty Main skeleton (Undo brings your code back).',
       confirmLabel: 'Erase it',
-      run: () => applyCode(ERASED_SKELETON, 'Erased to an empty Main skeleton.'),
+      run: () => {
+        applyCode(ERASED_SKELETON, 'Erased to an empty Main skeleton.');
+        showFlash('edit', 'Erase', 'done', 'Erased to an empty Main skeleton.');
+      },
     });
   }
 
@@ -802,12 +831,16 @@ export default function JavaPlayground({
       message: `Import "${template.title}" into the editor? Your current code will be replaced (Undo brings it back).`,
       confirmLabel: 'Import it',
       run: () => {
+        const insertsCode = template.code !== code;
         applyCode(
           template.code,
           template.kind === 'walkthrough'
             ? `Imported ${template.title}. Add your call in Main, then press Run.`
             : `Imported ${template.title}. Press Run.`,
         );
+        if (insertsCode) {
+          showFlash('file', 'import', template.title, `Imported ${template.title}.`);
+        }
         setInput(template.input);
         setTemplatesOpen(false);
         setTemplateQuery('');
@@ -956,7 +989,17 @@ export default function JavaPlayground({
           aria-live="polite"
           aria-atomic="true"
         >
-          {running ? null : engineFailed ? (
+          {running ? null : flash ? (
+            <CallChip
+              key={flash.key}
+              icon={flash.icon}
+              name={flash.name}
+              argument={flash.argument}
+              status="done"
+              showTimer={false}
+              statusLabel={flash.statusLabel}
+            />
+          ) : engineFailed ? (
             <CallChip
               icon="terminal"
               name="java engine"
@@ -1073,7 +1116,7 @@ export default function JavaPlayground({
         </div>
       )}
 
-      {notice && !confirm && (
+      {notice && !confirm && !flash && (
         <p aria-live="polite" className="m-0 mb-3 text-[13px] leading-relaxed text-ink-muted-80">
           {notice}
         </p>
