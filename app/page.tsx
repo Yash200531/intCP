@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
+import HeroBadge from '@/components/HeroBadge';
 import JourneyScrub from '@/components/home/JourneyScrub';
-import MeltingWord from '@/components/home/MeltingWord';
 import HomeSearch from '@/components/home/HomeSearch';
 import journey from '@/components/home/HomeJourney.module.css';
 import ClickSpark from '@/components/reactbits/ClickSpark';
@@ -116,39 +116,66 @@ export default async function HomePage() {
       </div>
 
       <div className="relative z-10">
-        {/* ── Beat 0 · Reference-style full-bleed hero ─────────────── */}
-        <section className="relative overflow-hidden bg-[#0a0a0b]" data-hero-section>
-          <div className="relative max-w-container mx-auto px-4 sm:px-6">
-            <MeltingWord>
-              <div className="flex items-center justify-start gap-4 flex-wrap">
-                <ClickSpark sparkColor="#ffffff"><Link
-                  href="/problems"
-                  className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-                  style={{ background: 'linear-gradient(120deg, #ff5a1f, #f04a12)' }}
-                >
-                  Explore thought processes
-                </Link></ClickSpark>
-                <Link
-                  href="/lets-talk"
-                  className="inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-white/25 bg-white/5 text-white font-normal text-[17px] transition-all hover:bg-white/10 hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-                >
-                  Community &amp; vision
-                </Link>
-                <HomeSearch problems={searchIndex} shortcut tone="dark" />
-              </div>
-            </MeltingWord>
-          </div>
-        </section>
+        {/* ── Beat 0 · The field opens ─────────────────────────────── */}
+        <section className="relative overflow-hidden pt-20 pb-20 sm:pt-24 sm:pb-28 text-center">
+          <span aria-hidden="true" className={journey.heroGlow} />
+          <span aria-hidden="true" className={journey.heroGlowTeal} />
+          <span aria-hidden="true" data-hero-watermark className={journey.heroSideMark}>
+            CP
+          </span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block left-[3%] top-[16%]`} style={{ '--plx': '-40px' } as CSSProperties}>two pointers</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[3%] top-[13%]`} style={{ '--plx': '-90px', animationDelay: '-2s' } as CSSProperties}>sliding window</span>
+          <span aria-hidden="true" className={`${journey.token} hidden md:block left-[4%] bottom-[15%]`} style={{ '--plx': '-55px', animationDelay: '-4s' } as CSSProperties}>stack · LIFO</span>
+          <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[4%] bottom-[19%]`} style={{ '--plx': '-110px', animationDelay: '-1s' } as CSSProperties}>hash map</span>
 
-        {/* Intro paragraph (preserved from the old hero, below it) */}
-        <section className="relative">
-          <div className="relative max-w-container mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <p className="text-left text-[17px] sm:text-lg text-ink-muted-80 max-w-2xl leading-[1.47]">
+          <div className="relative max-w-container mx-auto px-4 sm:px-6">
+            <div className={journey.heroStage}>
+            <FadeContent y={10}>
+              <p className="mb-7 flex justify-center" data-hero-eyebrow>
+                <span className={journey.eyebrowPill}>
+                  <span aria-hidden="true" className={journey.eyebrowDot} />
+                  {'// scroll the field · open-source walkthroughs'}
+                </span>
+              </p>
+            </FadeContent>
+            <div className="mb-2 relative">
+              <HeroBadge />
+            </div>
+            <p className="text-sm sm:text-[15px] font-medium text-ink-muted-80 mt-6 mb-4 tracking-tight">
+              Learn how people think{' '}
+              <span aria-hidden="true" className="text-primary">&middot;</span> Explore multiple approaches{' '}
+              <span aria-hidden="true" className="text-primary">&middot;</span> Grow together
+            </p>
+            <p className="text-[17px] sm:text-lg text-ink-muted-80 max-w-2xl mx-auto mb-10 leading-[1.47]">
               An open source community for understanding how people solve problems.
               Each walkthrough explores <strong className="text-ink font-semibold">thought processes</strong>,
               alternative approaches, and the reasoning behind every decision. Built for
               everyone who wants to understand the <em className="text-primary font-semibold">how</em> and <em className="text-primary font-semibold">why</em> of algorithmic thinking.
             </p>
+            <div className="flex items-center justify-center gap-4 flex-wrap">
+              <ClickSpark sparkColor="#ffffff"><Link
+                href="/problems"
+                className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill ${journey.ctaPrimary} text-white font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
+              >
+                Explore thought processes
+              </Link></ClickSpark>
+              <Link
+                href="/lets-talk"
+                className={`inline-flex items-center gap-2 px-[22px] py-[11px] rounded-pill border border-primary text-primary ${journey.btnSoft} font-normal text-[17px] transition-transform hover:scale-[0.97] active:scale-95 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
+              >
+                Community &amp; vision
+              </Link>
+              <HomeSearch problems={searchIndex} shortcut />
+            </div>
+            <a
+              href="#field-numbers"
+              className="mt-10 inline-flex flex-col items-center gap-2 text-ink-muted-80 font-medium no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg px-3 py-1"
+              aria-label="Scroll down to the numbers section"
+            >
+              <span className="font-mono text-[11px] tracking-[0.2em] uppercase">descend</span>
+              <span aria-hidden="true" className="text-lg leading-none">&darr;</span>
+            </a>
+            </div>
           </div>
         </section>
 
