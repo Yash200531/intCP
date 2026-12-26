@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlignLeft,
   Check,
@@ -76,6 +76,165 @@ const FONT_SIZE_OPTIONS = [12, 14, 16, 18];
 // layers therefore set the same family, weight and letter-spacing inline.
 const EDITOR_MONO_FONT =
   "var(--font-fragment, 'Fragment Mono'), 'SF Mono', Menlo, Consolas, monospace";
+
+// Auto-closing pairs for the code editor: typing an opener inserts its
+// matching closer with the caret between them, typing that closer steps
+// over it, and Backspace between an empty pair removes both. Enter
+// inside an empty pair expands it onto three lines. `<` is deliberately
+// not a pair: in Java it is just as often the less-than operator.
+const INDENT_UNIT = '    ';
+const AUTO_CLOSE_PAIRS: Record<string, string> = {
+  '{': '}',
+  '(': ')',
+  '[': ']',
+  '"': '"',
+  "'": "'",
+};
+const AUTO_CLOSE_QUOTES = new Set(['"', "'"]);
+const CLOSING_PAIR_CHARS = new Set(Object.values(AUTO_CLOSE_PAIRS));
+
+type EditorEdit = { value: string; selectionStart: number; selectionEnd: number };
+
+function buildAutoCloseEdit(value: string, start: number, end: number, key: string): EditorEdit | null {
+  const close = AUTO_CLOSE_PAIRS[key];
+  if (!close) return null;
+  if (start !== end) {
+    // Wrap the selection in the pair; caret lands just before the closer.
+    const selected = value.slice(start, end);
+    const caret = start + 1 + selected.length;
+    return {
+      value: value.slice(0, start) + key + selected + close + value.slice(end),
+      selectionStart: caret,
+      selectionEnd: caret,
+    };
+  }
+  const prev = start > 0 ? value[start - 1] : '';
+  // An apostrophe after a word (don't) or an escaped quote stays a single
+  // typed character instead of becoming an empty pair.
+  if (AUTO_CLOSE_QUOTES.has(key) && (/[\w$]/.test(prev) || prev === '\\')) return null;
+  return {
+    value: value.slice(0, start) + key + close + value.slice(start),
+    selectionStart: start + 1,
+    selectionEnd: start + 1,
+  };
+}
+
+function buildPairBackspaceEdit(value: string, caret: number): EditorEdit | null {
+  const prev = caret > 0 ? value[caret - 1] : '';
+  const next = value[caret] ?? '';
+  if (!prev || AUTO_CLOSE_PAIRS[prev] !== next) return null;
+  return {
+    value: value.slice(0, caret - 1) + value.slice(caret + 1),
+    selectionStart: caret - 1,
+    selectionEnd: caret - 1,
+  };
+}
+
+function dedentIndent(indent: string): string {
+  if (indent.endsWith('\t')) return indent.slice(0, -1);
+  const trailingSpaces = indent.match(/ *$/)?.[0].length ?? 0;
+  return indent.slice(0, indent.length - Math.min(INDENT_UNIT.length, trailingSpaces));
+}
+
+function buildEnterEdit(value: string, start: number, end: number): EditorEdit {
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  const prefix = value.slice(lineStart, start);
+  const indent = prefix.match(/^[ \t]*/)?.[0] ?? '';
+  const prev = start > 0 ? value[start - 1] : '';
+  const next = value[start] ?? '';
+
+  // Enter between an empty bracket pair, e.g. {|} : the opener stays on its line,
+  // the caret moves to a fresh indented middle line, and the closer drops
+  // to its own line at the original indent.
+  if (start === end && (prev === '{' || prev === '(' || prev === '[') && AUTO_CLOSE_PAIRS[prev] === next) {
+    const insert = `\n${indent}${INDENT_UNIT}\n${indent}`;
+    const caret = start + 1 + indent.length + INDENT_UNIT.length;
+    return {
+      value: value.slice(0, start) + insert + value.slice(end),
+      selectionStart: caret,
+      selectionEnd: caret,
+    };
+  }
+
+  const lineEndIdx = value.indexOf('\n', end);
+  const suffix = value.slice(end, lineEndIdx === -1 ? value.length : lineEndIdx);
+  let newIndent = indent;
+  if (/^[)\]}]/.test(suffix.trimStart())) {
+    newIndent = dedentIndent(indent);
+  } else if (/[{([]$/.test(prefix.trimEnd())) {
+    newIndent = indent + INDENT_UNIT;
+  }
+  const insert = `\n${newIndent}`;
+  const caret = start + insert.length;
+  return {
+    value: value.slice(0, start) + insert + value.slice(end),
+    selectionStart: caret,
+    selectionEnd: caret,
+  };
+}
+
+function leadingIndentRemoved(line: string): number {
+  if (line.startsWith('\t')) return 1;
+  const spaces = line.match(/^ */)?.[0].length ?? 0;
+  return Math.min(INDENT_UNIT.length, spaces);
+}
+
+function buildTabEdit(value: string, start: number, end: number, outdent: boolean): EditorEdit | null {
+  if (start === end && !outdent) {
+    const caret = start + INDENT_UNIT.length;
+    return {
+      value: value.slice(0, start) + INDENT_UNIT + value.slice(start),
+      selectionStart: caret,
+      selectionEnd: caret,
+    };
+  }
+  const firstLineStart = value.lastIndexOf('\n', start - 1) + 1;
+  if (start === end) {
+    const lineEndIdx = value.indexOf('\n', start);
+    const line = value.slice(firstLineStart, lineEndIdx === -1 ? value.length : lineEndIdx);
+    const removed = leadingIndentRemoved(line);
+    if (removed === 0) return null;
+    const caret = Math.max(firstLineStart, start - removed);
+    return {
+      value: value.slice(0, firstLineStart) + value.slice(firstLineStart + removed),
+      selectionStart: caret,
+      selectionEnd: caret,
+    };
+  }
+  const effectiveEnd = end > start && value[end - 1] === '\n' ? end - 1 : end;
+  const lastLineStart = value.lastIndexOf('\n', effectiveEnd - 1) + 1;
+  const lastLineEndIdx = value.indexOf('\n', lastLineStart);
+  const touchedEnd = lastLineEndIdx === -1 ? value.length : lastLineEndIdx;
+  const lines = value.slice(firstLineStart, touchedEnd).split('\n');
+  let firstDelta = 0;
+  let totalDelta = 0;
+  const nextLines = lines.map((line, index) => {
+    let delta = 0;
+    let nextLine = line;
+    if (outdent) {
+      const removed = leadingIndentRemoved(line);
+      delta = -removed;
+      nextLine = line.slice(removed);
+    } else {
+      delta = INDENT_UNIT.length;
+      nextLine = INDENT_UNIT + line;
+    }
+    if (index === 0) firstDelta = delta;
+    totalDelta += delta;
+    return nextLine;
+  });
+  const selectionStart = start === firstLineStart
+    ? firstLineStart
+    : outdent
+      ? Math.max(firstLineStart, start + firstDelta)
+      : start + firstDelta;
+  const selectionEnd = Math.max(selectionStart, end + totalDelta);
+  return {
+    value: value.slice(0, firstLineStart) + nextLines.join('\n') + value.slice(touchedEnd),
+    selectionStart,
+    selectionEnd,
+  };
+}
 
 const EDITOR_THEMES: Record<
   EditorThemeName,
@@ -369,6 +528,7 @@ export default function JavaPlayground({
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [copied, setCopied] = useState(false);
   const codeRef = useRef<HTMLTextAreaElement>(null);
+  const pendingCaretRef = useRef<{ start: number; end: number } | null>(null);
   const codeHighlightRef = useRef<HTMLPreElement>(null);
   const codeGutterRef = useRef<HTMLDivElement>(null);
   const inputGutterRef = useRef<HTMLDivElement>(null);
@@ -436,6 +596,20 @@ export default function JavaPlayground({
   useEffect(() => {
     if (templatesOpen) templateSearchRef.current?.focus();
   }, [templatesOpen]);
+
+  // Edits made from the keydown handler (auto-close pairs, Tab, Enter
+  // expansion) restore the caret here right after React writes the new
+  // value, before the next keystroke can land.
+  useLayoutEffect(() => {
+    const pending = pendingCaretRef.current;
+    if (!pending) return;
+    pendingCaretRef.current = null;
+    const ta = codeRef.current;
+    if (!ta) return;
+    const start = Math.min(pending.start, ta.value.length);
+    const end = Math.min(Math.max(pending.end, start), ta.value.length);
+    ta.setSelectionRange(start, end);
+  }, [code]);
 
   const allTemplates = useMemo(
     () => [...STARTER_TEMPLATES, ...templates],
@@ -635,6 +809,13 @@ export default function JavaPlayground({
     }
   }
 
+  function applyEditorEdit(edit: EditorEdit) {
+    pendingCaretRef.current = { start: edit.selectionStart, end: edit.selectionEnd };
+    setCode(edit.value);
+    setCopied(false);
+    if (result) setResultStale(true);
+  }
+
   function handleCodeKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
       event.preventDefault();
@@ -645,6 +826,7 @@ export default function JavaPlayground({
       setTemplatesOpen(false);
       return;
     }
+    if (event.nativeEvent.isComposing) return;
     // Typing / on an otherwise empty line opens the template picker, the
     // way slash commands work in chat editors. The slash itself is not
     // inserted, so division and comments are never disturbed.
@@ -657,7 +839,50 @@ export default function JavaPlayground({
         setTemplateQuery('');
         setTemplateActiveIndex(0);
         setTemplatesOpen(true);
+        return;
       }
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+    const ta = event.currentTarget;
+    const value = ta.value;
+    const start = ta.selectionStart ?? value.length;
+    const end = ta.selectionEnd ?? start;
+
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const edit = buildTabEdit(value, start, end, event.shiftKey);
+      if (edit) applyEditorEdit(edit);
+      return;
+    }
+
+    if (event.key === 'Backspace' && start === end) {
+      const edit = buildPairBackspaceEdit(value, start);
+      if (edit) {
+        event.preventDefault();
+        applyEditorEdit(edit);
+        return;
+      }
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      applyEditorEdit(buildEnterEdit(value, start, end));
+      return;
+    }
+
+    // Typing a closer that is already right there (the auto-inserted
+    // one) just steps over it instead of doubling it.
+    if (start === end && CLOSING_PAIR_CHARS.has(event.key) && value[start] === event.key) {
+      event.preventDefault();
+      ta.setSelectionRange(start + 1, start + 1);
+      return;
+    }
+
+    const pairEdit = buildAutoCloseEdit(value, start, end, event.key);
+    if (pairEdit) {
+      event.preventDefault();
+      applyEditorEdit(pairEdit);
     }
   }
 
@@ -983,7 +1208,7 @@ export default function JavaPlayground({
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              aria-label="Java code editor. Type slash on an empty line to import a template. Control Enter to run."
+              aria-label="Java code editor. Brackets and quotes auto-close. Type slash on an empty line to import a template. Control Enter to run."
               className="absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre bg-transparent p-4 font-mono text-transparent caret-[var(--primary)] outline-none selection:bg-primary/30 selection:text-transparent"
               style={{ fontSize: effectiveFontSize, lineHeight: `${lineHeightPx}px`, fontFamily: EDITOR_MONO_FONT, fontWeight: 400, letterSpacing: 'normal', tabSize: 4, padding: '1rem', margin: 0, caretColor: theme.caret, border: 'none' }}
             />
