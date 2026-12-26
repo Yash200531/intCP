@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
   // Default function timeout on Hobby is 10s, max bundle size 250KB compressed
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    // Enables forbidden() (app/forbidden.tsx) so signed-in non-admins
+    // hitting /admin get a true HTTP 403 instead of a 200 explanation page.
+    authInterrupts: true,
+  },
   async headers() {
     return [
       {

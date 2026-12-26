@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { forbidden, redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import {
   getCookieSettings,
@@ -36,18 +36,9 @@ export default async function AdminPage() {
 
   const email = session.user.email.trim().toLowerCase();
   if (!isAdminEmail(email)) {
-    return (
-      <div className="mx-auto w-full max-w-[640px] px-4 py-16 sm:px-6">
-        <div className="docs-card p-6 sm:p-8">
-          <p className="font-mono text-xs text-primary">{'// admin'}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Admin access only</h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">
-            This page is for the intCP owner account. If this is your account, add its email to INTCP_ADMIN_EMAILS in the
-            server env (/opt/intcp/.env) and restart the intcp service.
-          </p>
-        </div>
-      </div>
-    );
+    // True HTTP 403 with the generic forbidden page (app/forbidden.tsx).
+    // Nothing about admin setup is ever shown to a non-admin.
+    forbidden();
   }
 
   let data: Awaited<ReturnType<typeof loadAdminData>> | null = null;
