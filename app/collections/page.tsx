@@ -40,10 +40,7 @@ export default function CollectionsPage() {
     <div className="mx-auto max-w-container px-6 py-12">
       {/* Page Header */}
       <header className="mb-10 w-full">
-        <span className="text-sm font-mono text-ink-muted-48">
-          {'// learn one pattern at a time'}
-        </span>
-        <h1 className="mt-3 text-[clamp(2rem,8.8vw,6rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-ink">
+        <h1 className="text-[clamp(2rem,8.8vw,6rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-ink">
           <MaskedHeading
             segments={[
               { text: 'int' },
@@ -99,7 +96,6 @@ export default function CollectionsPage() {
             label: collection.name,
             count: problems.length,
           }))}
-          title="// pick a collection"
           hint="Scroll, drag or use the arrow keys — when the wheel settles, we take you to that collection."
           ariaLabel="Collection picker. Use up and down arrow keys, scroll, or drag to choose a collection."
         />
@@ -115,10 +111,7 @@ export default function CollectionsPage() {
               className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <SpotlightCard className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-ink-muted-48">
-                    {'// collection'}
-                  </span>
+                <div className="flex items-center justify-end mb-2">
                   <span className="text-xs font-medium text-primary">
                     {problems.length}{' '}
                     {problems.length === 1 ? 'walkthrough' : 'walkthroughs'}
@@ -174,9 +167,6 @@ export default function CollectionsPage() {
             aria-labelledby={`${collection.id}-heading`}
             className="docs-card scroll-mt-24 p-6"
           >
-            <p className="text-xs font-mono text-ink-muted-48">
-              {'// collection'}
-            </p>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2
                 id={`${collection.id}-heading`}
@@ -216,9 +206,6 @@ export default function CollectionsPage() {
 
       {/* Collaborate — GitHub-style contribution surface */}
       <section aria-labelledby="collaborate-heading" className="mt-12">
-        <p className="text-xs font-mono text-ink-muted-48">
-          {'// built together'}
-        </p>
         <h2 id="collaborate-heading" className="mt-1 text-xl font-semibold text-ink">
           Added a feature? Show the community.
         </h2>

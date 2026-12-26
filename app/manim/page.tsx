@@ -50,8 +50,7 @@ export default function ManimPage() {
               className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-ink-muted-48">{'// topic'}</span>
+                <div className="flex items-center justify-end mb-2">
                   <span className="text-xs font-medium text-primary">
                     {animations.length} {animations.length === 1 ? 'animation' : 'animations'}
                   </span>
@@ -77,7 +76,6 @@ export default function ManimPage() {
             aria-labelledby={`${topic.id}-heading`}
             className="docs-card scroll-mt-24 p-6"
           >
-            <p className="text-xs font-mono text-ink-muted-48">{'// topic'}</p>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id={`${topic.id}-heading`} className="text-xl font-semibold text-ink">
                 {topic.name}
@@ -100,7 +98,6 @@ export default function ManimPage() {
       </div>
 
       <section aria-labelledby="collaborate-heading" className="mt-12">
-        <p className="text-xs font-mono text-ink-muted-48">{'// built together'}</p>
         <h2 id="collaborate-heading" className="mt-1 text-xl font-semibold text-ink">
           Made an animation? Add yours.
         </h2>
@@ -171,7 +168,6 @@ function ManimCard({ animation }: { animation: ManimAnimation }) {
       />
       <div className="p-5">
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted-48">
-          <span className="font-mono">{'// manim'}</span>
           {duration && <span>{duration}</span>}
           {problem && <span>#{problem.number}</span>}
           {problem && (

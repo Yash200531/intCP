@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function ResetPasswordPage() {
   return (
     <AuthShell
-      eyebrow="// reset password"
       title="Set a new password"
       description="Choose a new password for your account from the reset email link."
     >

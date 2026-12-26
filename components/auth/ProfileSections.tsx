@@ -41,14 +41,12 @@ function initials(name: string): string {
 
 function Section({
   id,
-  eyebrow,
   title,
   intro,
   children,
   delay = 0,
 }: {
   id: string;
-  eyebrow: string;
   title: string;
   intro: string;
   children: ReactNode;
@@ -61,7 +59,6 @@ function Section({
       className="docs-card auth-enter scroll-mt-24 p-6 sm:p-8"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <p className="font-mono text-xs text-ink-muted-48">{eyebrow}</p>
       <h2 id={`${id}-heading`} className="mt-1 font-display text-xl font-semibold tracking-tight text-ink">
         {title}
       </h2>
@@ -396,7 +393,6 @@ export default function ProfileSections({ user }: { user: AuthUser }) {
           {initials(user.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs text-primary">{"// your profile"}</p>
           <div className="mt-0.5 flex min-w-0 items-center gap-2">
             <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {user.name}
@@ -429,7 +425,6 @@ export default function ProfileSections({ user }: { user: AuthUser }) {
       <div className="mt-6 flex flex-col gap-6">
         <Section
           id="details"
-          eyebrow="// profile details"
           title="Profile details"
           intro="Your name and username as they appear around intCP. Email is managed separately because changes need verification."
           delay={0}
@@ -439,7 +434,6 @@ export default function ProfileSections({ user }: { user: AuthUser }) {
 
         <Section
           id="security"
-          eyebrow="// security"
           title="Security"
           intro="Change your password here. Changing it signs out your other sessions."
           delay={80}
@@ -449,7 +443,6 @@ export default function ProfileSections({ user }: { user: AuthUser }) {
 
         <Section
           id="sign-out"
-          eyebrow="// session"
           title="Sign out"
           intro="End your session on this device."
           delay={160}

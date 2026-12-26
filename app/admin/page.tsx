@@ -51,7 +51,6 @@ export default async function AdminPage() {
     return (
       <div className="mx-auto w-full max-w-[640px] px-4 py-16 sm:px-6">
         <div className="docs-card p-6 sm:p-8">
-          <p className="font-mono text-xs text-primary">{'// admin'}</p>
           <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Admin data unavailable</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">
             The database could not be read just now. No changes were made.

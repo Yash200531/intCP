@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { BookOpenText, Clapperboard, Compass } from 'lucide-react';
 
 interface AuthShellProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description: string;
   children: ReactNode;
@@ -104,7 +104,7 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
                 int<span className="text-primary">CP</span>
               </p>
             </div>
-            <p className="font-mono text-xs font-medium tracking-wide text-primary">{eyebrow}</p>
+            {eyebrow ? <p className="font-mono text-xs font-medium tracking-wide text-primary">{eyebrow}</p> : null}
             <h1 className="mt-2 font-display text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
               {title}
             </h1>

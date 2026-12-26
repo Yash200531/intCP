@@ -113,7 +113,6 @@ export default function AdminPanel(props: Props) {
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-6 sm:py-14">
       <header>
-        <p className="font-mono text-xs text-primary">{'// admin'}</p>
         <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">intCP admin</h1>
         <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
           Signed in as {props.ownEmail}. IPs below come from each user&apos;s latest session and are only visible here.

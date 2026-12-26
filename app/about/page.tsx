@@ -12,7 +12,6 @@ const GITHUB_REPO_URL = 'https://github.com/Yash200531/intCP';
 const FEATURES = [
   {
     href: '/problems',
-    eyebrow: '// walkthroughs',
     title: 'Problem walkthroughs',
     description:
       'Every walkthrough works through a problem step by step — statement, intuition, approach, dry run, complexity, Java and C++ solutions, pitfalls and further reading — so you see the thinking, not just the final code.',
@@ -20,7 +19,6 @@ const FEATURES = [
   },
   {
     href: '/manim',
-    eyebrow: '// manim',
     title: 'Animations, rendered live',
     description:
       'Short Manim scenes show the feeling behind a problem before you read a step. Each one is recreated and drawn live in your browser — no video is downloaded or streamed from the server.',
@@ -28,7 +26,6 @@ const FEATURES = [
   },
   {
     href: '/playground',
-    eyebrow: '// playground',
     title: 'Run Java in your browser',
     description:
       'Write a full Java program with Scanner input, or edit just the logic inside a walkthrough. Code compiles and runs entirely in your browser — nothing is uploaded and no Java runs on the intCP server.',
@@ -36,7 +33,6 @@ const FEATURES = [
   },
   {
     href: '/collections',
-    eyebrow: '// collections',
     title: 'Learn one pattern at a time',
     description:
       'Walkthroughs grouped by the pattern behind them, so you can study one way of thinking and then spot it again in a problem you have never seen. New pages join their collections automatically.',
@@ -67,7 +63,6 @@ export default function AboutPage() {
   return (
         <div className="mx-auto max-w-container px-6 py-12">
       <header className="mb-12 max-w-[720px]">
-        <p className="font-mono text-sm text-ink-muted-48">{'// about intcp'}</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
           Thought processes, not solutions.
         </h1>
@@ -97,8 +92,7 @@ export default function AboutPage() {
               className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">
-                <p className="font-mono text-xs text-ink-muted-48">{feature.eyebrow}</p>
-                <h3 className="mb-2 mt-1 text-base font-semibold text-ink group-hover:text-primary">
+                <h3 className="mb-2 text-base font-semibold text-ink group-hover:text-primary">
                   {feature.title}
                 </h3>
                 <p className="text-sm leading-relaxed text-ink-muted-80">{feature.description}</p>

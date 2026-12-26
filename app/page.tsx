@@ -82,15 +82,15 @@ const FEATURES = [
 ] as const;
 
 const PATTERNS = [
-  { href: '/problems/maximum-average-subarray-i', label: '// Sliding Window (Fixed)', name: 'Maximum Average Subarray I', desc: 'Running sum technique for k-length subarrays in O(N) time.' },
-  { href: '/problems/minimal-threshold-window', label: '// Sliding Window (Variable)', name: 'Minimal Threshold Window', desc: 'Expand and contract the window to find the smallest valid subarray.' },
-  { href: '/problems/target-pair-match', label: '// Hash Map', name: 'Target Pair Match', desc: 'Complement lookup in a single pass. The classic space-time tradeoff.' },
-  { href: '/problems/valid-palindrome', label: '// Two Pointers', name: 'Valid Palindrome', desc: 'Converging pointers with character filtering. O(N) time, O(1) space.' },
-  { href: '/problems/reverse-linked-list', label: '// Linked List', name: 'Reverse Linked List', desc: 'Flip every next pointer with three pointers. The classic in-place reversal.' },
-  { href: '/problems/linked-list-cycle', label: '// Linked List', name: 'Linked List Cycle', desc: "Floyd's tortoise and hare. Detect a cycle in O(N) time with O(1) memory." },
-  { href: '/problems/bracket-balance', label: '// Stack', name: 'Bracket Balance', desc: 'Push openers, pop on closers. Nesting is LIFO — the stack proves validity.' },
-  { href: '/problems/stack-built-queue', label: '// Queue · Stack', name: 'Stack-Built Queue', desc: 'Two reversals cancel. Build a FIFO queue from LIFO stacks, amortised O(1).' },
-  { href: '/problems/kth-largest-element', label: '// Heap', name: 'Kth Largest Element', desc: 'A min-heap of size k tracks the elite. The root is the kth largest.' },
+  { href: '/problems/maximum-average-subarray-i', name: 'Maximum Average Subarray I', desc: 'Running sum technique for k-length subarrays in O(N) time.' },
+  { href: '/problems/minimal-threshold-window', name: 'Minimal Threshold Window', desc: 'Expand and contract the window to find the smallest valid subarray.' },
+  { href: '/problems/target-pair-match', name: 'Target Pair Match', desc: 'Complement lookup in a single pass. The classic space-time tradeoff.' },
+  { href: '/problems/valid-palindrome', name: 'Valid Palindrome', desc: 'Converging pointers with character filtering. O(N) time, O(1) space.' },
+  { href: '/problems/reverse-linked-list', name: 'Reverse Linked List', desc: 'Flip every next pointer with three pointers. The classic in-place reversal.' },
+  { href: '/problems/linked-list-cycle', name: 'Linked List Cycle', desc: "Floyd's tortoise and hare. Detect a cycle in O(N) time with O(1) memory." },
+  { href: '/problems/bracket-balance', name: 'Bracket Balance', desc: 'Push openers, pop on closers. Nesting is LIFO — the stack proves validity.' },
+  { href: '/problems/stack-built-queue', name: 'Stack-Built Queue', desc: 'Two reversals cancel. Build a FIFO queue from LIFO stacks, amortised O(1).' },
+  { href: '/problems/kth-largest-element', name: 'Kth Largest Element', desc: 'A min-heap of size k tracks the elite. The root is the kth largest.' },
 ] as const;
 
 export default async function HomePage() {
@@ -130,14 +130,6 @@ export default async function HomePage() {
 
           <div className="relative max-w-container mx-auto px-4 sm:px-6">
             <div className={journey.heroStage}>
-            <FadeContent y={10}>
-              <p className="mb-7 flex justify-center" data-hero-eyebrow>
-                <span className={journey.eyebrowPill}>
-                  <span aria-hidden="true" className={journey.eyebrowDot} />
-                  {'// scroll the field · open-source walkthroughs'}
-                </span>
-              </p>
-            </FadeContent>
             <div className="mb-2 relative">
               <HeroBadge />
             </div>
@@ -190,9 +182,6 @@ export default async function HomePage() {
           </span>
           <div className="relative max-w-container mx-auto px-6">
             <FadeContent>
-              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
-                {'01 // by the numbers'}
-              </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 A field that keeps growing
               </h2>
@@ -226,9 +215,6 @@ export default async function HomePage() {
           </span>
           <div className="relative max-w-container mx-auto px-6">
             <FadeContent>
-              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
-                {'02 // what makes intCP different'}
-              </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 Thought processes, not solutions
               </h2>
@@ -263,9 +249,6 @@ export default async function HomePage() {
           </span>
           <div className="relative max-w-container mx-auto px-6">
             <FadeContent>
-              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
-                {'03 // explore algorithmic patterns'}
-              </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 Recognize the pattern, anywhere
               </h2>
@@ -294,9 +277,6 @@ export default async function HomePage() {
           </span>
           <div className={`relative max-w-container mx-auto ${journey.beatPanel}`}>
             <FadeContent>
-              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-ink-muted-80 ${journey.beatLabel}`}>
-                {'04 // watch the intuition move'}
-              </p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
                 {manimCount} animations, drawn live in your browser
               </h2>
@@ -336,9 +316,6 @@ export default async function HomePage() {
           <span aria-hidden="true" className={`${journey.token} hidden lg:block right-[3%] bottom-[20%]`} style={{ '--plx': '-100px', animationDelay: '-3s' } as CSSProperties}>DP · memoize</span>
           <div className={`relative max-w-container mx-auto ${journey.finalePanel}`}>
             <FadeContent>
-              <p className={`font-mono text-xs font-medium tracking-[0.18em] uppercase text-white/60 ${journey.beatLabel}`}>
-                {'05 // the field is deep'}
-              </p>
               <h2 className="mt-4 text-4xl sm:text-5xl font-extrabold text-[#fffaf3]">
                 Start with a thought process
               </h2>
@@ -402,7 +379,7 @@ function FeatureIsland({ index, icon, title, description }: { index: number; ico
   );
 }
 
-function PatternCard({ href, label, name, desc, index }: { href: string; label: string; name: string; desc: string; index: number }) {
+function PatternCard({ href, name, desc, index }: { href: string; name: string; desc: string; index: number }) {
   const num = String(index).padStart(2, '0');
   return (
     <Link
@@ -413,7 +390,6 @@ function PatternCard({ href, label, name, desc, index }: { href: string; label: 
       <span className="mb-2 flex items-center justify-between gap-3">
         <span className="flex items-center gap-3">
           <span aria-hidden="true" className={journey.numChip}>{num}</span>
-          <span className="block font-mono text-xs text-ink-muted-48">{label}</span>
         </span>
         <span aria-hidden="true" className="text-ink-muted-48 transition-all group-hover:translate-x-0.5 group-hover:text-primary">&rarr;</span>
       </span>
