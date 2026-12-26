@@ -194,8 +194,9 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
       sctx.fillText(plainText, 0, fontSize * 0.8);
       const data = sctx.getImageData(0, 0, sample.width, sample.height).data;
       const points: Array<{ x: number; y: number }> = [];
-      for (let y = 0; y < sample.height; y += 3) {
-        for (let x = 0; x < sample.width; x += 3) {
+      const sampleStep = fontSize > 56 ? 4 : 3;
+      for (let y = 0; y < sample.height; y += sampleStep) {
+        for (let x = 0; x < sample.width; x += sampleStep) {
           if (data[(y * sample.width + x) * 4 + 3] > 120) points.push({ x, y });
         }
       }
@@ -204,7 +205,7 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
         const j = Math.floor(rand() * (i + 1));
         [points[i], points[j]] = [points[j], points[i]];
       }
-      const particles = points.slice(0, 360).map((p, i, arr) => {
+      const particles = points.slice(0, fontSize > 56 ? 640 : 360).map((p, i, arr) => {
         const ang = rand() * Math.PI * 2;
         const rad = 28 + rand() * 80;
         return {
@@ -248,7 +249,10 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
     };
 
     const start = async () => {
-      await document.fonts.load(`500 30px ${FONT_FAMILY}`).catch(() => undefined);
+      const loadSize = wrapperRef.current
+        ? parseFloat(getComputedStyle(wrapperRef.current).fontSize) || 30
+        : 30;
+      await document.fonts.load(`500 ${loadSize}px ${FONT_FAMILY}`).catch(() => undefined);
       if (cancelled || !wrapperRef.current) return;
       measure();
       setPhase('assembling');
@@ -290,7 +294,7 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
       id: i,
       left: activeLeft - 16 + rand() * (activeWidth + 32),
       top: -14 + rand() * (box.fontSize + 28),
-      size: 1.5 + rand() * 1.8,
+      size: (1.5 + rand() * 1.8) * Math.min(1.6, Math.max(1, box.fontSize / 48)),
       delay: rand() * 1.8,
       duration: 1.1 + rand() * 1.3,
     }));
@@ -391,7 +395,7 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
               bottom: -15,
               left: 0,
               color: ACCENT,
-              fontSize: 9,
+              fontSize: Math.min(13, Math.max(9, Math.round(box.fontSize * 0.14))),
               lineHeight: 1,
               whiteSpace: 'nowrap',
             }}

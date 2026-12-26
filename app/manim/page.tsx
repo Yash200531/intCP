@@ -28,11 +28,11 @@ export default function ManimPage() {
 
   return (
     <div className="mx-auto max-w-container px-6 py-12">
-      <header className="mb-10 max-w-[680px]">
+      <header className="mb-12 max-w-[760px]">
         <span className="text-sm font-mono text-ink-muted-48">
           {'// watch the intuition move'}
         </span>
-        <h1 className="mt-2 text-3xl text-ink">
+        <h1 className="mt-3 text-[clamp(2.75rem,11vw,5.75rem)] leading-[0.95] text-ink">
           <TechText
             segments={[
               { text: 'int', className: 'text-ink' },
