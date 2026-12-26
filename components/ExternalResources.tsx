@@ -171,7 +171,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
         <div
           data-source-stack
           onKeyDown={handleStackKeyDown}
-          className={`docs-card w-full max-w-md p-3 transition-[border-radius] duration-300 ease-out motion-reduce:transition-none sm:p-3.5 ${
+          className={`docs-card w-full max-w-[28rem] p-3 transition-[border-radius] duration-300 ease-out motion-reduce:transition-none sm:p-3.5 ${
             open ? 'rounded-[22px]' : 'rounded-full'
           }`}
         >
