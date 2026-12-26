@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { dbPool } from "./db";
 import { extractClientIp, hashIp } from "./client-ip";
-import { ensureAdminTables } from "./admin";
+import { ensureAdminTables, isAdminEmail } from "./admin";
 import {
   canonicalEmail,
   hasEmailAliasVariant,
@@ -16,6 +16,10 @@ import {
  * request in app/api/auth/[...all]/route.ts:
  *
  * - sign-in:      5 attempts / 15 min per IP+identifier, 30 / 15 min per IP
+ *   (admin sign-ins resolved via INTCP_ADMIN_EMAILS are exempt from
+ *   this custom guard and are not recorded in authRateAttempt, so the
+ *   owner is never locked out of /admin; Better Auth's built-in burst
+ *   rule still applies)
  * - sign-up:      3 attempts / hour per IP+identifier and per IP
  * - reset request / verification resend: 3 / hour per IP+identifier,
  *   answered with the same generic success as a real send (the
@@ -257,6 +261,41 @@ export async function guardBeforeAuth(
             message: "This account is blocked on intCP. Contact help@intcp.online if you think this is a mistake.",
           }),
         );
+      }
+    }
+
+    // Admin sign-in exemption (owner request): a sign-in whose identifier
+    // resolves to an INTCP_ADMIN_EMAILS admin skips the custom sign-in
+    // rate blocks entirely and is NOT recorded in authRateAttempt, so
+    // exhausted attempts on a shared network cannot pollute the bucket
+    // for others or lock the owner out of /admin. Blocked-account check
+    // above still runs first; route audit logging is unchanged; the
+    // Better Auth built-in 3/10s burst rule in lib/auth.ts still applies.
+    if (purpose === "sign-in") {
+      let isAdminSignIn = false;
+      if (info.email && isAdminEmail(info.email)) {
+        isAdminSignIn = true;
+      } else if (info.username) {
+        if (isAdminEmail(info.username)) {
+          isAdminSignIn = true;
+        } else {
+          const userRow = await client.query(
+            'select email from "user" where lower(username) = $1 or lower("displayUsername") = $1 limit 1',
+            [info.username],
+          );
+          const resolvedEmail = userRow.rows[0]?.email;
+          if (resolvedEmail && isAdminEmail(String(resolvedEmail))) {
+            isAdminSignIn = true;
+          } else if (!resolvedEmail && isAdminEmail(info.identifier)) {
+            isAdminSignIn = true;
+          }
+        }
+      } else if (isAdminEmail(info.identifier)) {
+        isAdminSignIn = true;
+      }
+      if (isAdminSignIn) {
+        await client.query("commit");
+        return null;
       }
     }
 
