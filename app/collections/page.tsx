@@ -10,6 +10,7 @@ import {
 import ClickSpark from '@/components/reactbits/ClickSpark';
 import FadeContent from '@/components/reactbits/FadeContent';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
+import MaskedHeading from '@/components/reactbits/MaskedHeading';
 
 export const metadata: Metadata = {
   title: 'Collections — intCP',
@@ -37,25 +38,28 @@ export default function CollectionsPage() {
   return (
     <div className="mx-auto max-w-container px-6 py-12">
       {/* Page Header */}
-      <header className="mb-10 max-w-[680px]">
+      <header className="mb-10 w-full">
         <span className="text-sm font-mono text-ink-muted-48">
           {'// learn one pattern at a time'}
         </span>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">
-          <span className="inline-flex items-baseline">
-            <span className="text-ink">int</span>
-            <span className="text-primary font-bold">CP</span>
-          </span>{' '}
-          collections
+        <h1 className="mt-3 text-[clamp(2rem,8.8vw,6rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-ink">
+          <MaskedHeading
+            segments={[
+              { text: 'int' },
+              { text: 'CP', tone: 'brand' },
+              { text: ' collections' },
+            ]}
+            ariaLabel="intCP collections"
+          />
         </h1>
-        <p className="mt-3 text-[17px] text-ink-muted-80 leading-[1.47]">
+        <p className="mt-4 max-w-[680px] text-[17px] text-ink-muted-80 leading-[1.47]">
           Walkthroughs grouped by the <strong>pattern</strong> behind them, so
           you can study one way of thinking at a time — then spot it again in
           a problem you have never seen. {collections.length} collections over{' '}
           {allProblems.length} walkthroughs and {patterns.length} patterns,
           and new pages join their collections automatically.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-hairline bg-canvas-parchment px-4 py-3">
+        <div className="mt-6 flex max-w-[680px] flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-hairline bg-canvas-parchment px-4 py-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
             <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-green-500" />
             Open source · built in the open

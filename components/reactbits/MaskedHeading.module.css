@@ -1,0 +1,154 @@
+/* Own-code styles for MaskedHeading (see MaskedHeading.tsx). The
+   masked fill is an own mesh of layered gradients built from the
+   site's `--primary` / `--ink` tokens (no external media), clipped
+   to the letterforms. Light/dark follow the tokens via color-mix. */
+
+.maskedHeading {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-display);
+  --mx: 68%;
+  --my: 42%;
+  --spotlight-radius: 200px;
+}
+
+.maskedText {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.spotlightText {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+  -webkit-mask-image: radial-gradient(circle var(--spotlight-radius) at var(--mx) var(--my), #000 0%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(circle var(--spotlight-radius) at var(--mx) var(--my), #000 0%, #000 52%, transparent 100%);
+}
+
+.maskedHeading.isArmed .spotlightText {
+  opacity: 1;
+}
+
+.wordSpacer {
+  display: inline;
+}
+
+.wordWrap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Room for the descender-side bearing so the rise clip never
+     shaves letterforms at rest; pulled back so layout is unchanged. */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.wordRise {
+  display: inline-block;
+  animation-name: maskedRise;
+  animation-duration: 1.1s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+/* Fallback first: solid theme colours if background-clipped text
+   is unavailable, so the heading can never render invisible. */
+.maskedRun {
+  display: inline-block;
+  color: var(--ink);
+  transition: background-size 600ms ease;
+}
+
+.maskedRun.toneBrand {
+  color: var(--primary);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .maskedRun {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background-image:
+      radial-gradient(130% 150% at 14% 12%, color-mix(in srgb, var(--primary) 70%, #f0a35e) 0%, transparent 52%),
+      radial-gradient(120% 140% at 88% 88%, color-mix(in srgb, var(--primary) 66%, var(--ink)) 0%, transparent 62%),
+      linear-gradient(115deg, var(--ink) 0%, color-mix(in srgb, var(--ink) 60%, var(--primary)) 46%, var(--primary) 76%, color-mix(in srgb, var(--primary) 52%, #ffc38a) 100%);
+    background-size: 180% 180%, 180% 180%, 180% 180%;
+    background-position: 0% 0%, 100% 100%, 50% 50%;
+    background-repeat: repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation-name: maskedDrift;
+    animation-duration: 8s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  .maskedRun.toneBrand {
+    background-image:
+      radial-gradient(120% 140% at 85% 15%, #f0a35e 0%, transparent 50%),
+      radial-gradient(120% 140% at 15% 90%, #7c2d12 0%, transparent 55%),
+      linear-gradient(115deg, #e2703a 0%, var(--primary) 50%, #9a3412 100%);
+  }
+}
+
+/* Spotlight copy at full saturation; base copy dimmed underneath. */
+.baseText .maskedRun {
+  filter: saturate(0.65) brightness(0.92);
+}
+
+.spotlightText .maskedRun {
+  filter: saturate(1.15) brightness(1.06);
+}
+
+/* Hover zoom: the mesh eases ~6% closer (180% -> ~191%). */
+.maskedHeading:hover .maskedRun {
+  background-size: 191% 191%, 191% 191%, 191% 191%;
+}
+
+@keyframes maskedRise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes maskedDrift {
+  from {
+    background-position: 0% 0%, 100% 100%, 50% 50%;
+  }
+  to {
+    background-position: 10px 6px, calc(100% + 10px) calc(100% + 6px), calc(50% + 10px) calc(50% + 6px);
+  }
+}
+
+/* Reduced motion: plain solid heading — no rise, no drift, no
+   spotlight/wander, no mask. */
+@media (prefers-reduced-motion: reduce) {
+  .wordRise,
+  .maskedRun {
+    animation: none;
+  }
+
+  .spotlightText {
+    display: none;
+  }
+
+  .maskedRun {
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: var(--ink);
+    -webkit-text-fill-color: var(--ink);
+    filter: none;
+  }
+
+  .maskedRun.toneBrand {
+    color: var(--primary);
+    -webkit-text-fill-color: var(--primary);
+  }
+}
