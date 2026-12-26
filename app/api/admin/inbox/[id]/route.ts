@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { originMismatch, requireAdmin } from "@/lib/admin";
 import {
+  clearThreadHistory,
+  deleteResolvedThread,
   getAdminThread,
   postAdminReply,
   setThreadStatus,
@@ -11,7 +13,12 @@ import {
  * GET  /api/admin/inbox/[id] - full thread; opening marks it read for
  *   the admin side.
  * POST /api/admin/inbox/[id] { body } - admin reply (emails the user).
- * POST /api/admin/inbox/[id] { action: "resolve" | "reopen" } - status.
+ * POST /api/admin/inbox/[id] { action: "resolve" | "reopen" |
+ *   "investigating" } - status (resolve emails the owner).
+ * POST /api/admin/inbox/[id] { action: "clear_history" } - resolved only:
+ *   removes messages, keeps the thread shell, status and rating.
+ * POST /api/admin/inbox/[id] { action: "delete_thread" } - resolved only:
+ *   removes the thread, its messages and its rating entirely.
  *
  * Same INTCP_ADMIN_EMAILS gate as the rest of /admin, plus the admin
  * origin check on writes, exactly like the other admin POST routes.
@@ -62,10 +69,26 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
   try {
     const action = typeof body.action === "string" ? body.action : "";
-    if (action === "resolve" || action === "reopen") {
-      const thread = await setThreadStatus(id, action === "resolve" ? "resolved" : "open");
+    const statusByAction: Record<string, "open" | "investigating" | "resolved"> = {
+      resolve: "resolved",
+      reopen: "open",
+      investigating: "investigating",
+      open: "open",
+    };
+    if (action in statusByAction) {
+      const thread = await setThreadStatus(id, statusByAction[action]);
       if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
       return NextResponse.json({ status: "ok", thread });
+    }
+    if (action === "clear_history" || action === "clear-history" || action === "clear") {
+      const thread = await clearThreadHistory(id);
+      if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      return NextResponse.json({ status: "ok", thread });
+    }
+    if (action === "delete_thread" || action === "delete-thread" || action === "delete") {
+      const deleted = await deleteResolvedThread(id);
+      if (!deleted) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      return NextResponse.json({ status: "ok", deleted: true, id });
     }
     if (action) return NextResponse.json({ error: "unknown_action" }, { status: 400 });
     const thread = await postAdminReply(

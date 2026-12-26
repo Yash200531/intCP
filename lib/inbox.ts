@@ -35,6 +35,10 @@ export const SUPPORT_NOTICE_EMAIL = "yashsendit@gmail.com";
 const MAX_BODY_CHARS = 4000;
 const MAX_FAILURE_CONTEXT_CHARS = 800;
 const MAX_MESSAGES_PER_HOUR = 30;
+// Anti-abuse: at most this many user messages per thread since the last
+// admin reply (the opening message counts as the first). Enforced here
+// server-side; the composer mirror in SupportInbox only reflects it.
+export const USER_MESSAGE_LIMIT = 2;
 const PREVIEW_CHARS = 140;
 
 export class SupportError extends Error {
@@ -52,6 +56,9 @@ export function ensureSupportTables(): Promise<void> {
     ensurePromise = (async () => {
       await dbPool.query(
         'create table if not exists "supportThread" ("id" text not null primary key, "userId" text not null references "user"("id") on delete cascade, "subject" text not null, "source" text, "failureContext" text, "status" text not null default \'open\', "userReadAt" timestamptz, "adminReadAt" timestamptz, "createdAt" timestamptz default CURRENT_TIMESTAMP not null, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null)',
+      );
+      await dbPool.query(
+        'alter table "supportThread" add column if not exists "rating" integer',
       );
       await dbPool.query(
         'create table if not exists "supportMessage" ("id" text not null primary key, "threadId" text not null references "supportThread"("id") on delete cascade, "senderUserId" text references "user"("id") on delete set null, "senderRole" text not null, "body" text not null, "createdAt" timestamptz default CURRENT_TIMESTAMP not null)',
@@ -98,6 +105,11 @@ export interface SupportThreadSummary {
   lastMessagePreview: string | null;
   lastSenderRole: string | null;
   unreadForViewer: number;
+  // Owner star feedback once resolved (1-5), null until rated.
+  rating: number | null;
+  // User messages sent since the last admin reply in this thread;
+  // drives the 2-message limit state in the user composer.
+  userMessagesSinceAdminReply: number;
   // Admin list only: who wrote in.
   userName: string | null;
   userUsername: string | null;
@@ -117,6 +129,11 @@ function iso(value: unknown): string | null {
 
 function strOrNull(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function ratingOrNull(value: unknown): number | null {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
 }
 
 function cleanBody(raw: unknown): string {
@@ -166,11 +183,34 @@ async function enforceSendCap(senderUserId: string): Promise<void> {
   }
 }
 
+async function countUserMessagesSinceAdminReply(threadId: string): Promise<number> {
+  const result = await dbPool.query(
+    `select count(*)::int as count from "supportMessage" um
+     where um."threadId" = $1 and um."senderRole" = 'user'
+       and um."createdAt" > coalesce((
+         select max(am."createdAt") from "supportMessage" am
+         where am."threadId" = $1 and am."senderRole" = 'admin'
+       ), '-infinity'::timestamptz)`,
+    [threadId],
+  );
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+async function enforceUserMessageLimit(threadId: string): Promise<void> {
+  const count = await countUserMessagesSinceAdminReply(threadId);
+  if (count >= USER_MESSAGE_LIMIT) {
+    throw new SupportError(
+      "You've sent 2 messages while waiting for our reply. Please wait for our reply before sending more.",
+      429,
+    );
+  }
+}
+
 // role/readColumn are code-controlled literals chosen by the two callers
 // below (never user input), so inlining them is safe.
 function summarySelect(otherRole: "user" | "admin", readColumn: "userReadAt" | "adminReadAt"): string {
   return `
-  t.id, t.subject, t.source, t."failureContext", t.status,
+  t.id, t.subject, t.source, t."failureContext", t.status, t.rating,
   t."createdAt", t."updatedAt",
   last."createdAt" as "lastMessageAt",
   last.body as "lastMessageBody",
@@ -181,7 +221,15 @@ function summarySelect(otherRole: "user" | "admin", readColumn: "userReadAt" | "
     select count(*)::int from "supportMessage" m
     where m."threadId" = t.id and m."senderRole" = '${otherRole}'
       and (t."${readColumn}" is null or m."createdAt" > t."${readColumn}")
-  ), 0) as "unreadForViewer"`;
+  ), 0) as "unreadForViewer",
+  coalesce((
+    select count(*)::int from "supportMessage" um
+    where um."threadId" = t.id and um."senderRole" = 'user'
+      and um."createdAt" > coalesce((
+        select max(am."createdAt") from "supportMessage" am
+        where am."threadId" = t.id and am."senderRole" = 'admin'
+      ), '-infinity'::timestamptz)
+  ), 0) as "userMessagesSinceAdminReply"`;
 }
 
 function toSummary(row: Record<string, unknown>, withUser: boolean): SupportThreadSummary {
@@ -202,6 +250,8 @@ function toSummary(row: Record<string, unknown>, withUser: boolean): SupportThre
       : null,
     lastSenderRole: strOrNull(row.lastSenderRole),
     unreadForViewer: Number(row.unreadForViewer ?? 0),
+    rating: ratingOrNull(row.rating),
+    userMessagesSinceAdminReply: Number(row.userMessagesSinceAdminReply ?? 0),
     userName: withUser ? strOrNull(row.userName) : null,
     userUsername: withUser ? strOrNull(row.userUsername) : null,
     userDisplayUsername: withUser ? strOrNull(row.userDisplayUsername) : null,
@@ -234,7 +284,7 @@ export async function listAdminThreads(): Promise<SupportThreadSummary[]> {
     `select ${summarySelect("user", "adminReadAt")} from "supportThread" t
      join "user" u on u.id = t."userId"
      ${LAST_MESSAGE_JOIN}
-     order by (t.status = 'open') desc, t."updatedAt" desc limit 100`,
+     order by (t.status <> 'resolved') desc, t."updatedAt" desc limit 100`,
     [],
   );
   return result.rows.map((row) => toSummary(row as Record<string, unknown>, true));
@@ -292,7 +342,12 @@ function detailFromRow(
     },
     withUser,
   );
-  return { ...summary, messages };
+  let sinceAdmin = 0;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].senderRole === "admin") break;
+    sinceAdmin += 1;
+  }
+  return { ...summary, userMessagesSinceAdminReply: sinceAdmin, messages };
 }
 
 export async function getUserThread(
@@ -387,6 +442,34 @@ async function notifyUserOfAdminReply(
   }
 }
 
+async function notifyUserThreadResolved(
+  userEmail: string | null,
+  threadSubject: string,
+): Promise<void> {
+  if (!userEmail) return;
+  const text = [
+    "Your intCP issue has been resolved",
+    "",
+    "Subject: " + threadSubject,
+    "",
+    "We have marked this issue as resolved. You can see the full conversation in your inbox:",
+    siteBaseUrl() + "/yours#inbox",
+    "",
+    "Once resolved, you can also leave a star rating for this support in your inbox.",
+    "",
+    "Questions? Just write to help@intcp.online.",
+  ].join("\n");
+  try {
+    await sendSupportNoticeMail({
+      to: userEmail,
+      subject: "intCP support: your issue has been resolved - " + threadSubject,
+      text,
+    });
+  } catch {
+    console.error("[intcp-inbox] resolved notice failed unexpectedly");
+  }
+}
+
 export async function createUserThread(
   user: UserIdentity,
   input: { body: unknown; source?: unknown; failureContext?: unknown },
@@ -430,12 +513,13 @@ export async function postUserMessage(
   if (!row || String(row.userId) !== user.id) return null;
   const body = cleanBody(rawBody);
   await enforceSendCap(user.id);
+  await enforceUserMessageLimit(threadId);
   await dbPool.query(
     'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
     [randomUUID(), threadId, user.id, body],
   );
   await dbPool.query(
-    'update "supportThread" set "updatedAt" = now(), "userReadAt" = now(), status = \'open\' where id = $1',
+    "update \"supportThread\" set \"updatedAt\" = now(), \"userReadAt\" = now(), status = case when status = 'resolved' then 'open' else status end where id = $1",
     [threadId],
   );
   await notifyAdminOfUserMessage(
@@ -478,14 +562,75 @@ export async function postAdminReply(
 
 export async function setThreadStatus(
   threadId: string,
-  status: "open" | "resolved",
+  status: "open" | "investigating" | "resolved",
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
   const row = await loadThreadRow(threadId);
   if (!row) return null;
+  const previous = String(row.status ?? "open");
   await dbPool.query(
     'update "supportThread" set status = $2, "updatedAt" = now() where id = $1',
     [threadId, status],
   );
+  // Resolved mail goes out only on the transition into resolved, after
+  // the save; a mail failure never undoes the resolve (best-effort mail).
+  if (status === "resolved" && previous !== "resolved") {
+    await notifyUserThreadResolved(
+      strOrNull(row.userEmail),
+      String(row.subject ?? "Support message"),
+    );
+  }
   return getAdminThread(threadId);
+}
+
+export async function rateUserThread(
+  userId: string,
+  threadId: string,
+  rawRating: unknown,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row || String(row.userId) !== userId) return null;
+  if (String(row.status ?? "open") !== "resolved") {
+    throw new SupportError("You can rate this support once it is resolved.", 400);
+  }
+  if (typeof rawRating !== "number" || !Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) {
+    throw new SupportError("Please choose a rating from 1 to 5 stars.", 400);
+  }
+  const updated = await dbPool.query(
+    "update \"supportThread\" set rating = $3 where id = $1 and \"userId\" = $2 and status = 'resolved'",
+    [threadId, userId, rawRating],
+  );
+  if (!updated.rowCount) {
+    throw new SupportError("You can rate this support once it is resolved.", 400);
+  }
+  return getUserThread(userId, threadId);
+}
+
+export async function clearThreadHistory(
+  threadId: string,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row) return null;
+  if (String(row.status ?? "open") !== "resolved") {
+    throw new SupportError("Only a resolved thread can have its history cleared.", 409);
+  }
+  await dbPool.query('delete from "supportMessage" where "threadId" = $1', [threadId]);
+  await dbPool.query(
+    'update "supportThread" set "updatedAt" = now(), "userReadAt" = now(), "adminReadAt" = now() where id = $1',
+    [threadId],
+  );
+  return getAdminThread(threadId);
+}
+
+export async function deleteResolvedThread(threadId: string): Promise<boolean | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row) return null;
+  if (String(row.status ?? "open") !== "resolved") {
+    throw new SupportError("Only a resolved thread can be deleted.", 409);
+  }
+  await dbPool.query('delete from "supportThread" where id = $1', [threadId]);
+  return true;
 }

@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import {
   getUserThread,
   postUserMessage,
+  rateUserThread,
   SupportError,
   type UserIdentity,
 } from "@/lib/inbox";
@@ -11,7 +12,10 @@ import {
  * GET /api/support/[id]  - one of the signed-in user's own threads.
  *   Opening it marks it read for the user. Other users' threads 404.
  * POST /api/support/[id] { body } - append a user message (reopens the
- *   thread if it was resolved).
+ *   thread if it was resolved). At most 2 user messages may be sent since
+ *   the last admin reply (enforced in lib/inbox.ts).
+ * POST /api/support/[id] { action: "rate", rating } - owner star rating,
+ *   resolved threads only, integer 1-5, latest wins.
  */
 
 export const runtime = "nodejs";
@@ -71,6 +75,18 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ status: "invalid" }, { status: 400 });
   }
   try {
+    const action = typeof body.action === "string" ? body.action : "";
+    if (action === "rate") {
+      const thread = await rateUserThread(user.id, id, body.rating);
+      if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
+      return NextResponse.json(
+        { status: "ok", thread },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    if (action) {
+      return NextResponse.json({ status: "error", error: "Unknown action." }, { status: 400 });
+    }
     const thread = await postUserMessage(user, id, body.body);
     if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
     return NextResponse.json(
