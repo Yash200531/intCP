@@ -45,8 +45,8 @@ class TreeHeightMeasure(Scene):
             tag = Text("0", font_size=24, color=YELLOW).next_to(nodes[leaf], DOWN, buff=0.14)
             self.play(Indicate(nodes[leaf], color=YELLOW), Write(tag), run_time=0.55)
 
-        # node 5: 1 + max(0) = 1
-        tag5 = Text("1 + max(0) = 1", font_size=24, color=GREEN_B).next_to(nodes[5], RIGHT, buff=0.55)
+        # node 5: 1 + max(0, 0) = 1
+        tag5 = Text("1 + max(0, 0) = 1", font_size=24, color=GREEN_B).next_to(nodes[5], RIGHT, buff=0.55)
         self.play(Indicate(nodes[6], color=GREEN_B), Write(tag5), run_time=0.8)
         self.wait(0.4)
 

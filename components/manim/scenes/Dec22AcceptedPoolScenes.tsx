@@ -1,7 +1,7 @@
 'use client';
 
 import { AnswerLine, Caption, Stage, StageTitle } from '../Stage';
-import { C, SERIF, fadeIn, pulse, seg } from '../sceneUtils';
+import { C, SERIF, fadeIn, pulse } from '../sceneUtils';
 import type { ManimSceneProps } from '@/lib/manimAnimationMap';
 
 const MATRIX = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
@@ -95,14 +95,23 @@ export function PositionCodeSentenceScene({ time }: ManimSceneProps) {
           <g key={word} opacity={p}>
             <rect x={x} y={y} width={210} height={82} rx={12} fill={done ? 'rgba(124,196,255,0.15)' : 'rgba(255,255,255,0.06)'} stroke={active ? C.yellow : done ? C.blue : C.grey} strokeWidth={active ? 5 : 2} />
             <text x={x + 105} y={y + 51} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.white}>{word}<tspan fill={C.yellow}>{position}</tspan></text>
-            {done && <line x1={x + 105} y1={y + 92} x2={370 + (position - 1) * 180} y2={465} stroke={C.blue} strokeWidth={3} opacity={seg(time, starts[i] + 0.35, starts[i] + 0.8)} />}
           </g>
         );
       })}
       <text x={640} y={485} textAnchor="middle" fontSize={27} fontFamily={SERIF} fill={C.grey} opacity={fadeIn(time, 2.4, 0.4)}>ordered slots — digit removed</text>
+      {/* All four ordered slots are drawn from the caption on (like the
+          Python original) so the empty destinations are visible before
+          any word lands in them; a filled word turns its slot green. */}
       {ordered.map((word, i) => {
-        const p = word ? fadeIn(time, starts[TOKENS.findIndex((token) => token.position === i + 1)] + 0.4, 0.4) : 0;
-        return <g key={i} opacity={p}><rect x={285 + i * 180} y={515} width={160} height={68} rx={10} fill="rgba(143,227,136,0.12)" stroke={C.green} strokeWidth={2} /><text x={365 + i * 180} y={558} textAnchor="middle" fontSize={26} fontFamily={SERIF} fill={C.green}>{word}</text></g>;
+        const slotsFade = fadeIn(time, 2.4, 0.4);
+        if (slotsFade <= 0) return null;
+        const wordFade = word ? fadeIn(time, starts[TOKENS.findIndex((token) => token.position === i + 1)] + 0.4, 0.4) : 0;
+        return (
+          <g key={i} opacity={slotsFade}>
+            <rect x={285 + i * 180} y={515} width={160} height={68} rx={10} fill={word ? 'rgba(143,227,136,0.12)' : 'rgba(255,255,255,0.04)'} stroke={word ? C.green : C.grey} strokeWidth={2} strokeDasharray={word ? undefined : '8 6'} />
+            {word && <text x={365 + i * 180} y={558} textAnchor="middle" fontSize={26} fontFamily={SERIF} fill={C.green} opacity={wordFade}>{word}</text>}
+          </g>
+        );
       })}
       <Caption time={time} showStart={2.3} hideStart={9.0}>Read the last digit, strip it off, and place the word in its slot.</Caption>
       <Caption time={time} showStart={9.0}>The position tags restore the original order directly.</Caption>

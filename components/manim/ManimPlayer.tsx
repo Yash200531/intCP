@@ -27,7 +27,19 @@ const dynamicSceneMap: Record<string, ComponentType<ManimSceneProps>> = Object.f
 );
 
 function formatTime(totalSeconds: number): string {
-  const seconds = Math.floor(totalSeconds);
+  // Round the total: the card meta uses lib/manim.ts
+  // formatManimDuration (Math.round), so flooring here showed the
+  // Position-Code card as 0:11 in the player while its meta said 0:12.
+  const seconds = Math.round(totalSeconds);
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** Elapsed time floors like a normal player, except the finished
+ * state shows the rounded total so the two sides always agree. */
+function formatElapsed(current: number, duration: number): string {
+  if (current >= duration - 0.05) return formatTime(duration);
+  const seconds = Math.floor(current);
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
 }
@@ -246,7 +258,7 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
           className="min-w-0 flex-1 accent-emerald-400"
         />
         <span className="shrink-0 font-mono text-xs text-white/70">
-          {formatTime(started ? time : 0)} / {formatTime(duration)}
+          {formatElapsed(started ? time : 0, duration)} / {formatTime(duration)}
         </span>
         {fullscreenSupported && (
           <button

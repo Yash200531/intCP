@@ -1,7 +1,7 @@
 'use client';
 
 import { AnswerLine, Caption, Stage, StageTitle } from '../Stage';
-import { C, SERIF, fadeIn, lerp, pulse, seg } from '../sceneUtils';
+import { C, SERIF, fadeIn, pulse, seg } from '../sceneUtils';
 import type { ManimSceneProps } from '@/lib/manimAnimationMap';
 
 const NODES: Record<number, { x: number; y: number }> = {
@@ -26,6 +26,26 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
   const leafStart = (order: number) => 3.9 + order * 0.55;
   const leaves = [4, 3, 6];
   const pathStart = 8.4;
+  // Trim an edge to the border of both endpoint circles so the stroke
+  // never runs underneath a node or across its numeral (owner screenshot
+  // showed the green path striking through 1, 2 and 5). Returns null
+  // until the growing edge has cleared the start circle.
+  const trimmedEdge = (a: number, b: number, p: number) => {
+    const dx = NODES[b].x - NODES[a].x;
+    const dy = NODES[b].y - NODES[a].y;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len;
+    const uy = dy / len;
+    const startDist = r + 2;
+    const dist = Math.min(p * len, len - r - 2);
+    if (dist <= startDist) return null;
+    return {
+      sx: NODES[a].x + ux * startDist,
+      sy: NODES[a].y + uy * startDist,
+      ex: NODES[a].x + ux * dist,
+      ey: NODES[a].y + uy * dist,
+    };
+  };
 
   return (
     <Stage>
@@ -40,13 +60,15 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
       {EDGES.map(([a, b], i) => {
         const p = seg(time, 2.1 + i * 0.18, 2.7 + i * 0.18);
         if (p <= 0) return null;
+        const e = trimmedEdge(a, b, p);
+        if (!e) return null;
         return (
           <line
             key={`${a}-${b}`}
-            x1={NODES[a].x}
-            y1={NODES[a].y}
-            x2={lerp(NODES[a].x, NODES[b].x, p)}
-            y2={lerp(NODES[a].y, NODES[b].y, p)}
+            x1={e.sx}
+            y1={e.sy}
+            x2={e.ex}
+            y2={e.ey}
             stroke={C.grey}
             strokeWidth={4}
           />
@@ -57,13 +79,15 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
       {([[1, 2], [2, 5], [5, 6]] as [number, number][]).map(([a, b], i) => {
         const p = seg(time, pathStart + i * 0.25, pathStart + 0.7 + i * 0.25);
         if (p <= 0) return null;
+        const e = trimmedEdge(a, b, p);
+        if (!e) return null;
         return (
           <line
             key={`path-${a}-${b}`}
-            x1={NODES[a].x}
-            y1={NODES[a].y}
-            x2={lerp(NODES[a].x, NODES[b].x, p)}
-            y2={lerp(NODES[a].y, NODES[b].y, p)}
+            x1={e.sx}
+            y1={e.sy}
+            x2={e.ex}
+            y2={e.ey}
             stroke={C.green}
             strokeWidth={9}
           />
@@ -81,7 +105,7 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
         const stroke = isTwo ? C.green : leafPulse > 0 ? C.yellow : C.white;
         return (
           <g key={v} opacity={p}>
-            <circle cx={pos.x} cy={pos.y} r={r} fill="rgba(255,255,255,0.08)" stroke={stroke} strokeWidth={leafPulse > 0 || isTwo ? 5 : 3} />
+            <circle cx={pos.x} cy={pos.y} r={r} fill="rgba(10,10,10,0.96)" stroke={stroke} strokeWidth={leafPulse > 0 || isTwo ? 5 : 3} />
             <text x={pos.x} y={pos.y + 14} textAnchor="middle" fontSize={38} fontFamily={SERIF} fill={C.white}>
               {v}
             </text>
@@ -103,7 +127,7 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
       {/* node 5 and node 2 tags */}
       {fadeIn(time, 6.0, 0.5) > 0 && (
         <text x={NODES[5].x + 62} y={NODES[5].y + 10} fontSize={30} fontFamily={SERIF} fill={C.green} opacity={fadeIn(time, 6.0, 0.5)}>
-          1 + max(0) = 1
+          1 + max(0, 0) = 1
         </text>
       )}
       {fadeIn(time, 7.1, 0.5) > 0 && (
