@@ -9,8 +9,7 @@
    and removed entirely on phones and under reduced motion.
    v3 adds homepage-scoped punch: a vivid accent + teal secondary accent
    (scoped to .journey, no global token changes), hero stage/glows,
-   stronger cards/stats, a dark finale panel and the in-place search
-   dropdown styles. No warm yellow/cream anywhere. */
+   stronger cards/stats, a dark finale panel and the Fold Send homepage search. No warm yellow/cream anywhere. */
 
 .journey {
   position: relative;
@@ -395,99 +394,57 @@
    offsets, no negative margins — every row shares one top edge and
    cards stretch to equal heights within the row. */
 
-/* ── v3 in-place homepage search ─────────────────────────────── */
+/* ── Homepage search with Fold Send submit ─────────────────────
+   Always-visible pill form (no dropdown, no results panel). The
+   submit button carries a paper plane: on submit the form's
+   data-fold-state drives a soft two-beat morph in transform/opacity
+   only — wings fold flat (~470ms), then the folded plane takes off
+   up-right and fades (~300ms) as navigation to /problems?q=… lands.
+   prefers-reduced-motion: JS navigates instantly and the keyframes
+   below are disabled outright. */
 
-.searchWrap {
-  position: relative;
+.searchForm {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   width: 100%;
   max-width: 430px;
+  min-height: 52px;
+  padding: 5px 5px 5px 16px;
+  border-radius: 999px;
+  transition: box-shadow 0.2s ease-out;
 }
 
 @media (min-width: 640px) {
-  .searchWrap {
+  .searchForm {
     width: auto;
-    min-width: 300px;
+    min-width: 360px;
   }
 }
 
-.searchTriggerLight {
+.searchFormLight {
   border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
-  color: var(--ink-muted-80);
-}
-
-.searchTriggerLight:hover {
+  background: color-mix(in srgb, var(--surface-pearl) 88%, transparent);
+  backdrop-filter: blur(6px);
   color: var(--ink);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
-.searchTriggerDark {
+.searchFormLight:focus-within {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.searchFormDark {
   border: 1px solid rgba(255, 255, 255, 0.45);
   background: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(6px);
   color: #fffaf3;
 }
 
-.searchTriggerDark:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-/* Dropdown anchored to the trigger itself — opens in place, never
-   navigates away. transform/opacity only. Flips upward (see
-   .searchPanelUp) when the trigger sits low in the viewport. */
-.searchPanel {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(440px, 92vw);
-  z-index: 60;
-  text-align: left;
-  border-radius: 20px;
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  background: color-mix(in srgb, var(--surface-pearl) 97%, transparent);
-  backdrop-filter: blur(10px);
-  box-shadow:
-    0 30px 60px -18px rgba(15, 10, 8, 0.45),
-    inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
-  overflow: hidden;
-  transform-origin: top center;
-  animation: searchIn 0.18s ease-out both;
-}
-
-@keyframes searchIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-}
-
-.searchPanelUp {
-  top: auto;
-  bottom: calc(100% + 10px);
-  transform-origin: bottom center;
-  animation-name: searchInUp;
-}
-
-@keyframes searchInUp {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-}
-
-.searchInputRow {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+.searchFormDark:focus-within {
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
 }
 
 .searchInput {
@@ -496,13 +453,23 @@
   background: transparent;
   border: 0;
   outline: none;
-  color: var(--ink);
+  color: inherit;
   font-size: 16px;
   line-height: 1.4;
 }
 
 .searchInput::placeholder {
-  color: var(--ink-muted-48);
+  color: color-mix(in srgb, currentColor 52%, transparent);
+}
+
+.searchFormDark .searchInput::placeholder {
+  color: rgba(255, 250, 243, 0.55);
+}
+
+/* Hide the native clear (x) in webkit search inputs so Esc-to-clear
+   in HomeSearch is the one consistent affordance. */
+.searchInput::-webkit-search-cancel-button {
+  display: none;
 }
 
 .searchKbd {
@@ -522,11 +489,8 @@
   flex: none;
 }
 
-/* Fixed-size centered box for the search magnifier so the icon can
-   never collapse into the label (v4). */
-/* The trigger's ⌘K chip is desktop-only (the input row's esc chip
-   always shows). Hidden below 640px via the module itself so the
-   inline-flex above cannot be overridden by utility layers. */
+/* The hero ⌘K chip is desktop-only. Hidden below 640px via the
+   module itself so utility layers cannot override it. */
 .searchKbdShortcut {
   display: none;
 }
@@ -537,6 +501,8 @@
   }
 }
 
+/* Fixed-size centered box for the search magnifier so the icon can
+   never collapse into the input (v4). */
 .searchTriggerIcon {
   display: inline-flex;
   align-items: center;
@@ -544,73 +510,147 @@
   width: 20px;
   height: 20px;
   flex: none;
+  color: color-mix(in srgb, currentColor 62%, transparent);
 }
 
-.searchList {
-  max-height: 330px;
-  overflow-y: auto;
-  padding: 0.4rem;
-  list-style: none;
-  margin: 0;
-}
+/* ── Fold Send submit button ──────────────────────────────────── */
 
-.searchOption {
-  display: flex;
+.foldSendBtn {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
-  width: 100%;
-  padding: 0.6rem 0.65rem;
-  border-radius: 12px;
-  color: var(--ink);
-  text-decoration: none;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  height: 42px;
+  min-width: 118px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--primary) 75%, transparent);
+  border-radius: 999px;
+  background-image: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--primary) 84%, #000000),
+    var(--primary)
+  );
+  box-shadow:
+    0 12px 26px -12px color-mix(in srgb, var(--primary) 65%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.18s ease-out;
 }
 
-.searchOption[data-active="true"] {
-  background: color-mix(in srgb, var(--primary) 12%, transparent);
+.foldSendBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
-.searchNum {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--primary);
-  flex: none;
+.foldSendBtn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
 }
 
-.searchMeta {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-muted-48);
-  flex: none;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.foldSendBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent),
+    0 12px 26px -12px color-mix(in srgb, var(--primary) 65%, transparent);
 }
 
-.searchEmpty {
-  padding: 1.4rem 1.1rem;
-  color: var(--ink-muted-80);
-  font-size: 14px;
-  line-height: 1.55;
+.foldSendBtn:disabled {
+  cursor: default;
 }
 
-.searchFoot {
-  display: flex;
+.foldSendLabel {
+  white-space: nowrap;
+  transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+}
+
+.foldPlane {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.65rem 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-muted-48);
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  transform-origin: 30% 70%;
+  will-change: transform, opacity;
 }
 
-.searchFoot a {
-  color: var(--primary);
-  text-decoration: none;
-  font-weight: 700;
+/* Beat 1 — wings fold flat: the plane squashes vertically and turns
+   a touch, like the wings pinching together before launch. */
+.searchForm[data-fold-state="folding"] .foldPlane {
+  animation: foldWing 0.47s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.searchForm[data-fold-state="folding"] .foldSendLabel {
+  opacity: 0.55;
+}
+
+.searchForm[data-fold-state="folding"] .foldSendBtn {
+  transform: scale(0.98);
+}
+
+@keyframes foldWing {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(2px, -1px) rotate(-5deg) scale(1, 0.38);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(3px, -2px) rotate(-7deg) scale(0.92, 0.34);
+    opacity: 1;
+  }
+}
+
+/* Beat 2 — takeoff: the folded plane lifts off up-right, shrinking
+   and fading as the redirect lands. */
+.searchForm[data-fold-state="flying"] .foldPlane {
+  animation: foldFlight 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.searchForm[data-fold-state="flying"] .foldSendLabel {
+  opacity: 0;
+  transform: translateX(6px);
+}
+
+.searchForm[data-fold-state="flying"] .foldSendBtn {
+  transform: scale(0.98);
+}
+
+@keyframes foldFlight {
+  from {
+    transform: translate(3px, -2px) rotate(-7deg) scale(0.92, 0.34);
+    opacity: 1;
+  }
+  to {
+    transform: translate(22px, -20px) rotate(-16deg) scale(0.55, 0.55);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchForm[data-fold-state="folding"] .foldPlane,
+  .searchForm[data-fold-state="flying"] .foldPlane {
+    animation: none;
+  }
+  .searchForm[data-fold-state="folding"] .foldSendLabel,
+  .searchForm[data-fold-state="flying"] .foldSendLabel {
+    opacity: 1;
+    transform: none;
+  }
+  .foldSendBtn {
+    transition: none;
+  }
+  .foldSendBtn:hover:not(:disabled),
+  .foldSendBtn:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* Phones + reduced motion: no DOM parallax, no float, and
@@ -640,9 +680,6 @@
     transform: scaleY(var(--journey, 0));
   }
   .eyebrowDot {
-    animation: none;
-  }
-  .searchPanel {
     animation: none;
   }
   .patternCard:hover {

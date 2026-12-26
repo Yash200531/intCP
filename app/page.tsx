@@ -324,7 +324,7 @@ export default async function HomePage() {
         </section>
 
         {/* ── Finale · Deep field ──────────────────────────────────── */}
-        <section className="relative py-28 sm:py-40 text-center">{/* no overflow-hidden here: the finale search panel flips upward past this section's top edge and must not be clipped (root .journey already clips x) */}
+        <section className="relative py-28 sm:py-40 text-center">{/* overflow-hidden omitted: the finale Fold Send search is inline (no panel), and root .journey already clips x */}
           <span
             aria-hidden="true"
             className={`${journey.ghostWord} left-[-3%] top-8 text-[26vw] sm:text-[12rem]`}
