@@ -7,7 +7,6 @@ import {
   Copy,
   Eraser,
   FileCode2,
-  Play,
   RotateCcw,
   Search,
   Settings,
@@ -23,6 +22,7 @@ import {
 } from '@/lib/playgroundTemplates';
 import EngineLoading from '@/components/compiler/EngineLoading';
 import LatticeLoader from '@/components/reactbits/LatticeLoader';
+import CallChip, { formatCallChipElapsed } from '@/components/reactbits/CallChip';
 import {
   ensureJavaRuntime,
   runJava,
@@ -521,8 +521,17 @@ export default function JavaPlayground({
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<JavaRunResult | null>(null);
   const [resultStale, setResultStale] = useState(false);
+  const [runChip, setRunChip] = useState<{
+    status: 'idle' | 'running' | 'done' | 'error';
+    elapsedMs?: number;
+    runKey: number;
+  }>({ status: 'idle', runKey: 0 });
+  const [engineDoneFlash, setEngineDoneFlash] = useState(false);
+  const [engineLoadMs, setEngineLoadMs] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<PaneTab>('input');
   const initStarted = useRef(false);
+  const engineDoneShownRef = useRef(false);
+  const engineStartedAtRef = useRef<number | null>(null);
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
@@ -561,11 +570,20 @@ export default function JavaPlayground({
   const lineHeightPx = effectiveFontSize * LINE_HEIGHT;
 
   const initEngine = useCallback(async () => {
+    engineStartedAtRef.current = Date.now();
     setEngineFailed(null);
     setProgress({ stage: 'init', detail: 'Downloading the Java engine (about 7.9 MB, once)...' });
     try {
       await ensureJavaRuntime((p) => setProgress(p));
+      if (engineStartedAtRef.current) {
+        setEngineLoadMs(Date.now() - engineStartedAtRef.current);
+      }
       setEngineReady(true);
+      if (!engineDoneShownRef.current) {
+        engineDoneShownRef.current = true;
+        setEngineDoneFlash(true);
+        window.setTimeout(() => setEngineDoneFlash(false), 2800);
+      }
       setProgress({ stage: 'ready', detail: 'Java engine ready in your browser.' });
     } catch (error) {
       setEngineReady(false);
@@ -582,6 +600,14 @@ export default function JavaPlayground({
     initStarted.current = true;
     void initEngine();
   }, [initEngine]);
+
+  function clearSettledRunChip() {
+    setRunChip((prev) =>
+      prev.status === 'done' || prev.status === 'error'
+        ? { status: 'idle', runKey: prev.runKey }
+        : prev,
+    );
+  }
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -622,7 +648,10 @@ export default function JavaPlayground({
 
   async function handleRun() {
     if (running) return;
+    const startedAt = Date.now();
+    const runKey = startedAt;
     setRunning(true);
+    setRunChip({ status: 'running', runKey });
     setEngineFailed(null);
     setResult(null);
     setResultStale(false);
@@ -633,8 +662,14 @@ export default function JavaPlayground({
     );
     try {
       const runResult = await runJava(code, input, (p) => setProgress(p));
+      const succeeded = runResult.ok && !runResult.timedOut;
+      setRunChip({
+        status: succeeded ? 'done' : 'error',
+        elapsedMs: Date.now() - startedAt,
+        runKey,
+      });
       setResult(runResult);
-      setActiveTab(runResult.ok && !runResult.timedOut ? 'output' : 'error');
+      setActiveTab(succeeded ? 'output' : 'error');
       if (runResult.timedOut) {
         setEngineReady(false);
         initStarted.current = false;
@@ -642,6 +677,16 @@ export default function JavaPlayground({
       } else if (runResult.ok || runResult.error) {
         setEngineReady(true);
       }
+    } catch {
+      setRunChip({ status: 'error', elapsedMs: Date.now() - startedAt, runKey });
+      setResult({
+        ok: false,
+        stdout: '',
+        stderr: '',
+        error: 'The run could not finish in this browser. Please try again.',
+        exitCode: -1,
+      });
+      setActiveTab('error');
     } finally {
       setRunning(false);
     }
@@ -654,6 +699,7 @@ export default function JavaPlayground({
       return;
     }
     setUndoStack((stack) => [...stack.slice(-19), code]);
+    clearSettledRunChip();
     setCode(next);
     setResult(null);
     setResultStale(false);
@@ -791,12 +837,6 @@ export default function JavaPlayground({
   const hasErrorBadge = Boolean(result && (result.error || result.stderr));
   const hasOutputBadge = Boolean(result?.stdout);
 
-  const engineStatus = engineFailed
-    ? { dot: 'bg-red-500', label: 'Engine failed to load' }
-    : engineReady
-      ? { dot: 'bg-emerald-500', label: 'Engine ready' }
-      : { dot: 'bg-amber-500 animate-pulse motion-reduce:animate-none', label: 'Loading engine…' };
-
   function syncCodeScroll() {
     const ta = codeRef.current;
     if (!ta) return;
@@ -811,6 +851,7 @@ export default function JavaPlayground({
 
   function applyEditorEdit(edit: EditorEdit) {
     pendingCaretRef.current = { start: edit.selectionStart, end: edit.selectionEnd };
+    clearSettledRunChip();
     setCode(edit.value);
     setCopied(false);
     if (result) setResultStale(true);
@@ -906,10 +947,48 @@ export default function JavaPlayground({
           Templates
           <kbd className="hidden rounded border border-hairline px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink-muted-48 sm:inline">/</kbd>
         </button>
-        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted-48" role="status">
-          <span className={`h-2 w-2 rounded-full ${engineStatus.dot}`} aria-hidden="true" />
-          {engineStatus.label}
-        </span>
+        {/* One reserved status slot: engine load / ready / failed lives here
+            (and later import/tool flashes), never stacking extra rows. Its
+            basis and min-height are fixed, so chip swaps cannot shift the
+            toolbar or overflow narrow screens. */}
+        <div
+          className="flex min-h-[34px] min-w-0 flex-1 basis-36 items-center"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {running ? null : engineFailed ? (
+            <CallChip
+              icon="terminal"
+              name="java engine"
+              argument="failed"
+              status="error"
+              showTimer={false}
+              statusLabel="Java engine failed to load. Activate to try loading again."
+              onRetry={() => {
+                initStarted.current = false;
+                void initEngine();
+              }}
+            />
+          ) : !engineReady ? (
+            <CallChip
+              icon="terminal"
+              name="java engine"
+              argument={progress?.detail ?? 'loading'}
+              status="running"
+              expectedMs={8000}
+              statusLabel="Java engine loading."
+            />
+          ) : engineDoneFlash ? (
+            <CallChip
+              icon="terminal"
+              name="java engine"
+              argument="ready"
+              status="done"
+              timerMs={engineLoadMs}
+              statusLabel="Java engine ready."
+            />
+          ) : null}
+        </div>
 
         <div className="ml-auto flex items-center gap-2">
           <button
@@ -921,19 +1000,30 @@ export default function JavaPlayground({
           >
             <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={() => void handleRun()}
+          <CallChip
+            key={runChip.runKey}
+            icon="terminal"
+            name="run"
+            argument="Main.java"
+            status={runChip.status}
+            expectedMs={2500}
+            timerMs={runChip.elapsedMs}
+            size={40}
             disabled={running}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {running ? (
-              <LatticeLoader status="working" size={18} />
-            ) : (
-              <Play className="h-4 w-4" aria-hidden="true" />
-            )}
-            {running ? 'Running…' : 'Run'}
-          </button>
+            ariaLabel={
+              runChip.status === 'running'
+                ? 'Running…'
+                : runChip.status === 'error'
+                  ? 'Retry run'
+                  : runChip.status === 'done'
+                    ? `Run again. Last run finished in ${formatCallChipElapsed(runChip.elapsedMs) ?? ''}`
+                    : 'Run'
+            }
+            onClick={() => void handleRun()}
+            onRetry={runChip.status === 'error' ? () => void handleRun() : undefined}
+            className="shadow-sm"
+            style={{ minWidth: '10.5rem', justifyContent: 'center' }}
+          />
         </div>
       </div>
 
@@ -1200,6 +1290,7 @@ export default function JavaPlayground({
               value={code}
               onChange={(event) => {
                 setCode(event.target.value);
+                clearSettledRunChip();
                 setCopied(false);
                 if (result) setResultStale(true);
               }}
@@ -1276,6 +1367,7 @@ export default function JavaPlayground({
                 value={input}
                 onChange={(event) => {
                   setInput(event.target.value);
+                  clearSettledRunChip();
                   if (result) setResultStale(true);
                 }}
                 onScroll={(event) => {

@@ -1,0 +1,164 @@
+/* Own-code styles for CallChip (see CallChip.tsx). Surface, ink and
+   hairline follow the intCP light/dark tokens; the done wash is the
+   #f97316 orange from Yash's reference link and the error tint/shake
+   stay red. The fill wipes across while running and parks at 90%
+   (the width comes from the component); reduced motion removes the
+   wipe and shake entirely. */
+
+.root {
+  --callchip-done: #f97316;
+  --callchip-error: #ef4444;
+  --callchip-shake: 6px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: var(--surface-pearl);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  transition: border-color 180ms ease;
+}
+
+button.root {
+  cursor: pointer;
+  appearance: none;
+}
+
+button.root:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+button.root:disabled {
+  cursor: default;
+  opacity: 0.78;
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.statusRunning .fill {
+  opacity: 0.12;
+}
+
+.statusDone {
+  border-color: color-mix(in srgb, var(--callchip-done) 45%, transparent);
+}
+
+.statusDone .fill {
+  background: var(--callchip-done);
+  opacity: 0.16;
+}
+
+.statusError {
+  border-color: color-mix(in srgb, var(--callchip-error) 50%, transparent);
+  animation: callchip-shake 450ms ease-in-out 1;
+}
+
+.statusError .fill {
+  background: var(--callchip-error);
+  opacity: 0.14;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding-inline: 0.85em;
+}
+
+.glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.statusDone .glyph {
+  color: var(--callchip-done);
+}
+
+.statusError .glyph {
+  color: var(--callchip-error);
+}
+
+.glyphSettled {
+  animation: callchip-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  min-width: 0;
+}
+
+.name {
+  flex: none;
+  font-weight: 650;
+}
+
+.argument {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.68;
+  font-weight: 400;
+}
+
+.timer {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+@keyframes callchip-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(calc(var(--callchip-shake) * -1)); }
+  35% { transform: translateX(var(--callchip-shake)); }
+  55% { transform: translateX(calc(var(--callchip-shake) * -0.6)); }
+  75% { transform: translateX(calc(var(--callchip-shake) * 0.4)); }
+}
+
+@keyframes callchip-pop {
+  from { opacity: 0.35; transform: scale(0.6) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+
+  .statusError {
+    animation: none;
+  }
+
+  .glyphSettled {
+    animation: none;
+  }
+}
