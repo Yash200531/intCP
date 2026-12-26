@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AtSign, BadgeCheck, LogOut, User } from 'lucide-react';
+import { BadgeCheck, LogOut } from 'lucide-react';
 import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import { AlertBanner, AuthField, AuthSubmitButton, AuthTextInput, PasswordField } from './AuthFields';
 
@@ -130,9 +130,9 @@ function DetailsForm({ user }: { user: AuthUser }) {
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-[520px] flex-col gap-5">
+    <form noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-5">
       <SectionNotice notice={notice} />
-      <AuthField id="profileName" label="Full name" error={errors.profileName}>
+      <AuthField id="profileName" label="Name" error={errors.profileName} coffee>
         <AuthTextInput
           id="profileName"
           name="name"
@@ -144,7 +144,7 @@ function DetailsForm({ user }: { user: AuthUser }) {
           aria-invalid={Boolean(errors.profileName) || undefined}
           aria-describedby={errors.profileName ? 'profileName-error' : undefined}
           hasError={Boolean(errors.profileName)}
-          icon={User}
+          coffee
         />
       </AuthField>
       <AuthField
@@ -152,6 +152,7 @@ function DetailsForm({ user }: { user: AuthUser }) {
         label="Username"
         hint="3–20 letters, numbers or underscores."
         error={errors.profileUsername}
+        coffee
       >
         <AuthTextInput
           id="profileUsername"
@@ -166,13 +167,23 @@ function DetailsForm({ user }: { user: AuthUser }) {
           aria-invalid={Boolean(errors.profileUsername) || undefined}
           aria-describedby={errors.profileUsername ? 'profileUsername-error' : 'profileUsername-hint'}
           hasError={Boolean(errors.profileUsername)}
-          icon={AtSign}
+          coffee
         />
       </AuthField>
       <AuthField
         id="profileEmail"
-        label="Email address"
+        label="Email"
         hint="Email changes aren't available here yet — they need a verification email first."
+        coffee
+        labelAction={
+          user.emailVerified ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <BadgeCheck size={14} aria-hidden="true" /> Verified
+            </span>
+          ) : (
+            <span className="text-xs font-medium text-ink-muted-48">Not verified</span>
+          )
+        }
       >
         <AuthTextInput
           id="profileEmail"
@@ -182,8 +193,33 @@ function DetailsForm({ user }: { user: AuthUser }) {
           readOnly
           disabled
           aria-describedby="profileEmail-hint"
+          coffee
         />
       </AuthField>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="profilePassword" className="text-[15px] font-semibold text-ink">
+          Password
+        </label>
+        <div className="relative">
+          <AuthTextInput
+            id="profilePassword"
+            name="password"
+            type="text"
+            value="••••••••••"
+            readOnly
+            disabled
+            aria-label="Password, masked. Use Change password to update it."
+            coffee
+            className="pr-[140px]"
+          />
+          <a
+            href="#security"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted-80 underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            Change password
+          </a>
+        </div>
+      </div>
       <AuthSubmitButton pending={pending} label="Save changes" pendingLabel="Saving…" success={done} successLabel="Saved" />
     </form>
   );
@@ -255,7 +291,7 @@ function SecurityForm() {
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-[520px] flex-col gap-5">
+    <form noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-5">
       <SectionNotice notice={notice} />
       <PasswordField
         id="currentPassword"
@@ -268,6 +304,7 @@ function SecurityForm() {
         }
         autoComplete="current-password"
         error={errors.currentPassword}
+        coffee
       />
       <PasswordField
         id="newPassword"
@@ -280,6 +317,7 @@ function SecurityForm() {
         hint="At least 12 characters, with a letter and a number."
         error={errors.newPassword}
         strength
+        coffee
       />
       <PasswordField
         id="confirmPassword"
@@ -295,6 +333,7 @@ function SecurityForm() {
         }
         autoComplete="new-password"
         error={errors.confirmPassword}
+        coffee
       />
       <AuthSubmitButton pending={pending} label="Change password" pendingLabel="Changing…" success={done} successLabel="Password changed" />
       <p className="text-sm leading-relaxed text-ink-muted-48">
@@ -377,7 +416,7 @@ function SignOutAction() {
 }
 
 const SECTION_LINKS = [
-  { href: '#details', label: 'Profile details' },
+  { href: '#details', label: 'Edit profile' },
   { href: '#security', label: 'Security' },
   { href: '#sign-out', label: 'Sign out' },
 ];
@@ -385,37 +424,23 @@ const SECTION_LINKS = [
 export default function ProfileSections({ user }: { user: AuthUser }) {
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-10 sm:px-6 sm:py-14">
-      <header className="flex flex-wrap items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary font-display text-xl font-semibold text-white"
-        >
-          {initials(user.name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="mt-0.5 flex min-w-0 items-center gap-2">
-            <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              {user.name}
-            </h1>
-            {user.emailVerified ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-emerald-600/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                <BadgeCheck size={13} aria-hidden="true" />
-                Email verified
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-0.5 truncate text-sm text-ink-muted-80">
-            {user.username ? <>@{user.displayUsername ?? user.username} · {user.email}</> : user.email}
-          </p>
-        </div>
+      <header>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          My account
+        </h1>
       </header>
 
-      <nav aria-label="Profile sections" className="mt-8 flex flex-wrap gap-2">
+      <nav aria-label="Profile sections" className="mt-5 flex gap-6 overflow-x-auto border-b border-hairline">
         {SECTION_LINKS.map((link) => (
           <a
             key={link.href}
             href={link.href}
-            className="inline-flex h-9 items-center rounded-pill border border-hairline bg-surface-pearl px-4 text-sm font-medium text-ink no-underline transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            aria-current={link.href === '#details' ? 'true' : undefined}
+            className={`-mb-px whitespace-nowrap border-b-2 pb-2.5 text-sm no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+              link.href === '#details'
+                ? 'border-ink font-semibold text-ink'
+                : 'border-transparent font-medium text-ink-muted-80 transition-colors hover:text-ink'
+            }`}
           >
             {link.label}
           </a>
@@ -425,10 +450,18 @@ export default function ProfileSections({ user }: { user: AuthUser }) {
       <div className="mt-6 flex flex-col gap-6">
         <Section
           id="details"
-          title="Profile details"
+          title="Personal Info"
           intro="Your name and username as they appear around intCP. Email is managed separately because changes need verification."
           delay={0}
         >
+          <div className="mb-6">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-[72px] w-[72px] items-center justify-center rounded-full bg-primary font-display text-2xl font-semibold text-white"
+            >
+              {initials(user.name)}
+            </span>
+          </div>
           <DetailsForm user={user} />
         </Section>
 
