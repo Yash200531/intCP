@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { dbPool } from "./db";
 import { sendSupportNoticeMail, siteBaseUrl } from "./mail";
+import {
+  SUPPORT_MESSAGE_MAX_CHARS,
+  SUPPORT_MESSAGE_MAX_WORDS,
+} from "./support-message-limit";
 
 /**
  * Server-only two-way support inbox (Yours panel for the user, /admin
@@ -25,14 +29,21 @@ import { sendSupportNoticeMail, siteBaseUrl } from "./mail";
  * user's inbox regardless.
  *
  * Safety: plain text only (the UI renders it as text, never HTML),
- * body capped at 4000 chars, failure context capped at 800 chars (the
- * playground sends truncated error text only - never the user's code),
+ * user bodies capped at SUPPORT_MESSAGE_MAX_WORDS (75 words per
+ * message, shared with the composer UI in
+ * lib/support-message-limit.ts) plus the pre-existing
+ * SUPPORT_MESSAGE_MAX_CHARS (4000) hard body-size sanity cap, so
+ * one giant token cannot bypass the word limit; admin replies
+ * are unlimited (no word or character cap); failure context
+ * capped at 800 chars (the playground sends truncated error
+ * text only - never the user's code),
  * and a per-sender send cap (30 messages/hour) reusing the count-based
  * guard pattern from lib/auth-guard.ts.
  */
 
 export const SUPPORT_NOTICE_EMAIL = "yashsendit@gmail.com";
-const MAX_BODY_CHARS = 4000;
+const MAX_BODY_CHARS = SUPPORT_MESSAGE_MAX_CHARS;
+const MAX_BODY_WORDS = SUPPORT_MESSAGE_MAX_WORDS;
 const MAX_FAILURE_CONTEXT_CHARS = 800;
 const MAX_MESSAGES_PER_HOUR = 30;
 // Anti-abuse: at most this many user messages per thread since the last
@@ -136,12 +147,23 @@ function ratingOrNull(value: unknown): number | null {
   return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
 }
 
-function cleanBody(raw: unknown): string {
+function cleanBody(raw: unknown, applyLimit = true): string {
   if (typeof raw !== "string") throw new SupportError("Message text is required.");
   const body = raw.trim();
   if (!body) throw new SupportError("Message text is required.");
-  if (body.length > MAX_BODY_CHARS) {
-    throw new SupportError("Message is too long. Please keep it under 4000 characters.");
+  // User messages only: admin replies have no limit at all.
+  if (applyLimit) {
+    const wordCount = body.split(/\s+/).filter(Boolean).length;
+    if (wordCount > MAX_BODY_WORDS) {
+      throw new SupportError(
+        `Message is too long. Please keep it to ${MAX_BODY_WORDS} words or less.`,
+      );
+    }
+    if (body.length > MAX_BODY_CHARS) {
+      throw new SupportError(
+        `Message is too long. Please keep it to ${MAX_BODY_CHARS} characters or less.`,
+      );
+    }
   }
   return body;
 }
@@ -542,7 +564,7 @@ export async function postAdminReply(
   await ensureSupportTables();
   const row = await loadThreadRow(threadId);
   if (!row) return null;
-  const body = cleanBody(rawBody);
+  const body = cleanBody(rawBody, false);
   await enforceSendCap(admin.id);
   await dbPool.query(
     'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'admin\', $4)',
