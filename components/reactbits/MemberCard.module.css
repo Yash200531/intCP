@@ -1,0 +1,276 @@
+/* Own-code styles for MemberCard (see MemberCard.tsx).
+   Holo layers stay at reference strength: conic foil sweep,
+   burst rings, travelling glitter and glare, sparkling edge
+   frame, 3D tilt with a soft shadow following the tilt. The
+   palette is led by the intCP espresso tiles and warm orange,
+   with cream spectrum highlights in the foil. */
+
+.root {
+  --mx: 0.5;
+  --my: 0.5;
+  --rx: 0;
+  --ry: 0;
+  --lift: 1;
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 8 / 5;
+  perspective: 950px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 16px;
+  outline: none;
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.shadow {
+  position: absolute;
+  inset: 6% 4% -4% 4%;
+  border-radius: 16px;
+  background: rgba(20, 12, 6, 0.45);
+  filter: blur(18px);
+  transform:
+    translate3d(calc(var(--ry) * -0.9px), calc(var(--rx) * 1.1px), 0)
+    scale(0.97);
+  transition: none;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transform:
+    rotateX(calc(var(--rx) * 1deg))
+    rotateY(calc(var(--ry) * 1deg))
+    scale(var(--lift));
+  will-change: transform;
+  background:
+    radial-gradient(120% 90% at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 90, 31, 0.22), transparent 55%),
+    linear-gradient(135deg, var(--surface-tile-3) 0%, var(--surface-tile-1) 52%, var(--surface-black) 100%);
+  color: var(--on-dark);
+  box-shadow:
+    calc(var(--ry) * -1.4px) calc(14px + var(--rx) * 1.2px) 34px rgba(20, 12, 6, 0.38),
+    inset 0 1px 0 rgba(255, 250, 243, 0.14);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Conic foil sweep centred on the light position (intensity 0.85). */
+.foil {
+  opacity: 0.85;
+  mix-blend-mode: overlay;
+  background:
+    conic-gradient(
+      from 0deg at calc(var(--mx) * 100%) calc(var(--my) * 100%),
+      rgba(255, 90, 31, 0.55),
+      rgba(255, 179, 71, 0.5),
+      rgba(255, 226, 154, 0.5),
+      rgba(125, 255, 203, 0.38),
+      rgba(110, 203, 255, 0.38),
+      rgba(199, 155, 255, 0.42),
+      rgba(255, 90, 31, 0.55)
+    );
+}
+
+/* Burst rings radiating from the light, travelling with tilt. */
+.bursts {
+  opacity: 0.85;
+  mix-blend-mode: screen;
+  background:
+    repeating-radial-gradient(
+      circle at calc(var(--mx) * 100%) calc(var(--my) * 100%),
+      transparent 0,
+      transparent 9px,
+      rgba(255, 250, 243, 0.16) 9px,
+      rgba(255, 160, 90, 0.12) 11px,
+      transparent 13px
+    );
+}
+
+/* Travelling glitter field; the offset follows the light and a
+   slow sparkle drift keeps catching the eye at rest. */
+.glitter {
+  opacity: 0.9;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(255, 196, 120, 0.9) 1.2px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0.8px, transparent 1.4px);
+  background-size: 17px 17px, 29px 29px, 41px 41px;
+  background-position:
+    calc(var(--mx) * -46px) calc(var(--my) * -30px),
+    calc(var(--mx) * 34px) calc(var(--my) * 22px),
+    calc(var(--mx) * -18px) calc(var(--my) * 38px);
+  animation: memberCardSparkle 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes memberCardSparkle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Glossy highlight under the light (glare 0.5), plus a diagonal
+   shine band that sweeps as the light moves. */
+.glare {
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 190, 130, 0.16) 55%, transparent 72%),
+    radial-gradient(560px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 255, 255, 0.55), rgba(255, 200, 150, 0.18) 42%, transparent 68%);
+  background-position: calc(var(--mx) * -60px) 0, 0 0;
+}
+
+/* Sparkling border ring (frame 4%, edge sparkle 0.8). */
+.edge {
+  opacity: 0.8;
+  mix-blend-mode: screen;
+  padding: 4%;
+  background: conic-gradient(
+    from calc(var(--mx) * 360deg) at 50% 50%,
+    rgba(255, 90, 31, 0.95),
+    rgba(255, 226, 154, 0.95),
+    rgba(255, 255, 255, 0.9),
+    rgba(125, 255, 203, 0.8),
+    rgba(110, 203, 255, 0.8),
+    rgba(255, 90, 31, 0.95)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 18px 20px;
+  transform: translateZ(28px);
+}
+
+.topRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--on-dark);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.brandCp {
+  color: #ff8a4d;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #ffb287;
+  white-space: nowrap;
+}
+
+.middle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 6.5vw, 26px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--on-dark);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
+}
+
+.handle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: #ffb287;
+}
+
+.thanks {
+  margin: 4px 0 0;
+  font-family: var(--font-text);
+  font-size: 14px;
+  color: rgba(255, 250, 243, 0.82);
+}
+
+.bottomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255, 250, 243, 0.22);
+  padding-top: 10px;
+}
+
+.bottomText {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 250, 243, 0.72);
+}
+
+.spark {
+  color: #ffb287;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.reduced .card {
+  transform: none;
+}
+
+.reduced .glitter {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none !important;
+  }
+
+  .glitter {
+    animation: none;
+  }
+
+  .shadow {
+    transform: none;
+  }
+}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getProblemBySlug, type ProblemData } from '@/lib/problems';
 import type { AuthUser } from './useSession';
 import TextPressure from '@/components/reactbits/TextPressure';
+import MemberCard from '@/components/reactbits/MemberCard';
 
 interface SavedEntry {
   slug: string;
@@ -103,15 +104,20 @@ export default function YoursSections({ user }: { user: AuthUser }) {
 
   return (
     <div className="mx-auto max-w-container px-6 py-12">
-      <header className="mb-10">
-        {handle ? (
-          <span className="font-mono text-sm text-ink-muted-48">@{handle}</span>
-        ) : null}
-        <h1 className="mt-2 text-[clamp(3rem,12vw,6.5rem)] font-semibold leading-[1.02] tracking-tight text-ink"><TextPressure text="Yours" /></h1>
-        <p className="mt-4 text-[clamp(1.25rem,3.2vw,1.75rem)] leading-[1.35] text-ink-muted-80">
-          Your corner of intCP: the playground and every walkthrough you save. Saved problems stay
-          with your account, so they are here whenever you sign in.
-        </p>
+      <header className="mb-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 flex-1">
+          {handle ? (
+            <span className="font-mono text-sm text-ink-muted-48">@{handle}</span>
+          ) : null}
+          <h1 className="mt-2 text-[clamp(3rem,12vw,6.5rem)] font-semibold leading-[1.02] tracking-tight text-ink"><TextPressure text="Yours" /></h1>
+          <p className="mt-4 max-w-[560px] text-[clamp(1.25rem,3.2vw,1.75rem)] leading-[1.35] text-ink-muted-80">
+            Your corner of intCP: the playground and every walkthrough you save. Saved problems stay
+            with your account, so they are here whenever you sign in.
+          </p>
+        </div>
+        <div className="mx-auto flex w-[320px] max-w-full shrink-0 justify-center lg:mx-0 lg:justify-end">
+          <MemberCard name={user.name} handle={handle} />
+        </div>
       </header>
 
       <section aria-label="Playground" className="docs-card mb-12 p-6">
