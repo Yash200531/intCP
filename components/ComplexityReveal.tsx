@@ -24,9 +24,10 @@ import type { ProblemComplexities } from '@/lib/complexityReveal';
  * reveal too). The global prefers-reduced-motion rules collapse the
  * transition duration site-wide.
  *
- * Pilot scope is controlled by lib/complexityReveal.ts — callers only
- * render this component when isComplexityRevealEnabled(slug) is true,
- * so every non-pilot box renders exactly as before.
+ * Scope is controlled by lib/complexityReveal.ts — callers only
+ * render this component when isComplexityRevealEnabled(slug) is true
+ * and its values could be read, so any uncovered box renders exactly
+ * as before.
  */
 interface ComplexityRevealProps {
   complexities: ProblemComplexities;
@@ -91,6 +92,14 @@ export default function ComplexityReveal({
   const defaultFade = touched
     ? 'opacity-0'
     : 'opacity-100 group-hover/complexity-reveal:opacity-0 group-focus-visible/complexity-reveal:opacity-0 group-hover:opacity-0 group-focus-visible:opacity-0';
+  // Rollout fit guard: a few walkthroughs state long values verbatim
+  // (e.g. "push O(1); pop/peek amortised O(1)."). At the pilot size
+  // that wraps past the listing card's height and clips the overlay
+  // labels, so long values render one step smaller and stay inside
+  // the same box. Short values (the pilot case) are unchanged.
+  const valueSize = (value: string) =>
+    value.length > 20 ? 'text-[15px]' : 'text-[20px]';
+
   const overlayFade = touched
     ? 'opacity-100'
     : 'opacity-0 group-hover/complexity-reveal:opacity-100 group-focus-visible/complexity-reveal:opacity-100 group-hover:opacity-100 group-focus-visible:opacity-100';
@@ -124,12 +133,12 @@ export default function ComplexityReveal({
           <div className="flex items-center gap-5 sm:gap-7">
             <span className="flex flex-col items-center gap-1">
               <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted-48">Time</span>
-              <span className="font-mono text-[20px] font-semibold leading-none text-primary">{complexities.time}</span>
+              <span className={`font-mono ${valueSize(complexities.time)} font-semibold leading-none text-primary`}>{complexities.time}</span>
             </span>
             <span aria-hidden="true" className="h-9 w-px bg-hairline" />
             <span className="flex flex-col items-center gap-1">
               <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted-48">Space</span>
-              <span className="font-mono text-[20px] font-semibold leading-none text-primary">{complexities.space}</span>
+              <span className={`font-mono ${valueSize(complexities.space)} font-semibold leading-none text-primary`}>{complexities.space}</span>
             </span>
           </div>
           {hint ? <span className="text-[11px] text-ink-muted-48">{hint}</span> : null}

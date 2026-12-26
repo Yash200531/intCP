@@ -395,10 +395,10 @@ function ProblemCard({ problem }: { problem: ProblemData }) {
     </>
   );
 
-  // Pilot (26 Dec 2026): the inside-box complexity reveal is enabled
-  // for Target Pair Match only — see lib/complexityReveal.ts. Every
-  // other card renders cardBody exactly as before. Touch: first tap
-  // reveals inside the box, second tap follows the link.
+  // Rollout (26 Dec 2026): the inside-box complexity reveal now applies
+  // to every problem card — see lib/complexityReveal.ts. A card whose
+  // values cannot be read still renders cardBody exactly as before.
+  // Touch: first tap reveals inside the box, second tap follows the link.
   const complexities = isComplexityRevealEnabled(problem.slug)
     ? getProblemComplexities(problem)
     : null;

@@ -189,10 +189,11 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
             )}
                 </>
               );
-              // Pilot (26 Dec 2026): on Target Pair Match only, hovering /
-              // focusing / tapping the title box reveals its Time/Space
-              // complexity inside the same rectangle (lib/complexityReveal.ts).
-              // All other walkthroughs render titleBlock unchanged.
+              // Rollout (26 Dec 2026): hovering / focusing / tapping the
+              // title box reveals its Time/Space complexity inside the
+              // same rectangle on every walkthrough (lib/complexityReveal.ts).
+              // A walkthrough whose values cannot be read renders
+              // titleBlock unchanged.
               return complexities ? (
                 <ComplexityReveal
                   complexities={complexities}
