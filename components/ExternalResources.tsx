@@ -24,6 +24,14 @@ function hostnameOf(url: string): string {
   }
 }
 
+function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '';
+  }
+}
+
 function publisherOf(result: TinySearchResult): string {
   return result.siteName?.trim() || hostnameOf(result.url) || result.title;
 }
@@ -45,6 +53,42 @@ function markColor(result: TinySearchResult): string {
 }
 
 /**
+ * A source mark's face: the publisher's own logo/favicon, fetched from
+ * the publisher's origin through the same-origin /api/source-icon route
+ * (which reads the icon the publisher declares, then standard root
+ * favicon paths). If the publisher serves no usable icon, the route
+ * 404s and this renders nothing, leaving the initials underneath as
+ * that mark's fallback. The white face keeps transparent/dark logos
+ * readable in both themes.
+ */
+function SourceLogo({ result }: { result: TinySearchResult }) {
+  const [failed, setFailed] = useState(false);
+  const origin = originOf(result.url);
+  if (failed || !origin) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute inset-0 overflow-hidden rounded-full bg-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
+    >
+      {/* Same-origin icon route; next/image would need remote patterns. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/api/source-icon?origin=${encodeURIComponent(origin)}`}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        onLoad={(event) => {
+          if (event.currentTarget.naturalWidth === 0) setFailed(true);
+        }}
+        onError={() => setFailed(true)}
+        className="h-full w-full object-contain p-1"
+      />
+    </span>
+  );
+}
+
+/**
  * "Further reading" — live web resources for this problem's pattern,
  * fetched from the server-side TinySearch route (`/api/tinysearch`).
  *
@@ -52,7 +96,9 @@ function markColor(result: TinySearchResult): string {
  * (no server-side TINYFISH_API_KEY), on upstream error, or when there are
  * no results, this section renders nothing rather than fake links.
  *
- * Presentation: an own-code source stack. Collapsed, it is a compact pill
+ * Presentation: an own-code source stack. Each mark shows the
+ * publisher's own logo/favicon (initials only when a publisher serves
+ * none). Collapsed, it is a compact pill
  * of overlapping source marks beside a "{n} Sources" label; selecting a
  * mark (or the label) opens a preview surface with separated marks,
  * previous/next controls, and the selected source's publisher, title,
@@ -209,6 +255,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
                     }`}
                   >
                     <span aria-hidden="true">{markInitials(result)}</span>
+                    <SourceLogo result={result} />
                     {isActive && (
                       <span
                         aria-hidden="true"
