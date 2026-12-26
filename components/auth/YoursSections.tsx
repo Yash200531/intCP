@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getProblemBySlug, type ProblemData } from '@/lib/problems';
 import type { AuthUser } from './useSession';
+import ShuffleText from '@/components/reactbits/ShuffleText';
 
 interface SavedEntry {
   slug: string;
@@ -103,11 +104,10 @@ export default function YoursSections({ user }: { user: AuthUser }) {
   return (
     <div className="mx-auto max-w-container px-6 py-12">
       <header className="mb-10 max-w-[720px]">
-        <span className="font-mono text-sm text-ink-muted-48">
-          {'// yours'}
-          {handle ? ` · @${handle}` : ''}
-        </span>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">Yours</h1>
+        {handle ? (
+          <span className="font-mono text-sm text-ink-muted-48">@{handle}</span>
+        ) : null}
+        <h1 className="mt-2 text-3xl font-semibold text-ink"><ShuffleText text="Yours" /></h1>
         <p className="mt-3 text-[17px] leading-[1.47] text-ink-muted-80">
           Your corner of intCP: the playground and every walkthrough you save. Saved problems stay
           with your account, so they are here whenever you sign in.
