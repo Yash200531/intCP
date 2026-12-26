@@ -123,7 +123,7 @@ export default function ProblemsPage() {
   return (
     <div className="mx-auto max-w-container px-6 py-12">
       {/* Page Header */}
-      <header className="mb-12 max-w-[680px]">
+      <header className="mb-12 w-full">
         <h1 aria-label="intCP Walkthroughs" className="text-ink">
           <StrokeText
             segments={[
