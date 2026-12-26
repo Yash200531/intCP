@@ -1,0 +1,24 @@
+/* Own-code styles for TextPressure (see TextPressure.tsx). */
+
+.root {
+  position: relative;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.visual {
+  white-space: pre;
+}
+
+.char {
+  display: inline-block;
+  white-space: pre;
+  transform-origin: 50% 100%;
+  will-change: transform, color;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .char {
+    transform: none !important;
+  }
+}
