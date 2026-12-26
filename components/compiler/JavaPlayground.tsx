@@ -23,6 +23,8 @@ import {
 import EngineLoading from '@/components/compiler/EngineLoading';
 import LatticeLoader from '@/components/reactbits/LatticeLoader';
 import CallChip, { formatCallChipElapsed } from '@/components/reactbits/CallChip';
+import GhostComposer from '@/components/support/GhostComposer';
+import SlingButton from '@/components/support/SlingButton';
 import {
   ensureJavaRuntime,
   runJava,
@@ -541,6 +543,11 @@ export default function JavaPlayground({
   const engineStartedAtRef = useRef<number | null>(null);
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportDraft, setReportDraft] = useState('');
+  const [reportDraftKey, setReportDraftKey] = useState<string | null>(null);
+  const [reportSuggestions, setReportSuggestions] = useState<string[]>([]);
+  const [sentReportKey, setSentReportKey] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [copied, setCopied] = useState(false);
   const codeRef = useRef<HTMLTextAreaElement>(null);
@@ -870,6 +877,74 @@ export default function JavaPlayground({
   const hasErrorBadge = Boolean(result && (result.error || result.stderr));
   const hasOutputBadge = Boolean(result?.stdout);
 
+  // Failure report (support inbox): shown only for a current failed run
+  // (hidden once the code changes, when the result is stale) or an
+  // engine-load failure. The summary is truncated error text only -
+  // never the user's code. Nothing renders on successful runs.
+  const currentRunFailed = Boolean(result && !result.ok && !resultStale);
+  const failureText =
+    engineFailed ??
+    (currentRunFailed
+      ? result?.error ||
+        result?.stderr ||
+        (result?.timedOut ? 'Stopped after 20 seconds (timed out).' : 'The run failed.')
+      : null);
+  const showFailureReport = Boolean(failureText) && !running;
+  const failureReportKey = engineFailed ? 'engine' : `run-${runChip.runKey}`;
+  const reportSent = sentReportKey === failureReportKey;
+  const reportComposerOpen = reportOpen && reportDraftKey === failureReportKey;
+
+  function shortFailureSummary(): string {
+    const lines = (failureText ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(' ');
+    const clipped = lines.length > 280 ? lines.slice(0, 277) + '...' : lines;
+    return clipped || 'Something went wrong.';
+  }
+
+  function openFailureReport() {
+    if (reportDraftKey !== failureReportKey) {
+      const prefill = engineFailed
+        ? `The Java engine could not load: ${shortFailureSummary()}`
+        : `Playground run failed: ${shortFailureSummary()}`;
+      setReportDraft(prefill);
+      setReportSuggestions([
+        `${prefill} — the output was blank.`,
+        `${prefill} — this happens every time I press Run.`,
+        `${prefill}\n\nWhat I expected to happen: `,
+      ]);
+      setReportDraftKey(failureReportKey);
+    }
+    setReportOpen(true);
+  }
+
+  async function sendFailureReport(draft: string) {
+    const context = (failureText ?? '').trim();
+    const failureContext = context.length > 800 ? context.slice(0, 800) : context;
+    const res = await fetch('/api/support', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ body: draft, source: 'playground-failure', failureContext }),
+    });
+    const data = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error('Please sign in first, then send your report again.');
+      }
+      throw new Error(
+        typeof data?.error === 'string'
+          ? data.error
+          : 'Could not send your report. Your draft is still here.',
+      );
+    }
+    setReportOpen(false);
+    setSentReportKey(failureReportKey);
+  }
+
   function syncCodeScroll() {
     const ta = codeRef.current;
     if (!ta) return;
@@ -1188,7 +1263,56 @@ export default function JavaPlayground({
               ))
             )}
           </div>
-          <p className="m-0 mt-3 text-xs leading-relaxed text-ink-muted-48">
+          {showFailureReport ? (
+        reportComposerOpen ? (
+          <div className="mt-3 rounded-xl border border-hairline bg-canvas-parchment/60 p-3 sm:p-4">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="m-0 text-sm font-semibold text-ink">Report this issue</p>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="shrink-0 rounded text-xs font-medium text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                Cancel
+              </button>
+            </div>
+            <GhostComposer
+              value={reportDraft}
+              onChange={setReportDraft}
+              onSend={sendFailureReport}
+              suggestions={reportSuggestions}
+              placeholder="Describe what happened…"
+              ariaLabel="Issue report to intCP support"
+              sendLabel="Send report"
+              autoFocus
+            />
+          </div>
+        ) : reportSent ? (
+          <div
+            role="status"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3 text-sm text-ink"
+          >
+            <Check size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>Issue sent — we’ll reply in your Yours inbox.</span>
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/60 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-sm font-medium text-ink">Having any issues? Write to us</p>
+              <p className="m-0 mt-0.5 text-xs leading-relaxed text-ink-muted-80">
+                Tell us what failed — we reply in your Yours inbox, and the admin gets an email notice.
+              </p>
+            </div>
+            <SlingButton
+              label="Report issue"
+              ariaLabel="Report this issue to intCP support"
+              onFire={openFailureReport}
+            />
+          </div>
+        )
+      ) : null}
+
+      <p className="m-0 mt-3 text-xs leading-relaxed text-ink-muted-48">
             “Runnable practice” templates print the walkthrough’s expected output as-is. “Walkthrough logic”
             imports that walkthrough’s Java Solution with a Main TODO to hook your call into.
           </p>
