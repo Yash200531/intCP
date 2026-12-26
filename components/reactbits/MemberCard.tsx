@@ -11,12 +11,16 @@ import styles from './MemberCard.module.css';
  * tilt up to 14deg, hover scale 1.04, radius 16px, slow idle
  * shimmer drifting the light/tilt, soft shadow following tilt.
  *
- * The holo layers are deliberately strong, not toned down: a conic
- * foil sweep and burst rings travel with the light position, a
- * glitter field sparkles over the face, the border ring catches
- * the light, and a glossy glare follows the pointer - all blended
- * over the intCP dark-espresso face so the brand colours lead and
- * the foil reads as warm orange/cream spectrum around them.
+ * The holo layers stay strong in motion - a conic foil sweep,
+ * burst rings and a glitter field travel with the light, the
+ * border ring catches the light, and a glossy glare follows the
+ * pointer - but the face is built for legibility at rest: foil
+ * and glitter are masked toward the edges/right side, and the
+ * text sits on a solid dark scrim above those layers with larger
+ * type and a solid MEMBER chip, so no sparkle crosses the words.
+ * v1 put the full foil/glitter wash over the whole face and
+ * Yash judged the resting card muddy and washed out; this keeps
+ * the unmistakable holo tilt/sweep while the words stay clean.
  *
  * Behaviour:
  * - Pointer (mouse, pen, touch) drives tilt/glare/foil position;
@@ -190,6 +194,7 @@ export default function MemberCard({ name, handle }: MemberCardProps) {
         <div className={`${styles.layer} ${styles.glitter}`} />
         <div className={`${styles.layer} ${styles.foil}`} />
         <div className={`${styles.layer} ${styles.bursts}`} />
+        <div className={styles.scrim} />
         <div className={styles.content}>
           <div className={styles.topRow}>
             <span className={styles.brand}>

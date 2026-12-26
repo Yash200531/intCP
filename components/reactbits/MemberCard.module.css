@@ -1,9 +1,12 @@
 /* Own-code styles for MemberCard (see MemberCard.tsx).
-   Holo layers stay at reference strength: conic foil sweep,
-   burst rings, travelling glitter and glare, sparkling edge
-   frame, 3D tilt with a soft shadow following the tilt. The
-   palette is led by the intCP espresso tiles and warm orange,
-   with cream spectrum highlights in the foil. */
+   Legible-face redesign after Yash's live screenshot judgement:
+   the text sits on a solid dark scrim above the foil layers,
+   glitter and foil are masked toward the edges and right side
+   so no sparkle dots cross the letterforms, and the shadow is
+   soft and integrated. The holo motion itself stays at full
+   strength: conic foil sweep travelling with the light, burst
+   rings, edge sparkle, glare band, 14deg 3D tilt, hover lift
+   and slow idle drift - all clearly visible in motion. */
 
 .root {
   --mx: 0.5;
@@ -27,15 +30,16 @@
   outline-offset: 3px;
 }
 
+/* Soft, integrated shadow hugging the card (no detached blob). */
 .shadow {
   position: absolute;
-  inset: 6% 4% -4% 4%;
+  inset: 12% 7% -3% 7%;
   border-radius: 16px;
-  background: rgba(20, 12, 6, 0.45);
-  filter: blur(18px);
+  background: rgba(20, 12, 6, 0.3);
+  filter: blur(16px);
   transform:
-    translate3d(calc(var(--ry) * -0.9px), calc(var(--rx) * 1.1px), 0)
-    scale(0.97);
+    translate3d(calc(var(--ry) * -0.7px), calc(var(--rx) * 0.9px), 0)
+    scale(0.98);
   transition: none;
 }
 
@@ -51,13 +55,14 @@
     rotateY(calc(var(--ry) * 1deg))
     scale(var(--lift));
   will-change: transform;
+  /* Solid dark espresso in both modes: no muddy tile wash. */
   background:
-    radial-gradient(120% 90% at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 90, 31, 0.22), transparent 55%),
-    linear-gradient(135deg, var(--surface-tile-3) 0%, var(--surface-tile-1) 52%, var(--surface-black) 100%);
+    radial-gradient(120% 90% at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 110, 40, 0.26), transparent 55%),
+    linear-gradient(135deg, #33261d 0%, #241a13 48%, #17100a 100%);
   color: var(--on-dark);
   box-shadow:
-    calc(var(--ry) * -1.4px) calc(14px + var(--rx) * 1.2px) 34px rgba(20, 12, 6, 0.38),
-    inset 0 1px 0 rgba(255, 250, 243, 0.14);
+    calc(var(--ry) * -1px) calc(10px + var(--rx) * 0.8px) 26px rgba(20, 12, 6, 0.25),
+    inset 0 1px 0 rgba(255, 250, 243, 0.12);
 }
 
 .layer {
@@ -67,26 +72,28 @@
   pointer-events: none;
 }
 
-/* Conic foil sweep centred on the light position (intensity 0.85). */
+/* Conic foil sweep (intensity feel kept), masked to the perimeter
+   so the middle of the face stays clean for the text. */
 .foil {
-  opacity: 0.85;
-  mix-blend-mode: overlay;
+  opacity: 0.9;
+  mix-blend-mode: screen;
   background:
     conic-gradient(
       from 0deg at calc(var(--mx) * 100%) calc(var(--my) * 100%),
-      rgba(255, 90, 31, 0.55),
-      rgba(255, 179, 71, 0.5),
-      rgba(255, 226, 154, 0.5),
-      rgba(125, 255, 203, 0.38),
-      rgba(110, 203, 255, 0.38),
-      rgba(199, 155, 255, 0.42),
-      rgba(255, 90, 31, 0.55)
+      rgba(255, 90, 31, 0.7),
+      rgba(255, 179, 71, 0.65),
+      rgba(255, 226, 154, 0.6),
+      rgba(255, 150, 90, 0.4),
+      rgba(125, 220, 190, 0.3),
+      rgba(255, 90, 31, 0.7)
     );
+  -webkit-mask-image: radial-gradient(ellipse 115% 92% at 50% 50%, transparent 38%, black 80%);
+  mask-image: radial-gradient(ellipse 115% 92% at 50% 50%, transparent 38%, black 80%);
 }
 
-/* Burst rings radiating from the light, travelling with tilt. */
+/* Burst rings radiating from the light; dimmed under the scrim. */
 .bursts {
-  opacity: 0.85;
+  opacity: 0.55;
   mix-blend-mode: screen;
   background:
     repeating-radial-gradient(
@@ -99,10 +106,10 @@
     );
 }
 
-/* Travelling glitter field; the offset follows the light and a
-   slow sparkle drift keeps catching the eye at rest. */
+/* Travelling glitter, masked away from the text zone (centre-left)
+   so sparkle lives on the right side and the edges only. */
 .glitter {
-  opacity: 0.9;
+  opacity: 0.95;
   mix-blend-mode: screen;
   background-image:
     radial-gradient(circle, rgba(255, 255, 255, 0.95) 1px, transparent 1.8px),
@@ -114,40 +121,56 @@
     calc(var(--mx) * 34px) calc(var(--my) * 22px),
     calc(var(--mx) * -18px) calc(var(--my) * 38px);
   animation: memberCardSparkle 2.8s ease-in-out infinite alternate;
+  -webkit-mask-image: radial-gradient(ellipse 88% 74% at 64% 50%, transparent 32%, black 70%);
+  mask-image: radial-gradient(ellipse 88% 74% at 64% 50%, transparent 32%, black 70%);
 }
 
 @keyframes memberCardSparkle {
   from {
-    opacity: 0.55;
+    opacity: 0.6;
   }
   to {
     opacity: 1;
   }
 }
 
-/* Glossy highlight under the light (glare 0.5), plus a diagonal
-   shine band that sweeps as the light moves. */
+/* Solid high-contrast zone above the foil/glitter layers and
+   below the text: strong on the left where the words are,
+   easing toward the right so the holo still shows through. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(16, 10, 5, 0.5), transparent 26%, transparent 76%, rgba(16, 10, 5, 0.5)),
+    linear-gradient(90deg, rgba(16, 10, 5, 0.88) 0%, rgba(16, 10, 5, 0.72) 42%, rgba(16, 10, 5, 0.38) 72%, rgba(16, 10, 5, 0.22) 100%);
+}
+
+/* Glossy highlight sweeping with the light (glare feel kept,
+   softened so it passes over text as light, not as a wash). */
 .glare {
-  opacity: 0.5;
+  opacity: 0.45;
   mix-blend-mode: screen;
   background:
-    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 190, 130, 0.16) 55%, transparent 72%),
-    radial-gradient(560px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 255, 255, 0.55), rgba(255, 200, 150, 0.18) 42%, transparent 68%);
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, rgba(255, 190, 130, 0.18) 55%, transparent 72%),
+    radial-gradient(560px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 255, 255, 0.5), rgba(255, 200, 150, 0.16) 42%, transparent 68%);
   background-position: calc(var(--mx) * -60px) 0, 0 0;
 }
 
-/* Sparkling border ring (frame 4%, edge sparkle 0.8). */
+/* Sparkling border ring, thinner than v1 so it reads as an edge
+   catching light rather than a thick pastel frame. */
 .edge {
-  opacity: 0.8;
+  opacity: 0.75;
   mix-blend-mode: screen;
-  padding: 4%;
+  padding: 2%;
   background: conic-gradient(
     from calc(var(--mx) * 360deg) at 50% 50%,
     rgba(255, 90, 31, 0.95),
     rgba(255, 226, 154, 0.95),
-    rgba(255, 255, 255, 0.9),
-    rgba(125, 255, 203, 0.8),
-    rgba(110, 203, 255, 0.8),
+    rgba(255, 255, 255, 0.85),
+    rgba(255, 150, 90, 0.8),
+    rgba(125, 220, 190, 0.55),
     rgba(255, 90, 31, 0.95)
   );
   -webkit-mask:
@@ -167,89 +190,100 @@
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
-  padding: 18px 20px;
+  padding: 20px 22px;
   transform: translateZ(28px);
 }
 
 .topRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
 .brand {
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.04em;
   color: var(--on-dark);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
 .brandCp {
   color: #ff8a4d;
 }
 
+/* Solid chip so the MEMBER label is legible at any light angle. */
 .label {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  color: #ffb287;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #ffe3c2;
+  background: rgba(16, 10, 5, 0.62);
+  border: 1px solid rgba(255, 250, 243, 0.28);
+  border-radius: 999px;
+  padding: 4px 9px;
   white-space: nowrap;
 }
 
 .middle {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(20px, 6.5vw, 26px);
-  font-weight: 650;
-  line-height: 1.12;
+  font-size: clamp(27px, 8vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--on-dark);
   overflow-wrap: anywhere;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
 }
 
 .handle {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 14.5px;
+  font-weight: 600;
   color: #ffb287;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
 .thanks {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-family: var(--font-text);
-  font-size: 14px;
-  color: rgba(255, 250, 243, 0.82);
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: rgba(255, 250, 243, 0.96);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
 .bottomRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid rgba(255, 250, 243, 0.22);
-  padding-top: 10px;
+  border-top: 1px solid rgba(255, 250, 243, 0.35);
+  padding-top: 11px;
 }
 
 .bottomText {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(255, 250, 243, 0.72);
+  color: rgba(255, 250, 243, 0.92);
 }
 
 .spark {
   color: #ffb287;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 
