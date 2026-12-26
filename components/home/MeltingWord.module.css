@@ -1,0 +1,95 @@
+/* Homepage melting-word pilot. Scoped to this section only.
+   Sits open on the sitewide static dotted field (globals.css body
+   background) — no card, no canvas, no extra background layer. */
+
+.section {
+  position: relative;
+  text-align: center;
+  padding: clamp(3.75rem, 8vw, 6.5rem) 1.5rem;
+  margin-inline: auto;
+  max-width: 72rem;
+}
+
+.eyebrow {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ink-muted-80);
+  user-select: none;
+}
+
+.eyebrowDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--primary), var(--home-accent-2, #0f766e));
+  flex: none;
+}
+
+.giant {
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.9rem, 11.5vw, 8rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.sizer {
+  visibility: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.wordLayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform, filter, opacity;
+}
+
+.period {
+  color: var(--primary);
+}
+
+.staticWords {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 9vw, 6rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.subline {
+  margin: 1.75rem auto 0;
+  max-width: 34rem;
+  font-size: 17px;
+  line-height: 1.47;
+  color: var(--ink-muted-80);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordLayer {
+    will-change: auto;
+  }
+}

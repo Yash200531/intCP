@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import HeroBadge from '@/components/HeroBadge';
 import JourneyScrub from '@/components/home/JourneyScrub';
+import MeltingWord from '@/components/home/MeltingWord';
 import HomeSearch from '@/components/home/HomeSearch';
 import journey from '@/components/home/HomeJourney.module.css';
 import ClickSpark from '@/components/reactbits/ClickSpark';
@@ -178,6 +179,9 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* ── Homepage melting-word pilot ─────────────────────────── */}
+        <MeltingWord />
 
         {/* ── Beat 1 · By the numbers, in the field ────────────────── */}
         <section id="field-numbers" className="relative py-24 sm:py-32">
