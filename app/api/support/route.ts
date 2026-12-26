@@ -1,0 +1,92 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import {
+  createUserThread,
+  listUserThreads,
+  SupportError,
+  type UserIdentity,
+} from "@/lib/inbox";
+
+/**
+ * GET /api/support
+ * POST /api/support { body, source?, failureContext? }
+ *
+ * The signed-in user's own support inbox (Yours panel + playground
+ * failure reports). Session required for both methods: guests get 401.
+ * The user identity always comes from the verified Better Auth session,
+ * never from the request body. Failure context is truncated error text
+ * only (capped in lib/inbox.ts) - the playground never sends user code.
+ */
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function sessionIdentity(request: NextRequest): Promise<UserIdentity | null> {
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    const user = session?.user;
+    if (!user?.id || !user?.email) return null;
+    const candidate = user as unknown as Record<string, unknown>;
+    return {
+      id: user.id,
+      name: typeof user.name === "string" && user.name ? user.name : user.email,
+      email: user.email,
+      username: typeof candidate.username === "string" ? candidate.username : null,
+      displayUsername:
+        typeof candidate.displayUsername === "string" ? candidate.displayUsername : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const user = await sessionIdentity(request);
+  if (!user) {
+    return NextResponse.json({ status: "unauthenticated" }, { status: 401 });
+  }
+  try {
+    const threads = await listUserThreads(user.id);
+    const unreadTotal = threads.reduce((sum, t) => sum + t.unreadForViewer, 0);
+    return NextResponse.json(
+      { status: "ok", threads, unreadTotal },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error("[support] list failed", error);
+    return NextResponse.json({ status: "error" }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const user = await sessionIdentity(request);
+  if (!user) {
+    return NextResponse.json({ status: "unauthenticated" }, { status: 401 });
+  }
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = await request.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    return NextResponse.json({ status: "invalid" }, { status: 400 });
+  }
+  try {
+    const thread = await createUserThread(user, {
+      body: body.body,
+      source: body.source,
+      failureContext: body.failureContext,
+    });
+    return NextResponse.json(
+      { status: "ok", thread },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    if (error instanceof SupportError) {
+      return NextResponse.json({ status: "error", error: error.message }, { status: error.status });
+    }
+    console.error("[support] create failed", error);
+    return NextResponse.json({ status: "error" }, { status: 500 });
+  }
+}

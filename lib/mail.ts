@@ -454,7 +454,7 @@ function ensureWelcomeTable(): Promise<void> {
   return ensureWelcomePromise;
 }
 
-function siteBaseUrl(): string {
+export function siteBaseUrl(): string {
   const configured = process.env.BETTER_AUTH_URL?.trim();
   if (configured) {
     try {
@@ -639,3 +639,53 @@ export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
   }
 }
 
+
+/**
+ * Support-inbox notices (lib/inbox.ts): issue notices to the owner for
+ * each user message and reply notices to the user for each admin reply.
+ * Like the newsletter send, these are user-triggered from the inbox (the
+ * inbox send cap bounds them) and ride the same iCloud SMTP identity and
+ * local-test capture transport as the auth mail. Best-effort: returns
+ * false instead of throwing so a mail failure never fails an inbox send
+ * whose row is already saved.
+ */
+export async function sendSupportNoticeMail(mail: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<boolean> {
+  const email = normalizeEmail(mail.to);
+  if (!isValidEmail(email)) return false;
+  const transporter = createTransporter();
+  if (!transporter) {
+    console.error("[intcp-mail] support notice not sent (transport not configured)");
+    return false;
+  }
+  const from = "intCP <" + fromAddress() + ">";
+  try {
+    await transporter.sendMail({
+      from,
+      to: email,
+      replyTo: REPLY_TO,
+      subject: mail.subject.slice(0, 200),
+      text: mail.text,
+    });
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code ?? "";
+    console.error("[intcp-mail] support notice failed" + (code ? " (" + code + ")" : ""));
+    return false;
+  }
+  const capture = captureFilePath();
+  if (capture) {
+    try {
+      await appendFile(
+        capture,
+        JSON.stringify({ to: email, subject: mail.subject.slice(0, 200), text: mail.text, from, replyTo: REPLY_TO, kind: "support-notice" }) + "\n",
+        "utf8",
+      );
+    } catch {
+      console.error("[intcp-mail] capture write failed for support notice");
+    }
+  }
+  return true;
+}

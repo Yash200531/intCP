@@ -1,0 +1,491 @@
+import { randomUUID } from "node:crypto";
+import { dbPool } from "./db";
+import { sendSupportNoticeMail, siteBaseUrl } from "./mail";
+
+/**
+ * Server-only two-way support inbox (Yours panel for the user, /admin
+ * Message Inbox for the owner).
+ *
+ * One row per conversation thread in "supportThread", messages in
+ * "supportMessage" (reviewed DDL: db/support-schema.sql). Tables are
+ * created if missing on first use - the same belt-and-braces pattern as
+ * lib/saved-problems.ts and lib/admin.ts - so the production deploy
+ * applies them idempotently without a separate migration step.
+ *
+ * Ownership: a thread belongs to exactly one user. The API routes key
+ * the user id off the verified Better Auth session (never the body),
+ * and single-thread reads 404 for anyone who is neither the owner nor
+ * an admin, so thread ids are never enumerable across accounts.
+ *
+ * Notices: the inbox row is always saved first. Each user message then
+ * sends an issue-notice email to the owner (yashsendit@gmail.com, as
+ * Yash asked) and each admin reply emails the user - both best-effort
+ * through sendSupportNoticeMail, so a mail failure never loses the
+ * message or fails the send. Admin replies are always visible in the
+ * user's inbox regardless.
+ *
+ * Safety: plain text only (the UI renders it as text, never HTML),
+ * body capped at 4000 chars, failure context capped at 800 chars (the
+ * playground sends truncated error text only - never the user's code),
+ * and a per-sender send cap (30 messages/hour) reusing the count-based
+ * guard pattern from lib/auth-guard.ts.
+ */
+
+export const SUPPORT_NOTICE_EMAIL = "yashsendit@gmail.com";
+const MAX_BODY_CHARS = 4000;
+const MAX_FAILURE_CONTEXT_CHARS = 800;
+const MAX_MESSAGES_PER_HOUR = 30;
+const PREVIEW_CHARS = 140;
+
+export class SupportError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+let ensurePromise: Promise<void> | null = null;
+
+export function ensureSupportTables(): Promise<void> {
+  if (!ensurePromise) {
+    ensurePromise = (async () => {
+      await dbPool.query(
+        'create table if not exists "supportThread" ("id" text not null primary key, "userId" text not null references "user"("id") on delete cascade, "subject" text not null, "source" text, "failureContext" text, "status" text not null default \'open\', "userReadAt" timestamptz, "adminReadAt" timestamptz, "createdAt" timestamptz default CURRENT_TIMESTAMP not null, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null)',
+      );
+      await dbPool.query(
+        'create table if not exists "supportMessage" ("id" text not null primary key, "threadId" text not null references "supportThread"("id") on delete cascade, "senderUserId" text references "user"("id") on delete set null, "senderRole" text not null, "body" text not null, "createdAt" timestamptz default CURRENT_TIMESTAMP not null)',
+      );
+      await dbPool.query(
+        'create index if not exists "supportThread_userId_updatedAt_idx" on "supportThread" ("userId", "updatedAt")',
+      );
+      await dbPool.query(
+        'create index if not exists "supportThread_status_updatedAt_idx" on "supportThread" ("status", "updatedAt")',
+      );
+      await dbPool.query(
+        'create index if not exists "supportMessage_threadId_createdAt_idx" on "supportMessage" ("threadId", "createdAt")',
+      );
+      await dbPool.query(
+        'create index if not exists "supportMessage_senderUserId_createdAt_idx" on "supportMessage" ("senderUserId", "createdAt")',
+      );
+    })().catch((error) => {
+      ensurePromise = null;
+      throw error;
+    });
+  }
+  return ensurePromise;
+}
+
+/* ---------------- shapes shared with the client ---------------- */
+
+export interface SupportMessageView {
+  id: string;
+  senderRole: "user" | "admin";
+  senderName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportThreadSummary {
+  id: string;
+  subject: string;
+  source: string | null;
+  failureContext: string | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string | null;
+  lastMessagePreview: string | null;
+  lastSenderRole: string | null;
+  unreadForViewer: number;
+  // Admin list only: who wrote in.
+  userName: string | null;
+  userUsername: string | null;
+  userDisplayUsername: string | null;
+  userEmail: string | null;
+}
+
+export interface SupportThreadDetail extends SupportThreadSummary {
+  messages: SupportMessageView[];
+}
+
+function iso(value: unknown): string | null {
+  if (value == null) return null;
+  const d = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function strOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function cleanBody(raw: unknown): string {
+  if (typeof raw !== "string") throw new SupportError("Message text is required.");
+  const body = raw.trim();
+  if (!body) throw new SupportError("Message text is required.");
+  if (body.length > MAX_BODY_CHARS) {
+    throw new SupportError("Message is too long. Please keep it under 4000 characters.");
+  }
+  return body;
+}
+
+function cleanContext(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return trimmed.length > MAX_FAILURE_CONTEXT_CHARS
+    ? trimmed.slice(0, MAX_FAILURE_CONTEXT_CHARS)
+    : trimmed;
+}
+
+function cleanSource(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, 60);
+}
+
+function defaultSubject(body: string, source: string | null): string {
+  if (source === "playground-failure") return "Playground issue";
+  const firstLine = body.split("\n")[0].trim();
+  const subject = firstLine.length > 60 ? firstLine.slice(0, 57) + "..." : firstLine;
+  return subject || "Support message";
+}
+
+async function enforceSendCap(senderUserId: string): Promise<void> {
+  const result = await dbPool.query(
+    'select count(*)::int as count from "supportMessage" where "senderUserId" = $1 and "createdAt" > now() - interval \'1 hour\'',
+    [senderUserId],
+  );
+  const count = Number(result.rows[0]?.count ?? 0);
+  if (count >= MAX_MESSAGES_PER_HOUR) {
+    throw new SupportError(
+      "You have sent a lot of messages this hour. Please wait a bit and try again.",
+      429,
+    );
+  }
+}
+
+// role/readColumn are code-controlled literals chosen by the two callers
+// below (never user input), so inlining them is safe.
+function summarySelect(otherRole: "user" | "admin", readColumn: "userReadAt" | "adminReadAt"): string {
+  return `
+  t.id, t.subject, t.source, t."failureContext", t.status,
+  t."createdAt", t."updatedAt",
+  last."createdAt" as "lastMessageAt",
+  last.body as "lastMessageBody",
+  last."senderRole" as "lastSenderRole",
+  u.name as "userName", u.username as "userUsername",
+  u."displayUsername" as "userDisplayUsername", u.email as "userEmail",
+  coalesce((
+    select count(*)::int from "supportMessage" m
+    where m."threadId" = t.id and m."senderRole" = '${otherRole}'
+      and (t."${readColumn}" is null or m."createdAt" > t."${readColumn}")
+  ), 0) as "unreadForViewer"`;
+}
+
+function toSummary(row: Record<string, unknown>, withUser: boolean): SupportThreadSummary {
+  const previewRaw = strOrNull(row.lastMessageBody);
+  return {
+    id: String(row.id),
+    subject: String(row.subject ?? "Support message"),
+    source: strOrNull(row.source),
+    failureContext: strOrNull(row.failureContext),
+    status: String(row.status ?? "open"),
+    createdAt: iso(row.createdAt) ?? "",
+    updatedAt: iso(row.updatedAt) ?? "",
+    lastMessageAt: iso(row.lastMessageAt),
+    lastMessagePreview: previewRaw
+      ? previewRaw.length > PREVIEW_CHARS
+        ? previewRaw.slice(0, PREVIEW_CHARS - 1) + "..."
+        : previewRaw
+      : null,
+    lastSenderRole: strOrNull(row.lastSenderRole),
+    unreadForViewer: Number(row.unreadForViewer ?? 0),
+    userName: withUser ? strOrNull(row.userName) : null,
+    userUsername: withUser ? strOrNull(row.userUsername) : null,
+    userDisplayUsername: withUser ? strOrNull(row.userDisplayUsername) : null,
+    userEmail: withUser ? strOrNull(row.userEmail) : null,
+  };
+}
+
+const LAST_MESSAGE_JOIN = `
+  left join lateral (
+    select body, "senderRole", "createdAt" from "supportMessage" m
+    where m."threadId" = t.id order by m."createdAt" desc limit 1
+  ) last on true`;
+
+export async function listUserThreads(userId: string): Promise<SupportThreadSummary[]> {
+  await ensureSupportTables();
+  const result = await dbPool.query(
+    `select ${summarySelect("admin", "userReadAt")} from "supportThread" t
+     join "user" u on u.id = t."userId"
+     ${LAST_MESSAGE_JOIN}
+     where t."userId" = $1
+     order by t."updatedAt" desc limit 50`,
+    [userId],
+  );
+  return result.rows.map((row) => toSummary(row as Record<string, unknown>, false));
+}
+
+export async function listAdminThreads(): Promise<SupportThreadSummary[]> {
+  await ensureSupportTables();
+  const result = await dbPool.query(
+    `select ${summarySelect("user", "adminReadAt")} from "supportThread" t
+     join "user" u on u.id = t."userId"
+     ${LAST_MESSAGE_JOIN}
+     order by (t.status = 'open') desc, t."updatedAt" desc limit 100`,
+    [],
+  );
+  return result.rows.map((row) => toSummary(row as Record<string, unknown>, true));
+}
+
+async function loadThreadRow(threadId: string) {
+  const result = await dbPool.query(
+    `select t.*, u.name as "userName", u.username as "userUsername",
+            u."displayUsername" as "userDisplayUsername", u.email as "userEmail"
+     from "supportThread" t join "user" u on u.id = t."userId"
+     where t.id = $1 limit 1`,
+    [threadId],
+  );
+  return result.rows[0] as Record<string, unknown> | undefined;
+}
+
+async function loadMessages(threadId: string): Promise<SupportMessageView[]> {
+  const result = await dbPool.query(
+    `select m.id, m."senderRole", m.body, m."createdAt",
+            u.name as "senderName", u.email as "senderEmail"
+     from "supportMessage" m
+     left join "user" u on u.id = m."senderUserId"
+     where m."threadId" = $1
+     order by m."createdAt" asc limit 200`,
+    [threadId],
+  );
+  return result.rows.map((row) => {
+    const r = row as Record<string, unknown>;
+    const role = r.senderRole === "admin" ? "admin" : "user";
+    return {
+      id: String(r.id),
+      senderRole: role as "user" | "admin",
+      senderName:
+        strOrNull(r.senderName) ??
+        (role === "admin" ? "intCP support" : strOrNull(r.senderEmail) ?? "You"),
+      body: String(r.body ?? ""),
+      createdAt: iso(r.createdAt) ?? "",
+    };
+  });
+}
+
+function detailFromRow(
+  row: Record<string, unknown>,
+  messages: SupportMessageView[],
+  withUser: boolean,
+): SupportThreadDetail {
+  const last = messages[messages.length - 1];
+  const summary = toSummary(
+    {
+      ...row,
+      lastMessageBody: last?.body ?? null,
+      lastSenderRole: last?.senderRole ?? null,
+      lastMessageAt: last ? new Date(last.createdAt) : null,
+      unreadForViewer: 0,
+    },
+    withUser,
+  );
+  return { ...summary, messages };
+}
+
+export async function getUserThread(
+  userId: string,
+  threadId: string,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row || String(row.userId) !== userId) return null;
+  await dbPool.query(
+    'update "supportThread" set "userReadAt" = now() where id = $1 and "userId" = $2',
+    [threadId, userId],
+  );
+  const messages = await loadMessages(threadId);
+  return detailFromRow(row, messages, false);
+}
+
+export async function getAdminThread(
+  threadId: string,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row) return null;
+  await dbPool.query(
+    'update "supportThread" set "adminReadAt" = now() where id = $1',
+    [threadId],
+  );
+  const messages = await loadMessages(threadId);
+  return detailFromRow(row, messages, true);
+}
+
+export interface UserIdentity {
+  id: string;
+  name: string;
+  email: string;
+  username: string | null;
+  displayUsername: string | null;
+}
+
+async function notifyAdminOfUserMessage(
+  user: UserIdentity,
+  thread: { id: string; subject: string; failureContext: string | null },
+  body: string,
+): Promise<void> {
+  const handle = user.displayUsername ?? user.username;
+  const lines = [
+    "New support message on intCP",
+    "",
+    "From: " + user.name + (handle ? " (@" + handle + ")" : "") + " <" + user.email + ">",
+    "Subject: " + thread.subject,
+  ];
+  if (thread.failureContext) {
+    lines.push("", "Playground failure context:", thread.failureContext);
+  }
+  lines.push("", "Message:", body, "", "Reply in the admin inbox: " + siteBaseUrl() + "/admin#inbox");
+  try {
+    await sendSupportNoticeMail({
+      to: SUPPORT_NOTICE_EMAIL,
+      subject: "intCP support: " + thread.subject,
+      text: lines.join("\n"),
+    });
+  } catch {
+    console.error("[intcp-inbox] admin notice failed unexpectedly");
+  }
+}
+
+async function notifyUserOfAdminReply(
+  userEmail: string | null,
+  threadSubject: string,
+  body: string,
+): Promise<void> {
+  if (!userEmail) return;
+  const text = [
+    "intCP support replied",
+    "",
+    "Subject: " + threadSubject,
+    "",
+    body,
+    "",
+    "See the reply in your inbox: " + siteBaseUrl() + "/yours#inbox",
+    "",
+    "Questions? Just write to help@intcp.online.",
+  ].join("\n");
+  try {
+    await sendSupportNoticeMail({
+      to: userEmail,
+      subject: "intCP support replied: " + threadSubject,
+      text,
+    });
+  } catch {
+    console.error("[intcp-inbox] user reply notice failed unexpectedly");
+  }
+}
+
+export async function createUserThread(
+  user: UserIdentity,
+  input: { body: unknown; source?: unknown; failureContext?: unknown },
+): Promise<SupportThreadDetail> {
+  await ensureSupportTables();
+  const body = cleanBody(input.body);
+  const source = cleanSource(input.source);
+  const failureContext = cleanContext(input.failureContext);
+  await enforceSendCap(user.id);
+
+  const threadId = randomUUID();
+  const subject = defaultSubject(body, source);
+  await dbPool.query(
+    'insert into "supportThread" (id, "userId", subject, source, "failureContext") values ($1, $2, $3, $4, $5)',
+    [threadId, user.id, subject, source, failureContext],
+  );
+  await dbPool.query(
+    'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
+    [randomUUID(), threadId, user.id, body],
+  );
+  await dbPool.query(
+    'update "supportThread" set "updatedAt" = now(), "userReadAt" = now() where id = $1',
+    [threadId],
+  );
+
+  // Saved first; the email notice is best-effort and never fails the send.
+  await notifyAdminOfUserMessage(user, { id: threadId, subject, failureContext }, body);
+
+  const detail = await getUserThread(user.id, threadId);
+  if (!detail) throw new SupportError("Message could not be loaded after sending.", 500);
+  return detail;
+}
+
+export async function postUserMessage(
+  user: UserIdentity,
+  threadId: string,
+  rawBody: unknown,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row || String(row.userId) !== user.id) return null;
+  const body = cleanBody(rawBody);
+  await enforceSendCap(user.id);
+  await dbPool.query(
+    'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
+    [randomUUID(), threadId, user.id, body],
+  );
+  await dbPool.query(
+    'update "supportThread" set "updatedAt" = now(), "userReadAt" = now(), status = \'open\' where id = $1',
+    [threadId],
+  );
+  await notifyAdminOfUserMessage(
+    user,
+    {
+      id: threadId,
+      subject: String(row.subject ?? "Support message"),
+      failureContext: strOrNull(row.failureContext),
+    },
+    body,
+  );
+  return getUserThread(user.id, threadId);
+}
+
+export async function postAdminReply(
+  admin: UserIdentity,
+  threadId: string,
+  rawBody: unknown,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row) return null;
+  const body = cleanBody(rawBody);
+  await enforceSendCap(admin.id);
+  await dbPool.query(
+    'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'admin\', $4)',
+    [randomUUID(), threadId, admin.id, body],
+  );
+  await dbPool.query(
+    'update "supportThread" set "updatedAt" = now(), "adminReadAt" = now() where id = $1',
+    [threadId],
+  );
+  await notifyUserOfAdminReply(
+    strOrNull(row.userEmail),
+    String(row.subject ?? "Support message"),
+    body,
+  );
+  return getAdminThread(threadId);
+}
+
+export async function setThreadStatus(
+  threadId: string,
+  status: "open" | "resolved",
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  const row = await loadThreadRow(threadId);
+  if (!row) return null;
+  await dbPool.query(
+    'update "supportThread" set status = $2, "updatedAt" = now() where id = $1',
+    [threadId, status],
+  );
+  return getAdminThread(threadId);
+}

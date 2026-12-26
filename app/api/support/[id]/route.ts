@@ -1,0 +1,87 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import {
+  getUserThread,
+  postUserMessage,
+  SupportError,
+  type UserIdentity,
+} from "@/lib/inbox";
+
+/**
+ * GET /api/support/[id]  - one of the signed-in user's own threads.
+ *   Opening it marks it read for the user. Other users' threads 404.
+ * POST /api/support/[id] { body } - append a user message (reopens the
+ *   thread if it was resolved).
+ */
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function sessionIdentity(request: NextRequest): Promise<UserIdentity | null> {
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    const user = session?.user;
+    if (!user?.id || !user?.email) return null;
+    const candidate = user as unknown as Record<string, unknown>;
+    return {
+      id: user.id,
+      name: typeof user.name === "string" && user.name ? user.name : user.email,
+      email: user.email,
+      username: typeof candidate.username === "string" ? candidate.username : null,
+      displayUsername:
+        typeof candidate.displayUsername === "string" ? candidate.displayUsername : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const user = await sessionIdentity(request);
+  if (!user) {
+    return NextResponse.json({ status: "unauthenticated" }, { status: 401 });
+  }
+  const { id } = await context.params;
+  try {
+    const thread = await getUserThread(user.id, id);
+    if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
+    return NextResponse.json(
+      { status: "ok", thread },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error("[support] thread load failed", error);
+    return NextResponse.json({ status: "error" }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const user = await sessionIdentity(request);
+  if (!user) {
+    return NextResponse.json({ status: "unauthenticated" }, { status: 401 });
+  }
+  const { id } = await context.params;
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = await request.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    return NextResponse.json({ status: "invalid" }, { status: 400 });
+  }
+  try {
+    const thread = await postUserMessage(user, id, body.body);
+    if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
+    return NextResponse.json(
+      { status: "ok", thread },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    if (error instanceof SupportError) {
+      return NextResponse.json({ status: "error", error: error.message }, { status: error.status });
+    }
+    console.error("[support] message failed", error);
+    return NextResponse.json({ status: "error" }, { status: 500 });
+  }
+}
