@@ -58,7 +58,6 @@ export default function NotFound() {
       href: '/problems',
       name: 'Problems',
       count: getAllProblems().length,
-      countLabel: 'walkthroughs',
       description: 'Step-by-step walkthroughs, approaches and dry runs.',
       Visual: TargetVisual,
     },
@@ -66,7 +65,6 @@ export default function NotFound() {
       href: '/collections',
       name: 'Collections',
       count: COLLECTIONS.length,
-      countLabel: 'collections',
       description: 'Learn one pattern at a time, then spot it again.',
       Visual: WavesVisual,
     },
@@ -74,7 +72,6 @@ export default function NotFound() {
       href: '/manim',
       name: 'Manim',
       count: MANIM_ANIMATIONS.length,
-      countLabel: 'animations',
       description: 'Watch the intuition move, rendered in your browser.',
       Visual: StepsVisual,
     },
@@ -99,7 +96,7 @@ export default function NotFound() {
 
       <nav aria-label="Popular on intCP" className="mt-16 sm:mt-20">
         <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
-          {destinations.map(({ href, name, count, countLabel, description, Visual }) => (
+          {destinations.map(({ href, name, count, description, Visual }) => (
             <Link
               key={href}
               href={href}
@@ -113,7 +110,7 @@ export default function NotFound() {
                   <p className="text-lg font-semibold text-ink">
                     {name}{' '}
                     <span className="text-sm font-normal text-ink-muted-48">
-                      {count} {countLabel}
+                      {count}
                     </span>
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-ink-muted-80">{description}</p>
