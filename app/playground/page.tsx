@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import JavaPlayground from '@/components/compiler/JavaPlayground';
+import TextType from '@/components/reactbits/TextType';
 
 export const metadata: Metadata = {
   title: 'Java Playground — intCP',
@@ -29,7 +30,6 @@ export default async function PlaygroundPage() {
   return (
     <div className="mx-auto max-w-container px-6 py-12">
       <header className="mb-10 max-w-[720px]">
-        <span className="font-mono text-sm text-ink-muted-48">{'// run java, right here'}</span>
         <h1 className="mt-2 text-3xl font-semibold text-ink">
           <span className="inline-flex items-baseline">
             <span className="text-ink">int</span>
@@ -37,6 +37,21 @@ export default async function PlaygroundPage() {
           </span>{' '}
           playground
         </h1>
+        <p className="mt-4 text-xl font-semibold text-ink sm:text-2xl">
+          <TextType
+            prefix="We build "
+            prefixColor="#8a8693"
+            cursorColor="#ff5a36"
+            typingSpeed={90}
+            deletingSpeed={40}
+            pauseDuration={1800}
+            texts={[
+              'full Java programs.',
+              'just the logic, inside walkthroughs.',
+              'entirely in your browser.',
+            ]}
+          />
+        </p>
         <p className="mt-3 text-[17px] leading-[1.47] text-ink-muted-80">
           Write a full Java program, give it Scanner input, and run it. Your code compiles and runs
           entirely in your browser, inside an isolated worker — nothing is uploaded to a server and
