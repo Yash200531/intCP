@@ -94,15 +94,58 @@ export function isAdminEmail(email: string | null | undefined): boolean {
   return adminEmails().includes(email.trim().toLowerCase());
 }
 
-/** True when Origin is present and does not match the request host. */
+/**
+ * True when Origin is present and is not a trusted same-site origin.
+ *
+ * Production sits behind Cloudflare -> Caddy -> Next on 127.0.0.1:3000, so
+ * `request.url` can carry the loopback/internal host (localhost:3000) while
+ * the browser Origin is the public https://intcp.online. Comparing Origin
+ * only to request.url therefore falsely rejects every real admin POST
+ * (bad_origin) in production, even though local tests pass.
+ *
+ * Accept the Origin when its host exactly matches any expected host:
+ * the first X-Forwarded-Host token (set/overwritten by the trusted local
+ * Caddy proxy), the Host header, request.url's host, or the canonical
+ * BETTER_AUTH_URL host from the server env. Mismatched, unparseable and
+ * opaque ("null") origins are still rejected. Requests with no Origin
+ * (non-browser clients) keep the previous behaviour and are not rejected
+ * here; authentication + admin gating still apply in requireAdmin.
+ */
 export function originMismatch(request: Request): boolean {
-  const origin = request.headers.get("origin");
+  const origin = request.headers.get("origin")?.trim();
   if (!origin) return false;
+  if (origin === "null") return true;
+  let originHost: string;
   try {
-    return new URL(origin).host !== new URL(request.url).host;
+    originHost = new URL(origin).host.toLowerCase();
   } catch {
     return true;
   }
+  if (!originHost) return true;
+
+  const expected = new Set<string>();
+  const addHost = (value: string | null | undefined) => {
+    if (!value) return;
+    const first = value.split(",")[0]?.trim().toLowerCase();
+    if (!first) return;
+    try {
+      const host = first.includes("://") ? new URL(first).host.toLowerCase() : first.split("/")[0];
+      if (host) expected.add(host);
+    } catch {
+      // Ignore malformed candidate values; other expected hosts still apply.
+    }
+  };
+
+  addHost(request.headers.get("x-forwarded-host"));
+  addHost(request.headers.get("host"));
+  try {
+    expected.add(new URL(request.url).host.toLowerCase());
+  } catch {
+    // request.url is always parseable for a real Request; ignore defensively.
+  }
+  addHost(process.env.BETTER_AUTH_URL);
+
+  return !expected.has(originHost);
 }
 
 type RequireResult =
