@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, LifeBuoy, MailPlus, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Eraser, LifeBuoy, MailPlus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
 import GhostComposer from './GhostComposer';
 
 /**
@@ -38,6 +38,8 @@ interface ThreadSummary {
   lastMessagePreview: string | null;
   lastSenderRole: string | null;
   unreadForViewer: number;
+  rating: number | null;
+  userMessagesSinceAdminReply: number;
   userName: string | null;
   userUsername: string | null;
   userDisplayUsername: string | null;
@@ -76,6 +78,47 @@ function initials(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+const USER_MESSAGE_LIMIT = 2;
+
+function statusLabel(status: string): string {
+  if (status === 'resolved') return 'Resolved';
+  if (status === 'investigating') return 'Investigating';
+  return 'Open';
+}
+
+function Stars({ value, size = 14 }: { value: number; size?: number }) {
+  return (
+    <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          size={size}
+          className={n <= value ? 'text-amber-500' : 'text-ink-muted-48'}
+          fill={n <= value ? 'currentColor' : 'none'}
+        />
+      ))}
+    </span>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  if (status === 'resolved') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+        <CheckCircle2 size={11} aria-hidden="true" /> Resolved
+      </span>
+    );
+  }
+  if (status === 'investigating') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+        <Search size={11} aria-hidden="true" /> Investigating
+      </span>
+    );
+  }
+  return null;
+}
+
 async function readJson(res: Response): Promise<Record<string, unknown>> {
   const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok) {
@@ -102,6 +145,11 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   const [newDraft, setNewDraft] = useState('');
   const [replyDraft, setReplyDraft] = useState('');
   const [statusBusy, setStatusBusy] = useState(false);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
+  const [ratingBusy, setRatingBusy] = useState(false);
+  const [ratingError, setRatingError] = useState<string | null>(null);
+  const [confirmCleanup, setConfirmCleanup] = useState<'clear' | 'delete' | null>(null);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
 
   const unreadTotal = threads.reduce((sum, t) => sum + t.unreadForViewer, 0);
@@ -151,6 +199,9 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
     setDetail(null);
     setDetailLoading(true);
     setReplyDraft('');
+    setConfirmCleanup(null);
+    setRatingError(null);
+    setHoverRating(null);
     try {
       const res = await fetch(`${base}/${id}`, { credentials: 'same-origin' });
       const data = await readJson(res);
@@ -187,6 +238,8 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
             lastMessagePreview: returned.lastMessagePreview,
             lastSenderRole: returned.lastSenderRole,
             unreadForViewer: 0,
+            rating: returned.rating ?? null,
+            userMessagesSinceAdminReply: returned.userMessagesSinceAdminReply ?? 0,
             userName: returned.userName,
             userUsername: returned.userUsername,
             userDisplayUsername: returned.userDisplayUsername,
@@ -226,24 +279,67 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
     applyReturnedThread(thread, true);
   }
 
-  async function toggleStatus() {
+  async function postThreadAction(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (!detail) throw new Error('No thread selected.');
+    const res = await fetch(`${base}/${detail.id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload),
+    });
+    return readJson(res);
+  }
+
+  async function doStatus(action: 'resolve' | 'reopen' | 'investigating') {
     if (!detail || statusBusy) return;
-    const action = detail.status === 'resolved' ? 'reopen' : 'resolve';
     setStatusBusy(true);
     try {
-      const res = await fetch(`${base}/${detail.id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ action }),
-      });
-      const data = await readJson(res);
+      const data = await postThreadAction({ action });
       const thread = data.thread as ThreadDetail | undefined;
       if (thread) applyReturnedThread(thread, true);
+      setConfirmCleanup(null);
     } catch {
       setLoadError('Status could not be updated.');
     } finally {
       setStatusBusy(false);
+    }
+  }
+
+  async function doCleanup(kind: 'clear' | 'delete') {
+    if (!detail || cleanupBusy || detail.status !== 'resolved') return;
+    setCleanupBusy(true);
+    try {
+      const data = await postThreadAction({ action: kind === 'clear' ? 'clear_history' : 'delete_thread' });
+      if (kind === 'delete') {
+        const deletedId = detail.id;
+        setThreads((current) => current.filter((t) => t.id !== deletedId));
+        setDetail(null);
+        setSelectedId(null);
+      } else {
+        const thread = data.thread as ThreadDetail | undefined;
+        if (thread) applyReturnedThread(thread, true);
+      }
+      setConfirmCleanup(null);
+    } catch {
+      setLoadError(kind === 'clear' ? 'History could not be cleared.' : 'Thread could not be deleted.');
+    } finally {
+      setCleanupBusy(false);
+    }
+  }
+
+  async function submitRating(stars: number) {
+    if (!detail || ratingBusy || detail.status !== 'resolved') return;
+    setRatingBusy(true);
+    setRatingError(null);
+    try {
+      const data = await postThreadAction({ action: 'rate', rating: stars });
+      const thread = data.thread as ThreadDetail | undefined;
+      if (!thread) throw new Error('Rating saved but could not be loaded.');
+      applyReturnedThread(thread, true);
+    } catch (error) {
+      setRatingError(error instanceof Error && error.message ? error.message : 'Rating could not be saved.');
+    } finally {
+      setRatingBusy(false);
     }
   }
 
@@ -274,6 +370,11 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
       </span>
     );
   }
+
+  const adminStatusBtn =
+    'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-hairline bg-surface-pearl px-3 text-xs font-medium text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60';
+  const dangerBtn =
+    'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-red-300 bg-red-500/10 px-3 text-xs font-semibold text-red-700 transition-colors hover:border-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 disabled:opacity-60 dark:text-red-300';
 
   return (
     <section aria-label={isAdmin ? 'Message inbox' : 'Inbox'} className="docs-card p-5 sm:p-6">
@@ -404,9 +505,11 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      {thread.status === 'resolved' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                          <CheckCircle2 size={11} aria-hidden="true" /> Resolved
+                      <StatusBadge status={thread.status} />
+                      {thread.rating ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                          <Stars value={thread.rating} size={11} />
+                          {thread.rating}/5
                         </span>
                       ) : null}
                       {unread ? (
@@ -437,17 +540,43 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                         ? 'Support thread'
                         : 'You and intCP support'}
                   </p>
+                  {detail ? (
+                    <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted-80">
+                      <span>
+                        Status: <span className="font-semibold text-ink">{statusLabel(detail.status)}</span>
+                      </span>
+                      {detail.rating ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-ink">Rated</span>
+                          <Stars value={detail.rating} size={13} />
+                          <span>{detail.rating}/5</span>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null}
                 </div>
                 {isAdmin && detail ? (
-                  <button
-                    type="button"
-                    onClick={() => void toggleStatus()}
-                    disabled={statusBusy}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-hairline bg-surface-pearl px-3 text-xs font-medium text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
-                  >
-                    <CheckCircle2 size={13} aria-hidden="true" />
-                    {detail.status === 'resolved' ? 'Reopen' : 'Mark resolved'}
-                  </button>
+                  <div className="flex shrink-0 flex-wrap gap-1.5">
+                    {detail.status === 'investigating' ? (
+                      <button type="button" onClick={() => void doStatus('reopen')} disabled={statusBusy} className={adminStatusBtn}>
+                        <RotateCcw size={13} aria-hidden="true" /> Back to open
+                      </button>
+                    ) : detail.status !== 'resolved' ? (
+                      <button type="button" onClick={() => void doStatus('investigating')} disabled={statusBusy} className={adminStatusBtn}>
+                        <Search size={13} aria-hidden="true" /> Mark investigating
+                      </button>
+                    ) : null}
+                    {detail.status !== 'resolved' ? (
+                      <button type="button" onClick={() => void doStatus('resolve')} disabled={statusBusy} className={adminStatusBtn}>
+                        <CheckCircle2 size={13} aria-hidden="true" /> Mark resolved
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => void doStatus('reopen')} disabled={statusBusy} className={adminStatusBtn}>
+                        <RotateCcw size={13} aria-hidden="true" /> Reopen
+                      </button>
+                    )}
+                  </div>
                 ) : null}
               </div>
               {detail?.failureContext ? (
@@ -469,6 +598,11 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
             ) : detail ? (
               <>
                 <div ref={messagesRef} className="max-h-[380px] space-y-4 overflow-y-auto bg-surface-pearl px-4 py-4">
+                  {detail.messages.length === 0 ? (
+                    <p className="m-0 py-6 text-center text-sm text-ink-muted-80">
+                      History cleared. No messages in this thread.
+                    </p>
+                  ) : null}
                   {detail.messages.map((message) => {
                     const own = isAdmin ? message.senderRole === 'admin' : message.senderRole === 'user';
                     const displayName = own
@@ -492,6 +626,116 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     );
                   })}
                 </div>
+                {!isAdmin && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT ? (
+                  <div role="status" className="border-t border-hairline bg-amber-500/10 px-4 py-2.5 text-sm text-ink">
+                    You have sent 2 messages and we are waiting for our reply. You can send more once we reply.
+                  </div>
+                ) : !isAdmin && detail.userMessagesSinceAdminReply === 1 ? (
+                  <p className="m-0 border-t border-hairline px-4 py-2 text-xs text-ink-muted-80">
+                    1 of 2 messages sent until we reply.
+                  </p>
+                ) : null}
+                {!isAdmin && detail.status === 'resolved' ? (
+                  <div className="border-t border-hairline bg-surface-pearl px-4 py-3.5">
+                    <p className="m-0 text-sm font-semibold text-ink">
+                      {detail.rating ? 'You rated this support' : 'How was this support?'}
+                    </p>
+                    <div
+                      role="radiogroup"
+                      aria-label="Rate your support experience"
+                      className="mt-1.5 flex items-center gap-1"
+                      onMouseLeave={() => setHoverRating(null)}
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => {
+                        const active = (hoverRating ?? detail.rating ?? 0) >= n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            role="radio"
+                            aria-checked={detail.rating === n}
+                            aria-label={`Rate ${n} star${n === 1 ? '' : 's'}`}
+                            disabled={ratingBusy}
+                            onMouseEnter={() => setHoverRating(n)}
+                            onFocus={() => setHoverRating(n)}
+                            onBlur={() => setHoverRating(null)}
+                            onClick={() => void submitRating(n)}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
+                          >
+                            <Star
+                              size={22}
+                              aria-hidden="true"
+                              className={active ? 'text-amber-500' : 'text-ink-muted-48'}
+                              fill={active ? 'currentColor' : 'none'}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="m-0 mt-1 text-xs text-ink-muted-80">
+                      {detail.rating
+                        ? `You rated ${detail.rating} out of 5. Tap a star to change your rating.`
+                        : 'Tap a star to rate this support.'}
+                      {ratingBusy ? ' Saving…' : ''}
+                    </p>
+                    {ratingError ? (
+                      <p role="alert" className="m-0 mt-1 text-xs text-red-600 dark:text-red-400">
+                        {ratingError}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+                {!isAdmin && detail.status !== 'resolved' && detail.rating ? (
+                  <div className="border-t border-hairline bg-surface-pearl px-4 py-2.5">
+                    <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-ink-muted-80">
+                      <span className="font-semibold text-ink">You rated</span>
+                      <Stars value={detail.rating} size={13} />
+                      <span>{detail.rating}/5</span>
+                    </p>
+                  </div>
+                ) : null}
+                {isAdmin && detail.status === 'resolved' ? (
+                  <div className="border-t border-hairline bg-surface-pearl px-4 py-3.5">
+                    <p className="m-0 text-sm font-semibold text-ink">Resolved thread cleanup</p>
+                    <p className="m-0 mt-0.5 text-xs leading-relaxed text-ink-muted-80">
+                      Clearing removes the messages but keeps this thread, its Resolved status and rating.
+                      Deleting removes everything.
+                    </p>
+                    {confirmCleanup ? (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-ink">
+                          {confirmCleanup === 'clear'
+                            ? 'Clear all messages in this thread?'
+                            : 'Permanently delete this whole thread?'}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={cleanupBusy}
+                          onClick={() => void doCleanup(confirmCleanup)}
+                          className={confirmCleanup === 'delete' ? dangerBtn : adminStatusBtn}
+                        >
+                          {cleanupBusy
+                            ? 'Working…'
+                            : confirmCleanup === 'clear'
+                              ? 'Yes, clear history'
+                              : 'Yes, delete thread'}
+                        </button>
+                        <button type="button" disabled={cleanupBusy} onClick={() => setConfirmCleanup(null)} className={adminStatusBtn}>
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <button type="button" onClick={() => setConfirmCleanup('clear')} className={adminStatusBtn}>
+                          <Eraser size={13} aria-hidden="true" /> Clear history
+                        </button>
+                        <button type="button" onClick={() => setConfirmCleanup('delete')} className={dangerBtn}>
+                          <Trash2 size={13} aria-hidden="true" /> Delete thread
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
                 <div className="border-t border-hairline bg-canvas-parchment/50 p-3 sm:p-4">
                   <GhostComposer
                     key={detail.id}
@@ -502,6 +746,8 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     placeholder={isAdmin ? `Reply to ${detailPeerName.split(' ')[0] || 'user'}…` : 'Message intCP support…'}
                     ariaLabel={isAdmin ? 'Reply to user' : 'Message intCP support'}
                     sendLabel={isAdmin ? 'Send reply' : 'Send message'}
+                    disabled={!isAdmin && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT}
+                    disabledMessage="Waiting for our reply - you can send more once we reply."
                   />
                 </div>
               </>

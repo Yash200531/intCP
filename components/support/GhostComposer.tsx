@@ -33,6 +33,8 @@ export interface GhostComposerProps {
   ariaLabel: string;
   sendLabel?: string;
   autoFocus?: boolean;
+  disabled?: boolean;
+  disabledMessage?: string;
 }
 
 function nextGhost(value: string, suggestions: string[]): string {
@@ -55,6 +57,8 @@ export default function GhostComposer({
   ariaLabel,
   sendLabel = 'Send message',
   autoFocus = false,
+  disabled = false,
+  disabledMessage = '',
 }: GhostComposerProps) {
   const [ghost, setGhost] = useState('');
   const [ghostVisible, setGhostVisible] = useState(false);
@@ -128,7 +132,7 @@ export default function GhostComposer({
   );
 
   const send = useCallback(async () => {
-    if (busy) return;
+    if (busy || disabled) return;
     const draft = value.trim();
     if (!draft) {
       setError('Write a message first.');
@@ -150,7 +154,7 @@ export default function GhostComposer({
     } finally {
       setBusy(false);
     }
-  }, [busy, onChange, onSend, value]);
+  }, [busy, disabled, onChange, onSend, value]);
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -174,7 +178,7 @@ export default function GhostComposer({
     setCaretAtEnd(ta.selectionStart === ta.value.length && ta.selectionEnd === ta.value.length);
   }
 
-  const showGhost = ghostVisible && activeGhost && caretAtEnd && !busy;
+  const showGhost = ghostVisible && activeGhost && caretAtEnd && !busy && !disabled;
 
   return (
     <div>
@@ -200,14 +204,14 @@ export default function GhostComposer({
             aria-label={ariaLabel}
             rows={2}
             maxLength={4000}
-            disabled={busy}
+            disabled={busy || disabled}
             className={styles.textarea}
           />
         </div>
         <SlingButton
           onFire={() => void send()}
           ariaLabel={busy ? 'Sending…' : sendLabel}
-          disabled={busy || !value.trim()}
+          disabled={busy || disabled || !value.trim()}
         />
       </div>
       {error ? (
@@ -218,7 +222,7 @@ export default function GhostComposer({
           </button>
         </p>
       ) : (
-        <p className={styles.hint}>Tab finishes a suggestion · Ctrl+Enter sends</p>
+        <p className={styles.hint}>{disabled && disabledMessage ? disabledMessage : 'Tab finishes a suggestion · Ctrl+Enter sends'}</p>
       )}
     </div>
   );
