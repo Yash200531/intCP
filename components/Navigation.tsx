@@ -158,14 +158,17 @@ export default function Navigation() {
         <Link
           href="/"
           aria-label="intCP home"
-          className="rounded-md font-display text-[15px] font-semibold tracking-tight text-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="shrink-0 rounded-md font-display text-[15px] font-semibold tracking-tight text-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <span>int</span>
           <span className="text-primary">CP</span>
         </Link>
 
         {/* Auth state + theme toggle + StaggeredMenu toggle (all breakpoints).
-            Auth pills show from sm up; on phones Log in / Sign up live in the menu. */}
+            Signed-out visitors see Log in / Sign up in the bar at every
+            width: a plain Log in link plus the orange Sign up pill on
+            phones, the bordered-pill pair from sm up. The same links
+            also live in the menu drawer. */}
         <div className="flex items-center gap-1.5 sm:gap-3">
           {session.status === 'authenticated' && session.user ? (
             <Link
@@ -185,13 +188,13 @@ export default function Navigation() {
             <>
               <Link
                 href="/login"
-                className="hidden h-9 items-center rounded-pill border border-hairline bg-surface-pearl px-4 text-sm font-medium text-ink no-underline shadow-sm transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:inline-flex"
+                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap px-2 text-sm font-medium text-ink no-underline transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:rounded-pill sm:border sm:border-hairline sm:bg-surface-pearl sm:px-4 sm:shadow-sm sm:hover:border-primary"
               >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="hidden h-9 items-center rounded-pill bg-primary px-4 text-sm font-semibold text-white no-underline shadow-sm transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:inline-flex"
+                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-pill bg-primary px-3.5 text-sm font-semibold text-white no-underline shadow-sm transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:px-4"
               >
                 Sign up
               </Link>
