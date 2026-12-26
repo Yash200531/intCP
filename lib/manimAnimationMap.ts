@@ -42,6 +42,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'words-holding-the-letter': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.WordsHoldingTheLetterScene })),
   'keyboard-that-reverses': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.KeyboardThatReversesScene })),
   'four-buttons-how-many-lights': () => import('@/components/manim/scenes/Dec25AcceptedPoolScenes').then((m) => ({ default: m.FourButtonsLightsScene })),
+  'divisible-versus-the-rest': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.DivisibleVersusTheRestScene })),
+  'keep-that-pair-sum': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.KeepThatPairSumScene })),
+  'longest-one-way-run': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.LongestOneWayRunScene })),
+  'most-frequent-winners': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.MostFrequentWinnersScene })),
+  'odd-tail-ones-first': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.OddTailOnesFirstScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

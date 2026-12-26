@@ -67,6 +67,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'words-holding-the-letter': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
   'keyboard-that-reverses': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
   'four-buttons-how-many-lights': () => import('@/components/animations/Dec25AcceptedPoolAnimation'),
+  'divisible-versus-the-rest': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
+  'keep-that-pair-sum': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
+  'longest-one-way-run': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
+  'most-frequent-winners': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
+  'odd-tail-ones-first': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
 };
 
 /**
