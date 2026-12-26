@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import TextLoop from '@/components/reactbits/TextLoop';
 
 export const metadata: Metadata = {
   title: "Let's Talk — intCP",
@@ -19,6 +20,11 @@ export default function LetsTalkPage() {
             Share approaches, ask questions, and learn from each other.
           </p>
         </div>
+      </section>
+
+      {/* Tape loop strip - decorative, the card below says it in words */}
+      <section className="mx-auto w-full max-w-4xl px-6 pt-8">
+        <TextLoop text="Let's Talk" separator="✦" />
       </section>
 
       {/* Coming soon banner */}

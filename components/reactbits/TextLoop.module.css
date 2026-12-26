@@ -1,0 +1,82 @@
+/* Own-code styles for TextLoop (see TextLoop.tsx). Two bands cross
+   in an X inside a cropped-height strip: the front orange band
+   descends at +7 degrees, the pale band behind ascends at -7
+   degrees, and their text travels in opposite directions. */
+
+.root {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+  font-size: clamp(20px, 3.4vw, 32px);
+  touch-action: pan-y;
+}
+
+.band {
+  position: absolute;
+  left: -25%;
+  top: 50%;
+  width: 150%;
+  overflow: hidden;
+  padding: 0.5em 0;
+  color: #120f17;
+  user-select: none;
+}
+
+.bandMain {
+  z-index: 2;
+  background: #ff5a36;
+  transform: translateY(-50%) rotate(7deg);
+  box-shadow: 0 12px 32px rgb(18 15 23 / 0.14);
+}
+
+.bandCross {
+  z-index: 1;
+  background: #ffc0b3;
+  transform: translateY(-50%) rotate(-7deg);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: textLoopMove 22s linear infinite;
+}
+
+.bandCross .track {
+  animation-direction: reverse;
+}
+
+.half {
+  display: flex;
+  flex: none;
+}
+
+.unit {
+  white-space: pre;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+.root:hover .track {
+  animation-play-state: paused;
+}
+
+@keyframes textLoopMove {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .root {
+    height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
+}
