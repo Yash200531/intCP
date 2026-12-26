@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import ComplexityReveal from '@/components/ComplexityReveal';
+import JellyRadio from '@/components/reactbits/JellyRadio';
 import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complexityReveal';
 
 const DIFFICULTY_COLORS: Record<string, string> = {
@@ -112,6 +113,11 @@ export default function ProblemsPage() {
     return starters.slice(0, 3);
   })();
 
+  const patternOptions = [
+    { label: 'All', value: '' },
+    ...ALL_PATTERNS.map((pattern) => ({ label: pattern, value: pattern })),
+  ];
+
   const difficultyOptions: { label: string; value: DifficultyFilter }[] = [
     { label: 'All', value: '' },
     { label: 'Easy', value: 'Easy' },
@@ -189,53 +195,30 @@ export default function ProblemsPage() {
           )}
         </div>
 
-        {/* Difficulty Filter Buttons */}
+        {/* Difficulty Filter — jelly radio group (native radios, same
+            filter state/logic as the previous buttons). */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium text-ink-muted-80 mr-1">Difficulty</span>
-          {difficultyOptions.map((option) => (
-            <button
-              key={option.value}
-              onClick={() => setDifficultyFilter(option.value)}
-              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-                difficultyFilter === option.value
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
-              }`}
-              aria-pressed={difficultyFilter === option.value}
-            >
-              {option.label}
-            </button>
-          ))}
+          <JellyRadio
+            name="problems-difficulty"
+            label="Difficulty"
+            options={difficultyOptions}
+            value={difficultyFilter}
+            onChange={(next) => setDifficultyFilter(next as DifficultyFilter)}
+          />
         </div>
 
-        {/* Pattern Filter Buttons */}
+        {/* Pattern Filter — jelly radio group (native radios, same
+            patternFilter state/logic as the previous buttons). */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium text-ink-muted-80 mr-1">Pattern</span>
-          <button
-            onClick={() => setPatternFilter('')}
-            className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-              patternFilter === ''
-                ? 'bg-primary text-white border-primary'
-                : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
-            }`}
-            aria-pressed={patternFilter === ''}
-          >
-            All
-          </button>
-          {ALL_PATTERNS.map((pattern) => (
-            <button
-              key={pattern}
-              onClick={() => setPatternFilter(pattern)}
-              className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-                patternFilter === pattern
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-canvas-parchment text-ink-muted-80 border-hairline hover:border-primary/50'
-              }`}
-              aria-pressed={patternFilter === pattern}
-            >
-              {pattern}
-            </button>
-          ))}
+          <JellyRadio
+            name="problems-pattern"
+            label="Pattern"
+            options={patternOptions}
+            value={patternFilter}
+            onChange={setPatternFilter}
+          />
         </div>
 
         {hasActiveFilters && (
