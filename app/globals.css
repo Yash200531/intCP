@@ -400,6 +400,16 @@ pre code {
   to   { transform: rotate(360deg); }
 }
 
+/* TechText idle specks (see components/reactbits/TechText.tsx). */
+@keyframes techtext-speck {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50%      { opacity: 1;    transform: scale(1.15); }
+}
+
+.techtext-speck {
+  animation: techtext-speck 1.6s ease-in-out infinite;
+}
+
 /* Scroll-reveal classes */
 .reveal {
   opacity: 0;

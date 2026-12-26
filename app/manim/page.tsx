@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { getProblemBySlug } from '@/lib/problems';
 import {
   MANIM_TOPICS,
-  MANIM_ANIMATIONS,
   formatManimDuration,
   getManimByTopic,
   type ManimAnimation,
 } from '@/lib/manim';
 import ManimPlayer from '@/components/manim/ManimPlayer';
+import TechText from '@/components/reactbits/TechText';
 
 export const metadata: Metadata = {
   title: 'Manim Visuals — intCP',
@@ -32,23 +32,16 @@ export default function ManimPage() {
         <span className="text-sm font-mono text-ink-muted-48">
           {'// watch the intuition move'}
         </span>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">
-          <span className="inline-flex items-baseline">
-            <span className="text-ink">int</span>
-            <span className="text-primary font-bold">CP</span>
-          </span>{' '}
-          manim
+        <h1 className="mt-2 text-3xl text-ink">
+          <TechText
+            segments={[
+              { text: 'int', className: 'text-ink' },
+              { text: 'CP', className: 'text-primary font-bold' },
+              { text: ' manim', className: 'text-ink' },
+            ]}
+            ariaLabel="intCP manim"
+          />
         </h1>
-        <p className="mt-3 text-[17px] text-ink-muted-80 leading-[1.47]">
-          Short Manim animations for the feeling behind a problem — before you
-          read a single step. Every animation here is rendered live in
-          your browser — no video is downloaded from the server.{' '}
-          {MANIM_ANIMATIONS.length} animations across{' '}
-          {topics.length} topics, and every one links to its full walkthrough
-          for the approach, dry run and code. The step-by-step interactive
-          visualizations on those pages still do the detailed teaching; these
-          are the first watch.
-        </p>
       </header>
 
       <nav aria-label="Manim topic index" className="mb-12">
