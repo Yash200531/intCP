@@ -183,9 +183,10 @@ export const auth = betterAuth({
   },
   advanced: {
     ipAddress: {
-      // The only proxy is Caddy on this same host (127.0.0.1:3000), which
-      // appends the real client IP to X-Forwarded-For. Walking the chain
-      // past trusted hops gives the built-in limiter that real IP.
+      // Cloudflare sets cf-connecting-ip to the real visitor IP; prefer it
+      // over x-forwarded-for, whose last entry here is the Cloudflare edge
+      // IP Caddy appended. trustedProxies stays loopback for the fallback.
+      ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
       trustedProxies: ["127.0.0.1", "::1"],
     },
     defaultCookieAttributes: {
