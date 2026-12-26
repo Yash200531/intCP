@@ -103,12 +103,12 @@ export default function YoursSections({ user }: { user: AuthUser }) {
 
   return (
     <div className="mx-auto max-w-container px-6 py-12">
-      <header className="mb-10 max-w-[720px]">
+      <header className="mb-10">
         {handle ? (
           <span className="font-mono text-sm text-ink-muted-48">@{handle}</span>
         ) : null}
-        <h1 className="mt-2 text-3xl font-semibold text-ink"><ShuffleText text="Yours" /></h1>
-        <p className="mt-3 text-[17px] leading-[1.47] text-ink-muted-80">
+        <h1 className="mt-2 text-[clamp(3rem,12vw,6.5rem)] font-semibold leading-[1.02] tracking-tight text-ink"><ShuffleText text="Yours" /></h1>
+        <p className="mt-4 text-[clamp(1.25rem,3.2vw,1.75rem)] leading-[1.35] text-ink-muted-80">
           Your corner of intCP: the playground and every walkthrough you save. Saved problems stay
           with your account, so they are here whenever you sign in.
         </p>
