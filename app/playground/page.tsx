@@ -29,15 +29,15 @@ export default async function PlaygroundPage() {
   }
   return (
     <div className="mx-auto max-w-container px-6 py-12">
-      <header className="mb-10 max-w-[720px]">
-        <h1 className="mt-2 text-3xl font-semibold text-ink">
+      <header className="mb-10">
+        <h1 className="mt-2 text-[clamp(2.25rem,9vw,5rem)] font-semibold leading-[1.05] tracking-tight text-ink">
           <span className="inline-flex items-baseline">
             <span className="text-ink">int</span>
             <span className="font-bold text-primary">CP</span>
           </span>{' '}
           playground
         </h1>
-        <p className="mt-4 text-xl font-semibold text-ink sm:text-2xl">
+        <p className="mt-5 text-[clamp(1.625rem,4vw,2.125rem)] font-semibold leading-[1.2] text-ink">
           <TextType
             prefix="We build "
             prefixColor="#8a8693"
@@ -51,21 +51,6 @@ export default async function PlaygroundPage() {
               'entirely in your browser.',
             ]}
           />
-        </p>
-        <p className="mt-3 text-[17px] leading-[1.47] text-ink-muted-80">
-          Write a full Java program, give it Scanner input, and run it. Your code compiles and runs
-          entirely in your browser, inside an isolated worker — nothing is uploaded to a server and
-          no Java runs on the intCP server. The first load downloads the Java engine (about 7.9 MB)
-          once, behind the loading animation; after that it is cached in your browser and runs feel
-          smooth.
-        </p>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink-muted-80">
-          Want only the problem logic? Open any walkthrough with a logic editor (
-          <Link href="/problems/target-pair-match" className="font-medium text-primary underline-offset-4 hover:underline">
-            try Target Pair Match
-          </Link>
-          ) and edit just the Solution method — intCP supplies the imports, harness and helper
-          classes around it.
         </p>
       </header>
 

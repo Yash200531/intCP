@@ -57,10 +57,13 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 700px) {
   .root {
-    /* Longest phrase wraps to two lines on a phone; reserve both
-       so the copy below does not shift while typing. */
+    /* Below this width the fluid subheading size stops scaling
+       down and the longest phrase wraps to two lines; reserve
+       both lines so the editor below never shifts while typing.
+       (Measured in-browser at 390px/360px: the longest phrase
+       fills exactly two lines at the enlarged size.) */
     min-height: 2.9em;
   }
 }
