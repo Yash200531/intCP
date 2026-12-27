@@ -62,7 +62,9 @@ export default function CollectionSavedProblems({
 
   if (problems.length === 0) {
     return (
-      <div className="docs-card px-6 py-12 text-center sm:py-16">
+      <>
+        <h2 className="mb-4 text-lg font-semibold text-ink">Your saved problems</h2>
+        <div className="docs-card px-6 py-12 text-center sm:py-16">
         <p className="m-0 text-base font-semibold text-ink">
           No saved problems in {collectionName} yet
         </p>
@@ -83,13 +85,18 @@ export default function CollectionSavedProblems({
           >
             Browse problems
           </Link>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`Your saved problems in ${collectionName}`}>
+    <>
+      <h2 className="mb-4 text-lg font-semibold text-ink">
+        Your saved problems · {problems.length}
+      </h2>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`Your saved problems in ${collectionName}`}>
       {problems.map((problem) => (
         <li
           key={problem.slug}
@@ -133,7 +140,8 @@ export default function CollectionSavedProblems({
             {removing === problem.slug ? 'Removing…' : 'Remove'}
           </button>
         </li>
-      ))}
-    </ul>
+        ))}
+      </ul>
+    </>
   );
 }

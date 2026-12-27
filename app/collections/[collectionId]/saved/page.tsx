@@ -132,11 +132,11 @@ export default async function CollectionSavedPage({ params }: Props) {
           <p className="mt-3 max-w-[680px] text-[15px] leading-relaxed text-ink-muted-80">
             {collection.description}
           </p>
-          <h2 className="mt-6 text-lg font-semibold text-ink">
-            {user && !loadFailed
-              ? `Your saved problems · ${savedProblems.length}`
-              : 'Your saved problems'}
-          </h2>
+          {!user || loadFailed ? (
+            <h2 className="mt-6 text-lg font-semibold text-ink">
+              Your saved problems
+            </h2>
+          ) : null}
         </div>
       </header>
 
