@@ -1,19 +1,25 @@
 .gallery {
   display: flex;
-  gap: 10px;
-  height: 430px;
+  gap: 12px;
+  height: 600px;
   min-height: 0;
 }
 
 .panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 18px;
   color: #fff;
-  background: #171310;
-  box-shadow: 0 10px 28px rgb(23 19 16 / 0.14);
+  background:
+    radial-gradient(circle at 24% 12%, rgb(255 122 61 / 0.32), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgb(194 65 12 / 0.28), transparent 44%),
+    linear-gradient(160deg, #241b16, #171310 72%);
+  box-shadow: 0 12px 30px rgb(23 19 16 / 0.18);
   transition: flex-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -22,28 +28,38 @@
 }
 
 .manimWrap {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin: 76px 8px 0;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 12px;
   background: #000;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
 }
 
 /*
- * The live Manim stage (1280x720) filling the panel like the old
- * photo cover did: sized by panel height on desktop, centred, so a
- * collapsed strip shows the scene's centre slice and expanding the
- * panel reveals more of it. No filter/transform animation on this
- * layer -- the scene inside repaints every frame while playing, so
- * keeping this wrapper static is what stays smooth. The shade
- * gradient above it handles dimming for the labels.
+ * Contained stage box: the whole 1280x720 scene is letterboxed inside
+ * this fixed rectangle at every panel size -- never cropped, never
+ * bleeding past the panel edges. It sits below the header zone
+ * (margin-top 76px, where the solid header pill appears when
+ * expanded), so no scene text ever sits behind the header. When
+ * expanded the box widens (centred, capped) and sits directly above
+ * the saved-problems sheet in the panel flow; the sheet never
+ * overlaps it. No filter/transform animation on this layer: the
+ * scene inside repaints per frame while playing, keeping the wrapper
+ * static is what stays smooth.
  */
+.panelActive .manimWrap {
+  margin: 76px auto 0;
+  width: min(calc(100% - 28px), 520px);
+}
+
 .manimCover {
-  position: absolute;
-  top: 50%;
-  left: 50%;
+  width: 100%;
   height: 100%;
-  aspect-ratio: 16 / 9;
-  transform: translate(-50%, -50%);
 }
 
 .noCoverArt {
@@ -57,6 +73,7 @@
 
 .shade {
   position: absolute;
+  z-index: 1;
   inset: 0;
   pointer-events: none;
   background:
@@ -116,13 +133,13 @@
   gap: 10px;
   height: 100%;
   min-width: 0;
-  border: 1px solid rgb(255 255 255 / 0.2);
+  border: 1px solid rgb(255 255 255 / 0.24);
   border-radius: 999px;
-  background: rgb(10 8 6 / 0.62);
+  /* Solid on purpose: scene text must never show through the header. */
+  background: #171310;
   padding: 0 14px;
   text-align: left;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(4px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 
 .collectionName {
@@ -147,34 +164,18 @@
   white-space: nowrap;
 }
 
-.chevron {
-  flex: 0 0 auto;
-  margin-left: auto;
-  font-size: 20px;
-  line-height: 1;
-}
-
 .panelBody {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  right: 14px;
-  bottom: 14px;
-  left: 14px;
-  /* Cap the sheet so the playing scene stays visible above it. */
-  max-height: min(62%, calc(100% - 84px));
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 12px 14px 14px;
   overflow-y: auto;
   border-radius: 14px;
   background: linear-gradient(180deg, rgb(10 8 6 / 0.46), rgb(10 8 6 / 0.78));
   padding: 14px;
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.24);
   backdrop-filter: blur(3px);
-}
-
-.description {
-  margin: 0 0 8px;
-  color: rgb(255 255 255 / 0.86);
-  font-size: 12.5px;
-  line-height: 1.45;
 }
 
 .caption {
@@ -249,11 +250,15 @@
 
 @media (max-width: 900px) {
   .gallery {
-    height: 400px;
+    height: 560px;
   }
 
   .panelActive {
     flex-grow: 3.2;
+  }
+
+  .panelActive .manimWrap {
+    width: min(calc(100% - 28px), 440px);
   }
 }
 
@@ -270,7 +275,29 @@
   }
 
   .panelActive {
-    height: min(460px, calc(100vh - 110px));
+    height: min(520px, calc(100vh - 90px));
+  }
+
+  .manimWrap {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 78px;
+    height: 44px;
+    aspect-ratio: auto;
+    margin: 0;
+  }
+
+  .panelActive .manimWrap {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: calc(100% - 24px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin: 64px auto 0;
   }
 
   .panelActive .heading {
@@ -279,10 +306,10 @@
   }
 
   .collapsedLabel {
-    left: 18px;
+    left: 100px;
     bottom: 50%;
     max-height: none;
-    max-width: calc(100% - 36px);
+    max-width: calc(100% - 118px);
     transform: translateY(50%);
     writing-mode: horizontal-tb;
     font-size: 15px;
@@ -299,10 +326,7 @@
   }
 
   .panelBody {
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    max-height: min(52%, calc(100% - 74px));
+    margin: 12px;
     padding: 12px;
   }
 

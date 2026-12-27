@@ -132,7 +132,6 @@ export default function SavedProblemsAccordion({ groups, removing, onRemove }: P
                   <span className={styles.openHead}>
                     <span className={styles.collectionName}>{group.name}</span>
                     <span className={styles.countPill}>{count} saved</span>
-                    <span aria-hidden="true" className={styles.chevron}>⌃</span>
                   </span>
                 ) : (
                   <span aria-hidden="true" className={styles.collapsedLabel}>
@@ -149,9 +148,6 @@ export default function SavedProblemsAccordion({ groups, removing, onRemove }: P
                 aria-labelledby={buttonId}
                 className={styles.panelBody}
               >
-                {group.description ? (
-                  <p className={styles.description}>{group.description}</p>
-                ) : null}
                 {previewScene ? (
                   <p className={styles.caption}>
                     Manim preview: {previewScene.title} — plays once
