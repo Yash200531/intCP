@@ -63,6 +63,10 @@ jobs:
           # rebuild their routes, so clear those folders/files explicitly.
           sudo rm -rf /opt/intcp/app/collections/operating-system /opt/intcp/app/collections/computer-network /opt/intcp/app/collections/dbms /opt/intcp/app/collections/python /opt/intcp/components/subjects
           sudo rm -f /opt/intcp/lib/subjects.ts
+          # The chosen-collection saved pages and their Collections gallery
+          # were removed from the repo; tar-overwrite would leave the stale
+          # route on the server, so clear it (and the unused component) too.
+          sudo rm -rf '/opt/intcp/app/collections/[collectionId]' /opt/intcp/components/collections
           # Preserve the server-only /opt/intcp/.env across the tar
           # overwrite. The tarball excludes env files, and this copy is
           # belt-and-braces: the server copy always wins.
