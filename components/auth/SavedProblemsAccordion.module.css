@@ -21,22 +21,29 @@
   flex-grow: 4.2;
 }
 
-.image {
+.manimWrap {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.03);
-  filter: saturate(0.82) brightness(0.68);
-  transition:
-    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.55s ease;
+  overflow: hidden;
+  background: #000;
 }
 
-.panelActive .image {
-  transform: scale(1.09) translateX(-2%);
-  filter: saturate(1) brightness(0.9);
+/*
+ * The live Manim stage (1280x720) filling the panel like the old
+ * photo cover did: sized by panel height on desktop, centred, so a
+ * collapsed strip shows the scene's centre slice and expanding the
+ * panel reveals more of it. No filter/transform animation on this
+ * layer -- the scene inside repaints every frame while playing, so
+ * keeping this wrapper static is what stays smooth. The shade
+ * gradient above it handles dimming for the labels.
+ */
+.manimCover {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
 }
 
 .noCoverArt {
@@ -153,7 +160,8 @@
   right: 14px;
   bottom: 14px;
   left: 14px;
-  max-height: calc(100% - 84px);
+  /* Cap the sheet so the playing scene stays visible above it. */
+  max-height: min(62%, calc(100% - 84px));
   overflow-y: auto;
   border-radius: 14px;
   background: linear-gradient(180deg, rgb(10 8 6 / 0.46), rgb(10 8 6 / 0.78));
@@ -174,17 +182,6 @@
   color: rgb(255 255 255 / 0.82);
   font-size: 12px;
   line-height: 1.45;
-}
-
-.credit {
-  color: rgb(255 255 255 / 0.72);
-  text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.35);
-  text-underline-offset: 2px;
-}
-
-.credit:hover {
-  color: #fff;
 }
 
 .list {
@@ -291,11 +288,21 @@
     font-size: 15px;
   }
 
+  .manimCover {
+    width: 100%;
+    height: auto;
+  }
+
+  .panelActive .manimCover {
+    top: 64px;
+    transform: translate(-50%, 0);
+  }
+
   .panelBody {
     right: 12px;
     bottom: 12px;
     left: 12px;
-    max-height: calc(100% - 74px);
+    max-height: min(52%, calc(100% - 74px));
     padding: 12px;
   }
 
@@ -305,12 +312,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel,
-  .image {
+  .panel {
     transition: none;
-  }
-
-  .panelActive .image {
-    transform: none;
   }
 }
