@@ -120,4 +120,3 @@ export function getAllPatternsWithCounts(): { pattern: string; count: number }[]
     (a, b) => b.count - a.count || a.pattern.localeCompare(b.pattern),
   );
 }
-

@@ -7,8 +7,6 @@ import type { AuthUser } from './useSession';
 import TextPressure from '@/components/reactbits/TextPressure';
 import MemberCard from '@/components/reactbits/MemberCard';
 import SupportInbox from '@/components/support/SupportInbox';
-import SavedProblemsAccordion, { type SavedGroup } from './SavedProblemsAccordion';
-import { COLLECTIONS } from '@/lib/collections';
 
 interface SavedEntry {
   slug: string;
@@ -16,6 +14,17 @@ interface SavedEntry {
 }
 
 type LoadState = 'loading' | 'ready' | 'error';
+
+function difficultyStyles(difficulty: ProblemData['difficulty']): string {
+  switch (difficulty) {
+    case 'Easy':
+      return 'bg-green-100 border-green-200 text-green-800';
+    case 'Medium':
+      return 'bg-yellow-100 border-yellow-200 text-yellow-800';
+    case 'Hard':
+      return 'bg-red-100 border-red-200 text-red-800';
+  }
+}
 
 /**
  * The signed-in "Yours" home: the playground (login-only, linked here
@@ -92,24 +101,6 @@ export default function YoursSections({ user }: { user: AuthUser }) {
       (item): item is { entry: SavedEntry; problem: ProblemData } => Boolean(item.problem),
     );
 
-  const savedGroups: SavedGroup[] = COLLECTIONS.map((collection) => ({
-    id: collection.id,
-    name: collection.name,
-    description: collection.description,
-    items: savedProblems
-      .filter(({ problem }) => problem.tags.some((tag) => collection.tags.includes(tag)))
-      .map(({ problem }) => ({ problem })),
-  })).filter((group) => group.items.length > 0);
-  const groupedSlugs = new Set(savedGroups.flatMap((group) => group.items.map((item) => item.problem.slug)));
-  const otherSaved = savedProblems.filter(({ problem }) => !groupedSlugs.has(problem.slug));
-  if (otherSaved.length > 0) {
-    savedGroups.push({
-      id: 'other-saved',
-      name: 'More saved problems',
-      items: otherSaved.map(({ problem }) => ({ problem })),
-    });
-  }
-
   const handle = user.displayUsername ?? user.username;
 
   return (
@@ -147,7 +138,7 @@ export default function YoursSections({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      <section id="saved" aria-label="Saved problems" className="scroll-mt-24">
+      <section aria-label="Saved problems">
         <h2 className="text-[22px] font-semibold tracking-tight text-ink">Saved problems</h2>
         <hr className="mb-6 mt-3 border-hairline" />
 
@@ -188,11 +179,51 @@ export default function YoursSections({ user }: { user: AuthUser }) {
             </Link>
           </div>
         ) : (
-          <SavedProblemsAccordion
-            groups={savedGroups}
-            removing={removing}
-            onRemove={(slug) => void remove(slug)}
-          />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {savedProblems.map(({ problem }) => (
+              <div key={problem.slug} className="docs-card docs-card-link flex h-full flex-col p-5">
+                <Link
+                  href={`/problems/${problem.slug}`}
+                  className="group block rounded-md no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="font-mono text-xs text-ink-muted-48">#{problem.number}</span>
+                    <span
+                      className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${difficultyStyles(problem.difficulty)}`}
+                    >
+                      {problem.difficulty}
+                    </span>
+                  </div>
+                  <h3 className="mb-3 text-base font-semibold leading-snug text-ink">
+                    {problem.title}
+                  </h3>
+                  {problem.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {problem.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded border border-hairline bg-canvas-parchment px-2 py-0.5 text-xs text-ink-muted-80"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </Link>
+                <div className="mt-4 flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => void remove(problem.slug)}
+                    disabled={removing === problem.slug}
+                    aria-label={`Remove ${problem.title} from your saved problems`}
+                    className="rounded text-xs font-medium text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {removing === problem.slug ? 'Removing…' : 'Remove'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </section>
 
