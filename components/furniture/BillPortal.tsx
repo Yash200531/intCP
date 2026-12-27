@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, Copy, Download, MessageCircle, Printer } from "lucide-react";
 import { useFurniture } from "@/lib/furniture/store";
 import { inr, orderBalance, orderPaid, orderTax } from "@/lib/furniture/money";
-import { StatusBadge, copyText, whatsappReminder } from "./shared";
+import { StatusBadge, billPath, copyText, whatsappReminder } from "./shared";
 import { UpiQr } from "./UpiQr";
 
 export function BillPortal({ id }: { id: string }) {
@@ -131,7 +131,7 @@ export function BillPortal({ id }: { id: string }) {
               <button className="f-btn" onClick={() => window.print()}><Printer size={15} /> Print / Save PDF</button>
               <button className="f-btn" onClick={copyLink}><Copy size={15} /> Copy Share Link</button>
               <button className="f-btn" onClick={copyWa}><MessageCircle size={15} /> Copy WhatsApp Message</button>
-              <a className="f-btn" href={`mailto:?subject=${encodeURIComponent("Oak & Loom bill " + order.billNo)}&body=${encodeURIComponent(window.location.href)}`}><Download size={15} /> Share by email</a>
+              <a className="f-btn" href={`mailto:?subject=${encodeURIComponent("Oak & Loom bill " + order.billNo)}&body=${encodeURIComponent((typeof window !== "undefined" ? window.location.origin : "") + billPath(order.id))}`}><Download size={15} /> Share by email</a>
             </div>
             <p className="mt-3 text-[11.5px] text-stone-400">This is a frontend demo bill. In the live product this page is where customers approve quotes, track milestones and pay balances — no app login needed.</p>
           </div>

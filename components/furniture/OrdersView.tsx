@@ -22,8 +22,16 @@ export function OrdersView() {
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // if app navigation selected an order, open its drawer once via effect-like render sync
-  const activeDrawerId = drawerId ?? selectedOrderId;
+  // Drawer opens explicitly (Open button, or app code selecting an order) and
+  // closes fully: selectedOrderId alone never reopens it after an explicit close.
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [prevSelectedId, setPrevSelectedId] = useState(selectedOrderId);
+  if (prevSelectedId !== selectedOrderId) {
+    setPrevSelectedId(selectedOrderId);
+    if (selectedOrderId) setDrawerOpen(true);
+  }
+  const closeDrawer = () => { setDrawerOpen(false); setDrawerId(null); };
+  const activeDrawerId = drawerOpen ? (drawerId ?? selectedOrderId) : null;
   const drawerOrder = state.orders.find((o) => o.id === activeDrawerId);
 
   const matchFilter = (o: (typeof state.orders)[number]) => {
@@ -125,7 +133,7 @@ export function OrdersView() {
                   <td>{inr(orderTax(o).total)}</td><td>{inr(orderPaid(o))}</td>
                   <td className={bal > 0 && o.status === "Overdue Balance" ? "font-extrabold text-red-600" : "font-semibold"}>{inr(bal)}</td>
                   <td><StatusBadge s={o.status} /></td>
-                  <td><button className="f-btn" onClick={() => { selectOrder(o.id); setDrawerId(o.id); }}>Open drawer</button></td>
+                  <td><button className="f-btn" onClick={() => { selectOrder(o.id); setDrawerId(o.id); setDrawerOpen(true); }}>Open drawer</button></td>
                 </tr>); })}
               {!rows.length ? <tr><td colSpan={8} className="text-stone-500">No orders in this filter yet.</td></tr> : null}
             </tbody>
@@ -134,11 +142,11 @@ export function OrdersView() {
       </section>
 
       {drawerOrder ? (
-        <div className="f-overlay" onClick={() => setDrawerId(null)}>
+        <div className="f-overlay" onClick={closeDrawer}>
           <aside className="f-drawer p-5" onClick={(e) => e.stopPropagation()} aria-label={`Order ${drawerOrder.billNo} drawer`}>
             <div className="flex items-start justify-between">
               <div><h3 className="text-lg font-extrabold">{drawerOrder.billNo}</h3><p className="text-[13px] text-stone-500">{state.customers.find((c) => c.id === drawerOrder.customerId)?.name} · <StatusBadge s={drawerOrder.status} /></p></div>
-              <button onClick={() => setDrawerId(null)} aria-label="Close drawer"><X /></button>
+              <button onClick={closeDrawer} aria-label="Close drawer"><X /></button>
             </div>
             <div className="mt-3 space-y-1 text-[13px]">
               {drawerOrder.lines.map((l, i) => <p key={i}><b>{l.name}</b> ×{l.qty} — {l.variant} · {inr(l.unitPaise)}{l.discountPct ? ` (−${l.discountPct}%)` : ""}<br /><span className="text-stone-500">{l.details}</span></p>)}
@@ -180,8 +188,8 @@ export function OrdersView() {
 
             <div className="mt-4 grid gap-2">
               <button className="f-btn justify-center" onClick={() => copyReminder(drawerOrder)}><MessageCircle size={15} /> {copied ? "Reminder copied ✓" : "Copy WhatsApp payment reminder"}</button>
-              <Link className="f-btn f-btn-dark justify-center" href={billPath(drawerOrder.id)} onClick={() => setDrawerId(null)}>Open customer bill /{billPath(drawerOrder.id).replace("/projects/", "")}</Link>
-              <button className="f-btn justify-center" onClick={() => { selectOrder(drawerOrder.id); setView("print"); setDrawerId(null); }}><Printer size={15} /> Print Center</button>
+              <Link className="f-btn f-btn-dark justify-center" href={billPath(drawerOrder.id)} onClick={closeDrawer}>Open customer bill /{billPath(drawerOrder.id).replace("/projects/", "")}</Link>
+              <button className="f-btn justify-center" onClick={() => { selectOrder(drawerOrder.id); setView("print"); closeDrawer(); }}><Printer size={15} /> Print Center</button>
             </div>
 
             {drawerOrder.status !== "Cancelled" ? (
