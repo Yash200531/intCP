@@ -1,0 +1,33 @@
+/* Oak & Loom temporary demo — scoped styles under .furn */
+.furn { --f-ink:#292524; --f-accent:#b45309; --f-accent2:#92400e; --f-line:#e7e5e4; --f-bg:#faf9f7; color:var(--f-ink); }
+.furn .f-card { background:#fff; border:1px solid var(--f-line); border-radius:14px; }
+.furn .f-btn { display:inline-flex; align-items:center; gap:6px; border-radius:9px; padding:7px 12px; font-size:13px; font-weight:600; border:1px solid #d6d3d1; background:#fff; cursor:pointer; transition:all .15s; }
+.furn .f-btn:hover { border-color:#a8a29e; transform:translateY(-1px); }
+.furn .f-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+.furn .f-btn-primary { background:var(--f-accent); border-color:var(--f-accent); color:#fff; }
+.furn .f-btn-primary:hover { background:var(--f-accent2); }
+.furn .f-btn-dark { background:#292524; color:#fff; border-color:#292524; }
+.furn .f-input, .furn .f-select { width:100%; border:1px solid #d6d3d1; border-radius:9px; padding:7px 10px; font-size:13px; background:#fff; }
+.furn .f-input:focus, .furn .f-select:focus { outline:2px solid #f59e0b66; border-color:#f59e0b; }
+.furn .f-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+.furn .f-navbtn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:9px 12px; border-radius:10px; font-size:13.5px; font-weight:600; color:#57534e; cursor:pointer; border:1px solid transparent; background:transparent; }
+.furn .f-navbtn:hover { background:#f5f5f4; }
+.furn .f-navbtn.active { background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
+.furn .f-drawer { position:fixed; top:0; right:0; height:100dvh; width:min(480px,100vw); background:#fff; z-index:70; box-shadow:-12px 0 40px rgba(0,0,0,.18); overflow-y:auto; animation:fslide .22s ease; }
+@keyframes fslide { from { transform:translateX(40px); opacity:.4 } to { transform:none; opacity:1 } }
+.furn .f-overlay { position:fixed; inset:0; background:rgba(28,25,23,.45); z-index:60; }
+.furn .f-modal { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:16px; }
+.furn .f-modalbox { background:#fff; border-radius:16px; width:min(440px,100%); padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.25); animation:fpop .18s ease; }
+@keyframes fpop { from { transform:scale(.96); opacity:.5 } to { transform:none; opacity:1 } }
+.furn .f-table th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#78716c; text-align:left; padding:8px 10px; border-bottom:1px solid var(--f-line); }
+.furn .f-table td { font-size:13px; padding:9px 10px; border-bottom:1px solid #f5f5f4; vertical-align:top; }
+.furn .f-table tbody tr:hover { background:#fffbeb; }
+/* print sheet */
+.print-sheet { background:#fff; color:#111; }
+.print-sheet .dup-stamp { display:inline-block; border:3px solid #dc2626; color:#dc2626; font-weight:800; padding:2px 10px; transform:rotate(-8deg); border-radius:6px; letter-spacing:.08em; }
+@media print {
+  body * { visibility:hidden !important; }
+  .print-sheet, .print-sheet * { visibility:visible !important; }
+  .print-sheet { position:absolute !important; inset:0 !important; width:100% !important; box-shadow:none !important; }
+  @page { margin:10mm; }
+}
