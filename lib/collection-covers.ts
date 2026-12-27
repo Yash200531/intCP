@@ -1,5 +1,5 @@
 /**
- * Code-related cover for each collection panel on /collections.
+ * Code-related cover for each collection panel in Yours → Saved problems.
  *
  * Every image is a freely licensed Pexels photograph showing real code,
  * a terminal, or binary output. They are downloaded once and stored under

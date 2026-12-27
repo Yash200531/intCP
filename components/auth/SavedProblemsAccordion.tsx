@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import type { ProblemData } from '@/lib/problems';
+import { COLLECTION_COVERS } from '@/lib/collection-covers';
 import styles from './SavedProblemsAccordion.module.css';
 
 export interface SavedGroupItem {
@@ -34,137 +35,156 @@ function difficultyStyles(difficulty: ProblemData['difficulty']): string {
 }
 
 /**
- * Saved problems grouped by collection in Yours.
+ * Saved problems as expanding collection panels in Yours.
  *
- * Each collection starts collapsed: its header shows the name and saved
- * count. Expanding it reveals that collection's saved problems with their
- * existing links and remove control. A problem that belongs to several
- * collections appears under each of them — removing it anywhere removes
- * it everywhere, since the groups are derived from the one saved list.
- *
- * The AccordionGallery image effect itself lives on the collection names
- * on /collections; this Yours list stays a plain, fast-to-scan accordion
- * with no cover imagery.
+ * The panels are derived automatically from each saved problem's own
+ * collection/tags: saving a walkthrough files it under every collection
+ * its tags belong to, with no manual collection choice. Panels start
+ * collapsed. Hover/focus/tap/click expands one panel, revealing its
+ * code-related cover, caption and credit, then that collection's saved
+ * problems with their existing links and remove control. A problem in
+ * several collections appears under each of them; removing it anywhere
+ * removes it everywhere because every group derives from one saved list.
  */
 export default function SavedProblemsAccordion({ groups, removing, onRemove }: Props) {
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
+  const [activeId, setActiveId] = useState<string | null>(null);
   const baseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   function toggle(id: string) {
-    setOpenIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setActiveId((current) => (current === id ? null : id));
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={styles.gallery} aria-label="Saved problems by collection">
       {groups.map((group) => {
-        const open = openIds.has(group.id);
+        const active = activeId === group.id;
+        const cover = COLLECTION_COVERS[group.id];
         const panelId = `${baseId}-panel-${group.id}`;
         const buttonId = `${baseId}-button-${group.id}`;
         const count = group.items.length;
+        const savedLabel = `${count} saved problem${count === 1 ? '' : 's'}`;
+
         return (
-          <section key={group.id} className="docs-card overflow-hidden">
-            <h3 className="m-0">
+          <section
+            key={group.id}
+            data-saved-collection-panel={group.id}
+            data-active={active ? 'true' : undefined}
+            aria-label={`${group.name}, ${savedLabel}`}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') setActiveId(group.id);
+            }}
+            className={`${styles.panel} ${active ? styles.panelActive : ''}`}
+          >
+            {cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={cover.src}
+                alt=""
+                width={1200}
+                height={800}
+                loading="lazy"
+                className={styles.image}
+              />
+            ) : (
+              <span aria-hidden="true" className={styles.noCoverArt} />
+            )}
+            <span aria-hidden="true" className={styles.shade} />
+
+            <h3 className={styles.heading}>
               <button
                 type="button"
                 id={buttonId}
-                aria-expanded={open}
+                aria-expanded={active}
                 aria-controls={panelId}
+                aria-label={`${group.name}, ${savedLabel}. ${active ? 'Hide' : 'Show'} your saved problems in this collection.`}
                 onClick={() => toggle(group.id)}
-                className="flex w-full items-center gap-4 px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
+                onFocus={() => setActiveId(group.id)}
+                className={styles.toggle}
               >
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold leading-snug text-ink">
-                      {group.name}
-                    </span>
-                    <span className="rounded-full border border-hairline bg-canvas-parchment px-2.5 py-0.5 text-xs font-medium text-ink-muted-80">
-                      {count} saved
-                    </span>
+                {active ? (
+                  <span className={styles.openHead}>
+                    <span className={styles.collectionName}>{group.name}</span>
+                    <span className={styles.countPill}>{count} saved</span>
+                    <span aria-hidden="true" className={styles.chevron}>⌃</span>
                   </span>
-                  {group.description ? (
-                    <span className="mt-1 hidden max-w-[640px] text-sm leading-relaxed text-ink-muted-80 md:block">
-                      {group.description}
-                    </span>
-                  ) : null}
-                </span>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 20 20"
-                  className={`${styles.chevron} ${open ? styles.chevronOpen : ''} h-5 w-5 shrink-0 text-ink-muted-80`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M5 7.5 10 12.5 15 7.5" />
-                </svg>
+                ) : (
+                  <span aria-hidden="true" className={styles.collapsedLabel}>
+                    {group.name}
+                  </span>
+                )}
               </button>
             </h3>
-            <div
-              id={panelId}
-              role="region"
-              aria-labelledby={buttonId}
-              className={`${styles.panel} ${open ? styles.panelOpen : ''}`}
-            >
-              <div className={styles.panelInner}>
-                <div className="border-t border-hairline px-5 py-4">
-                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                    {group.items.map(({ problem }) => (
-                      <li
-                        key={problem.slug}
-                        className="flex items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment px-4 py-3"
+
+            {active ? (
+              <div
+                id={panelId}
+                role="region"
+                aria-labelledby={buttonId}
+                className={styles.panelBody}
+              >
+                {group.description ? (
+                  <p className={styles.description}>{group.description}</p>
+                ) : null}
+                {cover ? (
+                  <p className={styles.caption}>
+                    {cover.caption}{' '}
+                    <a
+                      href={cover.creditUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={styles.credit}
+                    >
+                      Photo: {cover.credit}
+                    </a>
+                  </p>
+                ) : null}
+                <ul className={styles.list}>
+                  {group.items.map(({ problem }) => (
+                    <li key={problem.slug} className={styles.row}>
+                      <Link
+                        href={`/problems/${problem.slug}`}
+                        className={styles.rowLink}
                       >
-                        <Link
-                          href={`/problems/${problem.slug}`}
-                          className="group min-w-0 flex-1 rounded-md no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                        >
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-mono text-xs text-ink-muted-48">
-                              #{problem.number}
-                            </span>
-                            <span className="text-[15px] font-semibold leading-snug text-ink group-hover:text-primary">
-                              {problem.title}
-                            </span>
-                            <span
-                              className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${difficultyStyles(problem.difficulty)}`}
-                            >
-                              {problem.difficulty}
-                            </span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="font-mono text-xs text-ink-muted-48">
+                            #{problem.number}
                           </span>
-                          {problem.tags.length > 0 ? (
-                            <span className="mt-1.5 flex flex-wrap gap-1.5">
-                              {problem.tags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="rounded border border-hairline bg-surface-pearl px-2 py-0.5 text-xs text-ink-muted-80"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </span>
-                          ) : null}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => onRemove(problem.slug)}
-                          disabled={removing === problem.slug}
-                          aria-label={`Remove ${problem.title} from your saved problems`}
-                          className="shrink-0 rounded px-1 py-1 text-xs font-medium text-ink-muted-80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {removing === problem.slug ? 'Removing…' : 'Remove'}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                          <span className={`${styles.rowTitle} text-[15px] font-semibold leading-snug text-ink`}>
+                            {problem.title}
+                          </span>
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${difficultyStyles(problem.difficulty)}`}
+                          >
+                            {problem.difficulty}
+                          </span>
+                        </span>
+                        {problem.tags.length > 0 ? (
+                          <span className="mt-1.5 flex flex-wrap gap-1.5">
+                            {problem.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="rounded border border-hairline bg-surface-pearl px-2 py-0.5 text-xs text-ink-muted-80"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => onRemove(problem.slug)}
+                        disabled={removing === problem.slug}
+                        aria-label={`Remove ${problem.title} from your saved problems`}
+                        className={styles.removeButton}
+                      >
+                        {removing === problem.slug ? 'Removing…' : 'Remove'}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
+            ) : null}
           </section>
         );
       })}
