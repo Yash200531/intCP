@@ -22,6 +22,10 @@ import styles from './StrokeText.module.css';
  *   selectable text; the h1 carries the accessible name.
  * - Reduced motion / no JS: no drawing at all — the plain filled
  *   heading renders immediately, exactly as without the effect.
+ * - Accessibility: the visual SVG layers are decorative
+ *   (aria-hidden, user-select none); one sr-only plain-text copy
+ *   carries the heading name, so assistive tech and text
+ *   selection never read the doubled glyph layers.
  */
 
 export interface StrokeTextSegment {
@@ -163,6 +167,11 @@ export default function StrokeText({ segments, className = '' }: StrokeTextProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const plainText = useMemo(
+    () => segments.map((segment) => segment.text).join(''),
+    [segments],
+  );
+
   const style = {
     '--stroke-draw': `${DRAW_DURATION}s`,
     '--stroke-stagger': `${STAGGER}s`,
@@ -172,6 +181,7 @@ export default function StrokeText({ segments, className = '' }: StrokeTextProps
 
   return (
     <span ref={wrapRef} className={`${styles.strokeText} ${armed ? styles.isArmed : ''} ${className}`} style={style}>
+      <span className="sr-only">{plainText}</span>
       <svg
         className={styles.strokeTextSvg}
         viewBox={viewBox ?? `0 0 ${Math.max(totalWidth, 1)} 118`}
@@ -180,7 +190,7 @@ export default function StrokeText({ segments, className = '' }: StrokeTextProps
         focusable="false"
       >
         {/* Fill layer: floods in per glyph after its outline lands. */}
-        <g className={styles.strokeTextFillLayer}>
+        <g className={styles.strokeTextFillLayer} aria-hidden="true">
           {glyphs.map((glyph) => (
             <text
               key={`fill-${glyph.index}`}

@@ -38,7 +38,7 @@ export default function HeroBadge() {
   }, [reduceMotion]);
 
   return (
-    <div
+    <h1
       data-hero-lockup="true"
       className="flex flex-col lg:flex-row items-center justify-center gap-3 lg:gap-6"
     >
@@ -78,6 +78,6 @@ export default function HeroBadge() {
           </AnimatePresence>
         </span>
       </span>
-    </div>
+    </h1>
   );
 }

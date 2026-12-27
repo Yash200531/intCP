@@ -15,10 +15,11 @@ import { Geist_Mono } from 'next/font/google';
  *   render of the same text/font), then the solid letters fade in.
  * - Pointer: the letter under the cursor turns into a dashed vector
  *   outline (SVG text stroke, dash 2/2, width 1), framed by a gliding
- *   accent selection frame with a tiny label, with 32 specks blinking
- *   and respawning around it.
- * - Idle: after the intro the frame sweeps slowly from letter to
- *   letter until the pointer takes over.
+ *   accent selection frame, with 32 specks blinking and respawning
+ *   around it.
+ * - Idle: the settled heading is plain solid text with nothing
+ *   parked on it - the frame only appears while the pointer is
+ *   over a letter (no measurement-style label, ever).
  * - Reduced motion: no intro, no specks, no idle sweep — the plain
  *   solid heading, exactly as it would render without this effect.
  *
@@ -93,10 +94,6 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
     });
     return out;
   }, [segments]);
-  const nonSpaceIndices = useMemo(
-    () => chars.map((c, i) => (c.char.trim() ? i : -1)).filter((i) => i >= 0),
-    [chars],
-  );
 
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -272,18 +269,9 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
     };
   }, [measure, plainText, reduced]);
 
-  // Idle sweep: glide the frame from letter to letter until the
-  // pointer takes over.
-  useEffect(() => {
-    if (reduced || pointerActive || phase !== 'done' || nonSpaceIndices.length < 2) return;
-    const id = window.setInterval(() => {
-      setActive((prev) => {
-        const pos = nonSpaceIndices.indexOf(prev);
-        return nonSpaceIndices[(pos + 1) % nonSpaceIndices.length] ?? nonSpaceIndices[0];
-      });
-    }, 1100);
-    return () => window.clearInterval(id);
-  }, [reduced, pointerActive, phase, nonSpaceIndices]);
+  // No idle sweep: at rest the heading stays clean solid text.
+  // The accent frame + specks show only while the pointer is over
+  // a letter (pointerActive), set by the per-char mouse-enter below.
 
   // 32 seeded specks hovering around the active letter; they
   // respawn (re-seed) whenever the frame glides to a new letter.
@@ -301,7 +289,8 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
   }, [activeChar, activeIndex, activeLeft, activeWidth, box.fontSize]);
 
   const solidOpacity = reduced || phase === 'idle' || introDone ? 1 : 0;
-  const showFrame = introDone && !reduced && Boolean(activeChar?.char.trim());
+  const showFrame =
+    introDone && !reduced && pointerActive && Boolean(activeChar?.char.trim());
 
   return (
     <span
@@ -388,21 +377,7 @@ export default function TechText({ segments, ariaLabel, className = '' }: TechTe
             borderRadius: 4,
             transition: 'left 180ms ease, width 180ms ease',
           }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              bottom: -15,
-              left: 0,
-              color: ACCENT,
-              fontSize: Math.min(13, Math.max(9, Math.round(box.fontSize * 0.14))),
-              lineHeight: 1,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {`${activeChar?.char} · ${Math.round(box.fontSize)}px`}
-          </span>
-        </span>
+        />
       )}
 
       {showFrame && (

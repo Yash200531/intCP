@@ -191,7 +191,7 @@ export default async function HomePage() {
                 <StatField label="LeetCode Problems Solved" value={leetcodeSolved} href="https://leetcode.com/u/yash3100/" />
                 <StatField label="Walkthroughs Built" value={walkthroughCount} />
                 <StatField label="Topics & Patterns" value={tagCount} />
-                <StatField label="Interactive Visualizations" value={visualizationCount} />
+                <StatField label="Interactive Step Animations" value={visualizationCount} />
               </div>
             </FadeContent>
             <p className="text-xs text-ink-muted-48 mt-10">
@@ -278,7 +278,7 @@ export default async function HomePage() {
           <div className={`relative max-w-container mx-auto ${journey.beatPanel}`}>
             <FadeContent>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-ink max-w-[36rem]">
-                {manimCount} animations, drawn live in your browser
+                {manimCount} Manim animations, drawn live in your browser
               </h2>
               <p className="text-[17px] text-ink-muted-80 mt-4 leading-[1.47] max-w-2xl">
                 Short Manim scenes for the feeling behind a problem — before you read a

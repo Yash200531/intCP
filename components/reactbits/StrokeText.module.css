@@ -14,6 +14,8 @@
   height: auto;
   overflow: visible;
   font-family: var(--font-display);
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Settled state (also the no-JS / pre-arm state): plain readable

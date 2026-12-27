@@ -65,45 +65,48 @@ export default function CookieBanner() {
 
   if (!visible || !settings?.enabled) return null;
 
+  // Slim bottom bar (not a tall corner card): it sits flush at the
+  // very bottom of the viewport so it never covers the hero search
+  // button or mid-page stages/cards on first visit.
   return (
     <div
       role="dialog"
       aria-live="polite"
       aria-label={settings.title || 'Cookies'}
-      className="fixed inset-x-3 bottom-3 z-[70] mx-auto w-auto max-w-[640px] rounded-2xl border border-hairline bg-surface-pearl p-4 shadow-xl sm:inset-x-auto sm:right-5 sm:bottom-5"
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-hairline bg-surface-pearl/95 shadow-[0_-10px_36px_rgba(28,20,12,0.14)] backdrop-blur"
     >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Cookie size={18} aria-hidden="true" />
+      <div className="mx-auto flex max-w-container flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3">
+        <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:inline-flex">
+          <Cookie size={16} aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-base font-semibold text-ink">{settings.title || 'Cookies on intCP'}</p>
-          <p className="mt-1 text-sm leading-relaxed text-ink-muted-80">{settings.message}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => choose('all')}
-              className="inline-flex h-9 items-center rounded-pill bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {settings.acceptLabel || 'Accept all'}
-            </button>
-            <button
-              type="button"
-              onClick={() => choose('essential')}
-              className="inline-flex h-9 items-center rounded-pill border border-hairline bg-surface-pearl px-4 text-sm font-medium text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {settings.essentialLabel || 'Essential only'}
-            </button>
-          </div>
+        <p className="min-w-0 flex-1 text-sm leading-snug text-ink-muted-80">
+          <span className="font-display font-semibold text-ink">{settings.title || 'Cookies on intCP'}</span>
+          {settings.message ? <> — {settings.message}</> : null}
+        </p>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => choose('all')}
+            className="inline-flex h-9 items-center rounded-pill bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            {settings.acceptLabel || 'Accept all'}
+          </button>
+          <button
+            type="button"
+            onClick={() => choose('essential')}
+            className="inline-flex h-9 items-center rounded-pill border border-hairline bg-surface-pearl px-4 text-sm font-medium text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            {settings.essentialLabel || 'Essential only'}
+          </button>
+          <button
+            type="button"
+            aria-label="Close cookie banner"
+            onClick={() => choose('essential')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted-80 transition-colors hover:bg-canvas-parchment hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
-        <button
-          type="button"
-          aria-label="Close cookie banner"
-          onClick={() => choose('essential')}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted-80 transition-colors hover:bg-canvas-parchment hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
       </div>
     </div>
   );

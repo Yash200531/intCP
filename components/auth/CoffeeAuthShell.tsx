@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react';
 import CoffeeNextSwitchLink from './CoffeeNextSwitchLink';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { getAllProblems } from '@/lib/problems';
 
 interface CoffeeAuthShellProps {
   title: string;
@@ -80,7 +81,7 @@ export default function CoffeeAuthShell({
           </div>
 
           <p className="mt-auto pt-14 text-sm leading-relaxed text-white/90">
-            59 walkthroughs · step animations · saved problems · playground for members
+            {`${getAllProblems().length} walkthroughs · step animations · saved problems · playground for members`}
           </p>
         </aside>
 
