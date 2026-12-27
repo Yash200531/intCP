@@ -147,7 +147,7 @@ export default function YoursSections({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      <section aria-label="Saved problems">
+      <section id="saved" aria-label="Saved problems" className="scroll-mt-24">
         <h2 className="text-[22px] font-semibold tracking-tight text-ink">Saved problems</h2>
         <hr className="mb-6 mt-3 border-hairline" />
 

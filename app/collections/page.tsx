@@ -11,6 +11,8 @@ import ClickSpark from '@/components/reactbits/ClickSpark';
 import FadeContent from '@/components/reactbits/FadeContent';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import MaskedHeading from '@/components/reactbits/MaskedHeading';
+import CollectionAccordionGallery from '@/components/collections/CollectionAccordionGallery';
+import { COLLECTION_COVERS } from '@/lib/collection-covers';
 
 export const metadata: Metadata = {
   title: 'Collections — intCP',
@@ -86,6 +88,37 @@ export default function CollectionsPage() {
           </span>
         </div>
       </header>
+
+      {/* Collection accordion gallery — code covers for the collection names */}
+      <section aria-labelledby="collection-gallery-heading" className="mb-12">
+        <h2 id="collection-gallery-heading" className="text-lg font-semibold text-ink mb-1">
+          Collections, up close
+        </h2>
+        <p className="text-sm text-ink-muted-80 mb-4 max-w-[640px] leading-relaxed">
+          Hover, focus or tap a collection to preview its code cover. Open it
+          to see the walkthroughs you have saved in that pattern.
+        </p>
+        <CollectionAccordionGallery
+          items={collections.flatMap(({ collection, problems }) => {
+            const cover = COLLECTION_COVERS[collection.id];
+            return cover
+              ? [{ id: collection.id, name: collection.name, problemCount: problems.length, cover }]
+              : [];
+          })}
+        />
+        <p className="mt-3 text-xs text-ink-muted-48">
+          Code photography from{' '}
+          <a
+            href="https://www.pexels.com/search/code%20on%20screen/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-[var(--divider-soft)] underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            Pexels
+          </a>
+          , stored locally so the panels never depend on a third-party host.
+        </p>
+      </section>
 
       {/* Collection overview */}
       <nav aria-label="Collection index" className="mb-12">
@@ -168,6 +201,14 @@ export default function CollectionsPage() {
             </div>
             <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
               {collection.description}
+            </p>
+            <p className="mt-3 text-sm">
+              <Link
+                href={`/collections/${collection.id}/saved`}
+                className="font-medium text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                Your saved problems in {collection.name} →
+              </Link>
             </p>
 
             <ul className="m-0 mt-5 list-none divide-y divide-[var(--divider-soft)] p-0">

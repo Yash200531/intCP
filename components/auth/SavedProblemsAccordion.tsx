@@ -3,7 +3,6 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import type { ProblemData } from '@/lib/problems';
-import { COLLECTION_COVERS } from '@/lib/collection-covers';
 import styles from './SavedProblemsAccordion.module.css';
 
 export interface SavedGroupItem {
@@ -35,17 +34,17 @@ function difficultyStyles(difficulty: ProblemData['difficulty']): string {
 }
 
 /**
- * Saved problems grouped by collection as an accordion (interaction
- * modelled on the React Bits AccordionGallery: collapsed panels whose
- * imagery expands on hover/focus, reimplemented here in intCP's theme).
+ * Saved problems grouped by collection in Yours.
  *
- * Each collection starts collapsed: its header shows the cover
- * thumbnail, name and saved count. Expanding reveals that collection's
- * cover gallery (captioned, credited, self-hosted) and then its saved
- * problems with their existing links and remove control. A problem
- * that belongs to several collections appears under each of them —
- * removing it anywhere removes it everywhere, since the groups are
- * derived from the one saved list.
+ * Each collection starts collapsed: its header shows the name and saved
+ * count. Expanding it reveals that collection's saved problems with their
+ * existing links and remove control. A problem that belongs to several
+ * collections appears under each of them — removing it anywhere removes
+ * it everywhere, since the groups are derived from the one saved list.
+ *
+ * The AccordionGallery image effect itself lives on the collection names
+ * on /collections; this Yours list stays a plain, fast-to-scan accordion
+ * with no cover imagery.
  */
 export default function SavedProblemsAccordion({ groups, removing, onRemove }: Props) {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
@@ -64,7 +63,6 @@ export default function SavedProblemsAccordion({ groups, removing, onRemove }: P
     <div className="flex flex-col gap-3">
       {groups.map((group) => {
         const open = openIds.has(group.id);
-        const covers = COLLECTION_COVERS[group.id] ?? [];
         const panelId = `${baseId}-panel-${group.id}`;
         const buttonId = `${baseId}-button-${group.id}`;
         const count = group.items.length;
@@ -79,17 +77,6 @@ export default function SavedProblemsAccordion({ groups, removing, onRemove }: P
                 onClick={() => toggle(group.id)}
                 className="flex w-full items-center gap-4 px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
               >
-                {covers[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={covers[0].src}
-                    alt=""
-                    width={112}
-                    height={84}
-                    loading="lazy"
-                    className="hidden h-11 w-16 shrink-0 rounded-lg object-cover sm:block"
-                  />
-                ) : null}
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-semibold leading-snug text-ink">
@@ -127,37 +114,7 @@ export default function SavedProblemsAccordion({ groups, removing, onRemove }: P
             >
               <div className={styles.panelInner}>
                 <div className="border-t border-hairline px-5 py-4">
-                  {covers.length > 0 ? (
-                    <div className={styles.gallery} aria-label={`${group.name} cover gallery`}>
-                      {covers.map((cover) => (
-                        <figure key={cover.src} className={`${styles.galleryItem} m-0`}>
-                          <div className="relative h-28 overflow-hidden rounded-xl sm:h-40">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={cover.src}
-                              alt={cover.alt}
-                              width={900}
-                              height={675}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                          <figcaption className="mt-1.5 text-[11px] leading-snug text-ink-muted-80">
-                            {cover.caption}{' '}
-                            <a
-                              href={cover.creditUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-ink-muted-48 underline decoration-hairline underline-offset-2 hover:text-primary"
-                            >
-                              Photo: {cover.credit}
-                            </a>
-                          </figcaption>
-                        </figure>
-                      ))}
-                    </div>
-                  ) : null}
-                  <ul className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {group.items.map(({ problem }) => (
                       <li
                         key={problem.slug}

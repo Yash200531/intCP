@@ -120,3 +120,8 @@ export function getAllPatternsWithCounts(): { pattern: string; count: number }[]
     (a, b) => b.count - a.count || a.pattern.localeCompare(b.pattern),
   );
 }
+
+/** The collection with this URL id, if one exists. */
+export function getCollectionById(id: string): Collection | undefined {
+  return COLLECTIONS.find((collection) => collection.id === id);
+}
