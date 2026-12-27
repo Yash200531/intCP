@@ -72,6 +72,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'longest-one-way-run': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
   'most-frequent-winners': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
   'odd-tail-ones-first': () => import('@/components/animations/Dec26AcceptedPoolAnimation'),
+  'alternating-lights-in-a-circle': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
+  'pair-the-ends-smallest-average': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
+  'one-step-to-divisible-by-three': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
+  'good-pairs-across-two-arrays': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
+  'bouncing-ball-in-a-queue': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
 };
 
 /**

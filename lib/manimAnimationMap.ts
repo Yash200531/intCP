@@ -47,6 +47,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'longest-one-way-run': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.LongestOneWayRunScene })),
   'most-frequent-winners': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.MostFrequentWinnersScene })),
   'odd-tail-ones-first': () => import('@/components/manim/scenes/Dec26AcceptedPoolScenes').then((m) => ({ default: m.OddTailOnesFirstScene })),
+  'alternating-lights-in-a-circle': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.AlternatingLightsScene })),
+  'pair-the-ends-smallest-average': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.PairTheEndsScene })),
+  'one-step-to-divisible-by-three': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.OneStepDivisibleScene })),
+  'good-pairs-across-two-arrays': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.GoodPairsScene })),
+  'bouncing-ball-in-a-queue': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.BouncingBallScene })),
 };
 
 export function hasManimScene(slug: string): boolean {
