@@ -14,8 +14,8 @@ export function Dashboard() {
   const inProdOut = orders.filter((o) => o.status === "In Production" || o.status === "Out for Delivery").length;
   const activeAlerts = state.alerts.filter((a) => a.state === "active").length;
   const buckets = [
-    { label: "Current", amt: orders.filter((o) => o.ageDays <= 7 && orderBalance(o) > 0).reduce((s, o) => s + orderBalance(o), 0) },
-    { label: "1–7d", amt: orders.filter((o) => o.ageDays >= 1 && o.ageDays <= 7 && orderBalance(o) > 0).reduce((s, o) => s + orderBalance(o), 0) },
+    { label: "Current", amt: orders.filter((o) => o.ageDays <= 3 && orderBalance(o) > 0).reduce((s, o) => s + orderBalance(o), 0) },
+    { label: "1–7d", amt: orders.filter((o) => o.ageDays >= 4 && o.ageDays <= 7 && orderBalance(o) > 0).reduce((s, o) => s + orderBalance(o), 0) },
     { label: "8–30d", amt: orders.filter((o) => o.ageDays >= 8 && o.ageDays <= 30 && orderBalance(o) > 0).reduce((s, o) => s + orderBalance(o), 0) },
     { label: "30d+ overdue", amt: orders.filter((o) => o.ageDays > 30 && orderBalance(o) > 0).reduce((s, o) => s + orderBalance(o), 0) },
   ];
