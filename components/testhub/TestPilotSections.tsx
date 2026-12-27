@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 export type QueueProblem = {
@@ -34,7 +34,7 @@ export function QueueDemo({ problems, walkthroughCount }: { problems: QueueProbl
   );
 
   return (
-    <div className="tp-queue-card">
+    <div className="tp-queue-card tp-glow">
       <div className="tp-queue-head">
         <div className="tp-queue-title">
           <span>Waiting for you</span>
@@ -60,19 +60,21 @@ export function QueueDemo({ problems, walkthroughCount }: { problems: QueueProbl
         {visible.map((p, i) => {
           const open = openSlug === p.slug;
           return (
-            <li key={p.slug} className="tp-queue-row">
+            <li key={p.slug} className="tp-queue-row tp-glow">
               <span className="tp-row-icon"><DotMark seed={p.number + i} /></span>
               <div className="tp-row-main">
                 <p className="tp-row-title">#{p.number} {p.title}</p>
                 <p className="tp-row-sub">{p.tags.join(' · ') || p.difficulty}</p>
-                {open ? (
-                  <div className="tp-row-review">
-                    <p>{p.description}</p>
-                    <p className="tp-row-tags">
-                      {p.tags.map((t) => <span key={t} className="tp-tag">{t}</span>)}
-                    </p>
+                <div className={`tp-expand${open ? ' open' : ''}`} aria-hidden={!open}>
+                  <div>
+                    <div className="tp-row-review">
+                      <p>{p.description}</p>
+                      <p className="tp-row-tags">
+                        {p.tags.map((t) => <span key={t} className="tp-tag">{t}</span>)}
+                      </p>
+                    </div>
                   </div>
-                ) : null}
+                </div>
               </div>
               <span className="tp-row-diff">{p.difficulty}</span>
               <button
@@ -81,7 +83,7 @@ export function QueueDemo({ problems, walkthroughCount }: { problems: QueueProbl
                 aria-expanded={open}
                 onClick={() => setOpenSlug(open ? null : p.slug)}
               >
-                Review <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                Review <span aria-hidden="true" className={`tp-chev${open ? ' open' : ''}`}>▾</span>
               </button>
               <Link className="tp-solve-btn" href={`/problems/${p.slug}`}>Solve</Link>
             </li>
@@ -116,7 +118,7 @@ export function LimitsDemo({ walkthroughCount, animationCount }: { walkthroughCo
   const copy = LIMIT_COPY.find((c) => value >= c.min && value <= c.max) ?? LIMIT_COPY[3];
 
   return (
-    <div className="tp-limits-card">
+    <div className="tp-limits-card tp-glow">
       <div className="tp-limit-line">
         <label htmlFor="tp-limit-range">Show the full solution</label>
         <span className="tp-limit-value">{copy.label}</span>
@@ -187,7 +189,7 @@ export function QuoteRotator() {
   const quote = QUOTES[index];
   return (
     <div>
-      <blockquote className="tp-quote">{quote.text}</blockquote>
+      <blockquote key={index} className="tp-quote">{quote.text}</blockquote>
       <div className="tp-quote-row" role="tablist" aria-label="Pattern notes">
         {QUOTES.map((q, i) => (
           <button
@@ -248,12 +250,76 @@ export function FaqAccordion() {
               onClick={() => setOpen(isOpen ? -1 : i)}
             >
               <span>{item.q}</span>
-              <span aria-hidden="true" className="tp-faq-icon">{isOpen ? '−' : '+'}</span>
+              <span aria-hidden="true" className="tp-faq-icon">+</span>
             </button>
-            {isOpen ? <p className="tp-faq-body">{item.a}</p> : null}
+            <div className={`tp-expand${isOpen ? ' open' : ''}`} aria-hidden={!isOpen}>
+              <div><p className="tp-faq-body">{item.a}</p></div>
+            </div>
           </div>
         );
       })}
     </div>
   );
+}
+
+// Scroll reveals + cursor spotlight tracking for the /test pilot.
+// Reveal: elements start hidden (.tp-reveal), rise once via CSS animation
+// when they enter the viewport, then get .tp-done so hover transforms on
+// the same element stay governed by their own short transitions.
+// Spotlight: pointermove is coalesced into one rAF per frame and only
+// writes --mx/--my CSS vars on the hovered .tp-glow card.
+export function TpMotion() {
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.tp-reveal:not(.tp-done)'));
+    let io: IntersectionObserver | null = null;
+    if (reduced.matches || !('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('tp-done'));
+    } else {
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            const el = e.target as HTMLElement;
+            el.addEventListener('animationend', () => el.classList.add('tp-done'), { once: true });
+            el.classList.add('in');
+            io?.unobserve(el);
+          }
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+      );
+      els.forEach((el) => io?.observe(el));
+    }
+
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+    let target: HTMLElement | null = null;
+    const onMove = (ev: PointerEvent) => {
+      if (reduced.matches) return;
+      px = ev.clientX;
+      py = ev.clientY;
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const hit = document.elementFromPoint(px, py) as HTMLElement | null;
+        const el = hit?.closest<HTMLElement>('.tp-glow') ?? null;
+        if (el) target = el;
+        if (target) {
+          const r = target.getBoundingClientRect();
+          if (r.width > 0) {
+            target.style.setProperty('--mx', (((px - r.left) / r.width) * 100).toFixed(2) + '%');
+            target.style.setProperty('--my', (((py - r.top) / r.height) * 100).toFixed(2) + '%');
+          }
+        }
+      });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      io?.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, []);
+  return null;
 }

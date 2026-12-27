@@ -19,6 +19,7 @@ import {
   LimitsDemo,
   QueueDemo,
   QuoteRotator,
+  TpMotion,
   type QueueProblem,
 } from '@/components/testhub/TestPilotSections';
 import './pilot.css';
@@ -139,15 +140,16 @@ export default function TestPilotPage() {
 
   return (
     <div className="tp-root">
+      <TpMotion />
       {/* HERO */}
       <section className="tp-hero tp-wrap">
         <DotMorph className="tp-hero-canvas" texts={['{ }', 'intCP', '[ ]', '</>']} holdSeconds={5} step={7} />
-        <h1 className="tp-serif">The coding practice that keeps you thinking</h1>
-        <p className="tp-lead">
+        <h1 className="tp-serif tp-reveal" style={{ animationDelay: '60ms' }}>The coding practice that keeps you thinking</h1>
+        <p className="tp-lead tp-reveal" style={{ animationDelay: '140ms' }}>
           intCP explains the idea first — watch it move, try the dry run, and only then
           read the code. No solution dumps, no memorising answers.
         </p>
-        <div className="tp-hero-actions">
+        <div className="tp-hero-actions tp-reveal" style={{ animationDelay: '220ms' }}>
           <Link className="tp-btn-dark" href="/problems">Explore problems</Link>
           <Link className="tp-btn-text" href="/manim">See how it works</Link>
         </div>
@@ -155,7 +157,7 @@ export default function TestPilotPage() {
 
       {/* STATEMENT */}
       <section className="tp-wrap tp-split" aria-label="How intCP works">
-        <div>
+        <div className="tp-reveal">
           <h2 className="tp-serif tp-h2">
             Most practice sites hand you the answer. intCP keeps you in the loop: the idea moves on screen, and every step still waits for you.
           </h2>
@@ -173,14 +175,14 @@ export default function TestPilotPage() {
 
       {/* QUEUE */}
       <section className="tp-section tp-wrap">
-        <div className="tp-center">
+        <div className="tp-center tp-reveal">
           <h2 className="tp-serif tp-h2">One quiet queue for every problem</h2>
           <p className="tp-lead" style={{ maxWidth: 640, margin: '20px auto 0' }}>
             Everything intCP prepares lands in one place, grouped by difficulty,
             with the context you need to pick your next solve in a second.
           </p>
         </div>
-        <div className="tp-queue-shell">
+        <div className="tp-queue-shell tp-reveal">
           <QueueDemo problems={queueProblems} walkthroughCount={walkthroughCount} />
         </div>
         <div className="tp-mini-row">
@@ -201,15 +203,15 @@ export default function TestPilotPage() {
 
       {/* BUSYWORK CARDS */}
       <section className="tp-section tp-wrap" style={{ paddingTop: 0 }}>
-        <div className="tp-center">
+        <div className="tp-center tp-reveal">
           <h2 className="tp-serif tp-h2">Handles the hard part,<br />start to finish</h2>
           <p className="tp-lead" style={{ maxWidth: 640, margin: '20px auto 0' }}>
             Four pieces on every walkthrough page, each shaped around how you actually revise.
           </p>
         </div>
         <div className="tp-cards-2x2">
-          {BUSY_CARDS.map((card) => (
-            <article key={card.title} className="tp-busy-card">
+          {BUSY_CARDS.map((card, i) => (
+            <article key={card.title} className="tp-busy-card tp-glow tp-reveal" style={{ animationDelay: `${(i % 2) * 80}ms` }}>
               <div className="tp-busy-visual"><pre>{card.visual}</pre></div>
               <div className="tp-busy-body">
                 <h3>{card.title}</h3>
@@ -222,7 +224,7 @@ export default function TestPilotPage() {
 
       {/* LIMITS */}
       <section className="tp-wrap tp-split" aria-label="Your pace, your rules">
-        <div>
+        <div className="tp-reveal">
           <h2 className="tp-serif tp-h2">You set the pace.<br />It stays behind it.</h2>
           <p className="tp-lead" style={{ marginTop: 22, maxWidth: 520 }}>
             Set your guardrails once. Anything past them — spoilers, unearned solutions,
@@ -234,15 +236,15 @@ export default function TestPilotPage() {
 
       {/* WORKS WHERE */}
       <section className="tp-section tp-wrap">
-        <div className="tp-center">
+        <div className="tp-center tp-reveal">
           <h2 className="tp-serif tp-h2">Works where your practice<br />already lives</h2>
           <p className="tp-lead" style={{ maxWidth: 640, margin: '20px auto 0' }}>
             The pieces you use every day, in a few minutes, under the same thinking-first rules.
           </p>
         </div>
         <div className="tp-works-grid">
-          {WORKS.map((item) => (
-            <article key={item.title} className="tp-work-card">
+          {WORKS.map((item, i) => (
+            <article key={item.title} className="tp-work-card tp-glow tp-reveal" style={{ animationDelay: `${(i % 4) * 60}ms` }}>
               <span className="tp-work-icon"><item.icon size={20} strokeWidth={1.75} aria-hidden="true" /></span>
               <h3>{item.title}</h3>
               <p>{item.body}</p>
@@ -253,11 +255,11 @@ export default function TestPilotPage() {
 
       {/* QUOTES */}
       <section className="tp-section tp-wrap" style={{ paddingTop: 0 }}>
-        <div className="tp-center">
+        <div className="tp-center tp-reveal">
           <h2 className="tp-serif tp-h2">Notes from the patterns</h2>
         </div>
         <QuoteRotator />
-        <div className="tp-stats">
+        <div className="tp-stats tp-reveal">
           <div>
             <div className="tp-stat-num">{walkthroughCount}</div>
             <div className="tp-stat-label">walkthroughs, syncing as new ones land</div>
@@ -275,15 +277,15 @@ export default function TestPilotPage() {
 
       {/* TIERS */}
       <section className="tp-section tp-wrap" style={{ paddingTop: 0 }}>
-        <div className="tp-center">
+        <div className="tp-center tp-reveal">
           <h2 className="tp-serif tp-h2">Simple ways in,<br />all of them free</h2>
           <p className="tp-lead" style={{ maxWidth: 600, margin: '20px auto 0' }}>
             Start as a guest. Add an account when you want saves and your own corner.
           </p>
         </div>
         <div className="tp-tiers">
-          {TIERS.map((tier) => (
-            <article key={tier.name} className={`tp-tier${tier.featured ? ' featured' : ''}`}>
+          {TIERS.map((tier, i) => (
+            <article key={tier.name} className={`tp-tier tp-glow tp-reveal${tier.featured ? ' featured' : ''}`} style={{ animationDelay: `${i * 80}ms` }}>
               {'badge' in tier && tier.badge ? <span className="tp-tier-badge">{tier.badge}</span> : null}
               <h3>{tier.name}</h3>
               <p className="tp-tier-sub">{tier.tagline}</p>
@@ -313,7 +315,7 @@ export default function TestPilotPage() {
       </section>
 
       {/* CTA */}
-      <section className="tp-cta tp-wrap">
+      <section className="tp-cta tp-wrap tp-reveal">
         <h2 className="tp-serif tp-h2">Give your practice a thinking cap</h2>
         <p className="tp-lead" style={{ maxWidth: 620, margin: '22px auto 0' }}>
           Start in minutes. Keep every decision that matters, and let the animations do the heavy lifting.
