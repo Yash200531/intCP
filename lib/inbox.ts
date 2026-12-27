@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { dbPool } from "./db";
 import { sendSupportNoticeMail, siteBaseUrl } from "./mail";
 import {
@@ -38,7 +39,11 @@ import {
  * capped at 800 chars (the playground sends truncated error
  * text only - never the user's code),
  * and a per-sender send cap (30 messages/hour) reusing the count-based
- * guard pattern from lib/auth-guard.ts.
+ * guard pattern from lib/auth-guard.ts. Send paths run inside one
+ * transaction holding a per-sender advisory lock (plus a row lock on
+ * the thread), so the count checks and the insert are atomic - parallel
+ * requests from one account cannot slip past the 2-message or 30/hour
+ * caps, and admin resolve/clear/delete cannot race a user post.
  */
 
 export const SUPPORT_NOTICE_EMAIL = "yashsendit@gmail.com";
@@ -191,8 +196,18 @@ function defaultSubject(body: string, source: string | null): string {
   return subject || "Support message";
 }
 
-async function enforceSendCap(senderUserId: string): Promise<void> {
-  const result = await dbPool.query(
+type DbClient = PoolClient;
+
+// Serialize all sends from one account: taken (inside the send
+// transaction) before the count checks, mirroring lib/auth-guard.ts.
+async function lockSupportSender(client: DbClient, userId: string): Promise<void> {
+  await client.query("select pg_advisory_xact_lock(hashtext($1))", [
+    "intcp-support-send:" + userId,
+  ]);
+}
+
+async function enforceSendCap(client: DbClient, senderUserId: string): Promise<void> {
+  const result = await client.query(
     'select count(*)::int as count from "supportMessage" where "senderUserId" = $1 and "createdAt" > now() - interval \'1 hour\'',
     [senderUserId],
   );
@@ -205,8 +220,8 @@ async function enforceSendCap(senderUserId: string): Promise<void> {
   }
 }
 
-async function countUserMessagesSinceAdminReply(threadId: string): Promise<number> {
-  const result = await dbPool.query(
+async function countUserMessagesSinceAdminReply(client: DbClient, threadId: string): Promise<number> {
+  const result = await client.query(
     `select count(*)::int as count from "supportMessage" um
      where um."threadId" = $1 and um."senderRole" = 'user'
        and um."createdAt" > coalesce((
@@ -218,8 +233,8 @@ async function countUserMessagesSinceAdminReply(threadId: string): Promise<numbe
   return Number(result.rows[0]?.count ?? 0);
 }
 
-async function enforceUserMessageLimit(threadId: string): Promise<void> {
-  const count = await countUserMessagesSinceAdminReply(threadId);
+async function enforceUserMessageLimit(client: DbClient, threadId: string): Promise<void> {
+  const count = await countUserMessagesSinceAdminReply(client, threadId);
   if (count >= USER_MESSAGE_LIMIT) {
     throw new SupportError(
       "You've sent 2 messages while waiting for our reply. Please wait for our reply before sending more.",
@@ -312,14 +327,15 @@ export async function listAdminThreads(): Promise<SupportThreadSummary[]> {
   return result.rows.map((row) => toSummary(row as Record<string, unknown>, true));
 }
 
-async function loadThreadRow(threadId: string) {
-  const result = await dbPool.query(
+async function loadThreadRow(threadId: string, client?: DbClient, forUpdate = false) {
+  const sql =
     `select t.*, u.name as "userName", u.username as "userUsername",
             u."displayUsername" as "userDisplayUsername", u.email as "userEmail"
      from "supportThread" t join "user" u on u.id = t."userId"
-     where t.id = $1 limit 1`,
-    [threadId],
-  );
+     where t.id = $1` +
+    " limit 1" +
+    (forUpdate ? " for update of t" : "");
+  const result = client ? await client.query(sql, [threadId]) : await dbPool.query(sql, [threadId]);
   return result.rows[0] as Record<string, unknown> | undefined;
 }
 
@@ -500,22 +516,37 @@ export async function createUserThread(
   const body = cleanBody(input.body);
   const source = cleanSource(input.source);
   const failureContext = cleanContext(input.failureContext);
-  await enforceSendCap(user.id);
-
   const threadId = randomUUID();
   const subject = defaultSubject(body, source);
-  await dbPool.query(
-    'insert into "supportThread" (id, "userId", subject, source, "failureContext") values ($1, $2, $3, $4, $5)',
-    [threadId, user.id, subject, source, failureContext],
-  );
-  await dbPool.query(
-    'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
-    [randomUUID(), threadId, user.id, body],
-  );
-  await dbPool.query(
-    'update "supportThread" set "updatedAt" = now(), "userReadAt" = now() where id = $1',
-    [threadId],
-  );
+
+  const client = await dbPool.connect();
+  try {
+    await client.query("begin");
+    await lockSupportSender(client, user.id);
+    await enforceSendCap(client, user.id);
+    await client.query(
+      'insert into "supportThread" (id, "userId", subject, source, "failureContext") values ($1, $2, $3, $4, $5)',
+      [threadId, user.id, subject, source, failureContext],
+    );
+    await client.query(
+      'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
+      [randomUUID(), threadId, user.id, body],
+    );
+    await client.query(
+      'update "supportThread" set "updatedAt" = now(), "userReadAt" = now() where id = $1',
+      [threadId],
+    );
+    await client.query("commit");
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 
   // Saved first; the email notice is best-effort and never fails the send.
   await notifyAdminOfUserMessage(user, { id: threadId, subject, failureContext }, body);
@@ -531,27 +562,49 @@ export async function postUserMessage(
   rawBody: unknown,
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
-  const row = await loadThreadRow(threadId);
-  if (!row || String(row.userId) !== user.id) return null;
-  const body = cleanBody(rawBody);
-  await enforceSendCap(user.id);
-  await enforceUserMessageLimit(threadId);
-  await dbPool.query(
-    'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
-    [randomUUID(), threadId, user.id, body],
-  );
-  await dbPool.query(
-    "update \"supportThread\" set \"updatedAt\" = now(), \"userReadAt\" = now(), status = case when status = 'resolved' then 'open' else status end where id = $1",
-    [threadId],
-  );
+  const client = await dbPool.connect();
+  let threadRow: Record<string, unknown> | undefined;
+  let savedBody = "";
+  try {
+    await client.query("begin");
+    await lockSupportSender(client, user.id);
+    const row = await loadThreadRow(threadId, client, true);
+    if (!row || String(row.userId) !== user.id) {
+      await client.query("rollback");
+      return null;
+    }
+    threadRow = row;
+    const body = cleanBody(rawBody);
+    await enforceSendCap(client, user.id);
+    await enforceUserMessageLimit(client, threadId);
+    await client.query(
+      'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'user\', $4)',
+      [randomUUID(), threadId, user.id, body],
+    );
+    await client.query(
+      "update \"supportThread\" set \"updatedAt\" = now(), \"userReadAt\" = now(), status = case when status = 'resolved' then 'open' else status end where id = $1",
+      [threadId],
+    );
+    await client.query("commit");
+    savedBody = body;
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
   await notifyAdminOfUserMessage(
     user,
     {
       id: threadId,
-      subject: String(row.subject ?? "Support message"),
-      failureContext: strOrNull(row.failureContext),
+      subject: String(threadRow?.subject ?? "Support message"),
+      failureContext: strOrNull(threadRow?.failureContext),
     },
-    body,
+    savedBody,
   );
   return getUserThread(user.id, threadId);
 }
@@ -562,22 +615,44 @@ export async function postAdminReply(
   rawBody: unknown,
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
-  const row = await loadThreadRow(threadId);
-  if (!row) return null;
-  const body = cleanBody(rawBody, false);
-  await enforceSendCap(admin.id);
-  await dbPool.query(
-    'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'admin\', $4)',
-    [randomUUID(), threadId, admin.id, body],
-  );
-  await dbPool.query(
-    'update "supportThread" set "updatedAt" = now(), "adminReadAt" = now() where id = $1',
-    [threadId],
-  );
+  const client = await dbPool.connect();
+  let threadRow: Record<string, unknown> | undefined;
+  let savedBody = "";
+  try {
+    await client.query("begin");
+    await lockSupportSender(client, admin.id);
+    const row = await loadThreadRow(threadId, client, true);
+    if (!row) {
+      await client.query("rollback");
+      return null;
+    }
+    threadRow = row;
+    const body = cleanBody(rawBody, false);
+    await enforceSendCap(client, admin.id);
+    await client.query(
+      'insert into "supportMessage" (id, "threadId", "senderUserId", "senderRole", body) values ($1, $2, $3, \'admin\', $4)',
+      [randomUUID(), threadId, admin.id, body],
+    );
+    await client.query(
+      'update "supportThread" set "updatedAt" = now(), "adminReadAt" = now() where id = $1',
+      [threadId],
+    );
+    await client.query("commit");
+    savedBody = body;
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
   await notifyUserOfAdminReply(
-    strOrNull(row.userEmail),
-    String(row.subject ?? "Support message"),
-    body,
+    strOrNull(threadRow?.userEmail),
+    String(threadRow?.subject ?? "Support message"),
+    savedBody,
   );
   return getAdminThread(threadId);
 }
@@ -587,20 +662,42 @@ export async function setThreadStatus(
   status: "open" | "investigating" | "resolved",
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
-  const row = await loadThreadRow(threadId);
-  if (!row) return null;
-  const previous = String(row.status ?? "open");
-  await dbPool.query(
-    'update "supportThread" set status = $2, "updatedAt" = now() where id = $1',
-    [threadId, status],
-  );
+  const client = await dbPool.connect();
+  let wasResolvedTransition = false;
+  let userEmail: string | null = null;
+  let threadSubject = "Support message";
+  try {
+    await client.query("begin");
+    const row = await loadThreadRow(threadId, client, true);
+    if (!row) {
+      await client.query("rollback");
+      return null;
+    }
+    const previous = String(row.status ?? "open");
+    await client.query(
+      'update "supportThread" set status = $2, "updatedAt" = now() where id = $1',
+      [threadId, status],
+    );
+    await client.query("commit");
+    wasResolvedTransition = status === "resolved" && previous !== "resolved";
+    userEmail = strOrNull(row.userEmail);
+    threadSubject = String(row.subject ?? "Support message");
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
   // Resolved mail goes out only on the transition into resolved, after
   // the save; a mail failure never undoes the resolve (best-effort mail).
-  if (status === "resolved" && previous !== "resolved") {
-    await notifyUserThreadResolved(
-      strOrNull(row.userEmail),
-      String(row.subject ?? "Support message"),
-    );
+  // The row lock above makes the transition check atomic, so two admin
+  // clicks cannot both send it.
+  if (wasResolvedTransition) {
+    await notifyUserThreadResolved(userEmail, threadSubject);
   }
   return getAdminThread(threadId);
 }
@@ -633,26 +730,62 @@ export async function clearThreadHistory(
   threadId: string,
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
-  const row = await loadThreadRow(threadId);
-  if (!row) return null;
-  if (String(row.status ?? "open") !== "resolved") {
-    throw new SupportError("Only a resolved thread can have its history cleared.", 409);
+  const client = await dbPool.connect();
+  try {
+    await client.query("begin");
+    const row = await loadThreadRow(threadId, client, true);
+    if (!row) {
+      await client.query("rollback");
+      return null;
+    }
+    if (String(row.status ?? "open") !== "resolved") {
+      await client.query("rollback");
+      throw new SupportError("Only a resolved thread can have its history cleared.", 409);
+    }
+    await client.query('delete from "supportMessage" where "threadId" = $1', [threadId]);
+    await client.query(
+      'update "supportThread" set "updatedAt" = now(), "userReadAt" = now(), "adminReadAt" = now() where id = $1',
+      [threadId],
+    );
+    await client.query("commit");
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    throw error;
+  } finally {
+    client.release();
   }
-  await dbPool.query('delete from "supportMessage" where "threadId" = $1', [threadId]);
-  await dbPool.query(
-    'update "supportThread" set "updatedAt" = now(), "userReadAt" = now(), "adminReadAt" = now() where id = $1',
-    [threadId],
-  );
   return getAdminThread(threadId);
 }
 
 export async function deleteResolvedThread(threadId: string): Promise<boolean | null> {
   await ensureSupportTables();
-  const row = await loadThreadRow(threadId);
-  if (!row) return null;
-  if (String(row.status ?? "open") !== "resolved") {
-    throw new SupportError("Only a resolved thread can be deleted.", 409);
+  const client = await dbPool.connect();
+  try {
+    await client.query("begin");
+    const row = await loadThreadRow(threadId, client, true);
+    if (!row) {
+      await client.query("rollback");
+      return null;
+    }
+    if (String(row.status ?? "open") !== "resolved") {
+      await client.query("rollback");
+      throw new SupportError("Only a resolved thread can be deleted.", 409);
+    }
+    await client.query('delete from "supportThread" where id = $1', [threadId]);
+    await client.query("commit");
+  } catch (error) {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken; nothing to roll back
+    }
+    throw error;
+  } finally {
+    client.release();
   }
-  await dbPool.query('delete from "supportThread" where id = $1', [threadId]);
   return true;
 }

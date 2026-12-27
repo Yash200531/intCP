@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
+import { originMismatch } from "@/lib/admin";
 import {
   createUserThread,
   listUserThreads,
@@ -62,6 +63,11 @@ export async function POST(request: NextRequest) {
   const user = await sessionIdentity(request);
   if (!user) {
     return NextResponse.json({ status: "unauthenticated" }, { status: 401 });
+  }
+  // Same-origin guard for cookie-authenticated writes (present-but-
+  // mismatched Origin only; see originMismatch in lib/admin.ts).
+  if (originMismatch(request)) {
+    return NextResponse.json({ status: "error", error: "Request origin not allowed." }, { status: 403 });
   }
   let body: Record<string, unknown> = {};
   try {

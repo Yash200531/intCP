@@ -76,6 +76,14 @@ function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
+// Subjects can carry user-derived text (support thread subjects are the
+// first line of a user message; newsletter subjects are admin text).
+// Collapse any CR/LF so a crafted value can never inject extra mail
+// headers, whatever the transport's own header handling does.
+function sanitizeMailSubject(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 /**
  * Reserve one mail slot inside a transaction (per-email then per-IP
  * advisory locks, always in that order). Returns true only when the
@@ -241,13 +249,14 @@ async function sendGuardedMail(mail: OutgoingMail) {
     console.error("[intcp-mail] " + mail.purpose + " mail not sent (transport not configured)");
     return false;
   }
+  const cleanSubject = sanitizeMailSubject(mail.subject);
   try {
     await transporter.sendMail({
       from: mail.from ?? "intCP \u003c" + fromAddress() + "\u003e",
       to: email,
       ...(mail.bcc ? { bcc: mail.bcc } : {}),
       replyTo: REPLY_TO,
-      subject: mail.subject,
+      subject: cleanSubject,
       text: mail.text,
       html: mail.html,
     });
@@ -262,7 +271,7 @@ async function sendGuardedMail(mail: OutgoingMail) {
     try {
       await appendFile(
         capture,
-        JSON.stringify({ to: email, subject: mail.subject, text: mail.text, html: mail.html, from: mail.from ?? "intCP \u003c" + fromAddress() + "\u003e", bcc: mail.bcc ?? null, replyTo: REPLY_TO }) + "\n",
+        JSON.stringify({ to: email, subject: cleanSubject, text: mail.text, html: mail.html, from: mail.from ?? "intCP \u003c" + fromAddress() + "\u003e", bcc: mail.bcc ?? null, replyTo: REPLY_TO }) + "\n",
         "utf8",
       );
     } catch {
@@ -386,7 +395,7 @@ export async function sendNewsletterMail(mail: {
       from,
       to: email,
       replyTo: REPLY_TO,
-      subject: mail.subject.slice(0, 200),
+      subject: sanitizeMailSubject(mail.subject).slice(0, 200),
       text: mail.text,
       headers: {
         "List-Unsubscribe": "<mailto:help@intcp.online?subject=Unsubscribe%20intCP%20newsletter>",
@@ -667,7 +676,7 @@ export async function sendSupportNoticeMail(mail: {
       from,
       to: email,
       replyTo: REPLY_TO,
-      subject: mail.subject.slice(0, 200),
+      subject: sanitizeMailSubject(mail.subject).slice(0, 200),
       text: mail.text,
     });
   } catch (error) {
@@ -680,7 +689,7 @@ export async function sendSupportNoticeMail(mail: {
     try {
       await appendFile(
         capture,
-        JSON.stringify({ to: email, subject: mail.subject.slice(0, 200), text: mail.text, from, replyTo: REPLY_TO, kind: "support-notice" }) + "\n",
+        JSON.stringify({ to: email, subject: sanitizeMailSubject(mail.subject).slice(0, 200), text: mail.text, from, replyTo: REPLY_TO, kind: "support-notice" }) + "\n",
         "utf8",
       );
     } catch {

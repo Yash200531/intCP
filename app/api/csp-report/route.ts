@@ -21,7 +21,9 @@ import { extractClientIp } from '@/lib/client-ip';
  * Abuse hygiene: bodies over 8 KiB are dropped unread (by declared
  * length, then by actual length), malformed JSON is silently ignored,
  * unknown directives are ignored, and each IP may contribute at most
- * 60 reports a minute. Every response is a bare 204.
+ * 60 reports a minute - every report inside an array batch counts
+ * against that budget, not just the request. Every response is a
+ * bare 204.
  */
 
 export const runtime = 'nodejs';
@@ -70,7 +72,7 @@ interface IpBucket {
 
 const ipBuckets = new Map<string, IpBucket>();
 
-function takeReportSlot(ip: string): boolean {
+function takeReportSlots(ip: string, requested: number): number {
   const now = Date.now();
   for (const [key, bucket] of ipBuckets) {
     if (now - bucket.windowStart >= RATE_WINDOW_MS) ipBuckets.delete(key);
@@ -80,9 +82,11 @@ function takeReportSlot(ip: string): boolean {
     bucket = { windowStart: now, count: 0 };
     ipBuckets.set(ip, bucket);
   }
-  if (bucket.count >= MAX_REPORTS_PER_IP_PER_WINDOW) return false;
-  bucket.count += 1;
-  return true;
+  const remaining = MAX_REPORTS_PER_IP_PER_WINDOW - bucket.count;
+  if (remaining <= 0) return 0;
+  const taken = Math.min(requested, remaining);
+  bucket.count += taken;
+  return taken;
 }
 
 function recordDirective(raw: unknown): void {
@@ -128,10 +132,6 @@ export async function POST(request: Request) {
     return new Response(null, { status: 204 });
   }
 
-  if (!takeReportSlot(extractClientIp(request) ?? 'unknown')) {
-    return new Response(null, { status: 204 });
-  }
-
   let text: string;
   try {
     text = await request.text();
@@ -150,7 +150,11 @@ export async function POST(request: Request) {
   }
 
   // Reporting API batches arrive as an array; plain objects are one report.
-  for (const report of Array.isArray(payload) ? payload : [payload]) {
+  // Every report in the batch spends IP budget, so one 8 KiB array
+  // cannot smuggle hundreds of counted reports past the limit.
+  const reports = Array.isArray(payload) ? payload : [payload];
+  const allowed = takeReportSlots(extractClientIp(request) ?? 'unknown', reports.length);
+  for (const report of reports.slice(0, allowed)) {
     recordDirective(directiveFromReport(report));
   }
 

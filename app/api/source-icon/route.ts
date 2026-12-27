@@ -1,4 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { lookup as dnsLookup } from 'node:dns';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 
 /**
@@ -24,6 +27,12 @@ import { isIP } from 'node:net';
  * - Localhost / *.local / *.internal and private, loopback, link-local
  *   and documentation IP literals are refused, for the initial origin
  *   and for every declared icon URL and redirect target we fetch.
+ * - Hostnames are resolved through a validating DNS lookup at connect
+ *   time: if ANY answer is a private/loopback/link-local/reserved
+ *   address the connection is refused, and the validated address is
+ *   the one actually dialed (no resolve-then-fetch TOCTOU gap, and
+ *   redirects are re-validated per hop because each hop connects
+ *   through the same lookup).
  * - Every fetch is a GET with a short timeout, a hard byte cap, and
  *   the response must sniff as a real raster/SVG image.
  * - Icons are served with CSP `sandbox` + nosniff pinned to the
@@ -57,7 +66,7 @@ const iconCache = new Map<string, CacheEntry>();
 function isPrivateIpv4(host: string): boolean {
   const parts = host.split('.').map((p) => Number(p));
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
-  const [a, b] = parts;
+  const [a, b, c] = parts;
   return (
     a === 0 ||
     a === 10 ||
@@ -67,6 +76,9 @@ function isPrivateIpv4(host: string): boolean {
     (a === 169 && b === 254) ||
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 192 && b === 0) ||
+    (a === 192 && b === 0 && c === 2) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113) ||
     (a === 198 && (b === 18 || b === 19)) ||
     a >= 224
   );
@@ -85,8 +97,25 @@ function isBlockedHost(hostname: string): boolean {
     if (h === '::1' || h === '::') return true;
     if (h.startsWith('fe8') || h.startsWith('fe9') || h.startsWith('fea') || h.startsWith('feb')) return true;
     if (h.startsWith('fc') || h.startsWith('fd')) return true;
+    // Documentation (2001:db8::/32), discard-only (100::/64) and
+    // NAT64 well-known prefix (64:ff9b::/96, embeds an IPv4) refused.
+    if (h.startsWith('2001:db8:') || h === '2001:db8::' || h.startsWith('100:') || h.startsWith('64:ff9b:')) return true;
     const mapped = h.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return isPrivateIpv4(mapped[1]);
+    // Hex-form v4-mapped (::ffff:7f00:1) and 6to4 (2002:<v4>::/16):
+    // decode the embedded IPv4 and apply the same v4 rules.
+    const mappedHex = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedHex) {
+      const hi = parseInt(mappedHex[1], 16);
+      const lo = parseInt(mappedHex[2], 16);
+      return isPrivateIpv4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
+    const sixToFour = h.match(/^2002:([0-9a-f]{1,4}):([0-9a-f]{1,4}):/);
+    if (sixToFour) {
+      const hi = parseInt(sixToFour[1], 16);
+      const lo = parseInt(sixToFour[2], 16);
+      return isPrivateIpv4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
     return false;
   }
   return false;
@@ -107,51 +136,141 @@ function parsePublicHttpUrl(raw: string): URL | null {
   return url;
 }
 
+/**
+ * Connect-time DNS validation, used as the `lookup` option of every
+ * http/https request below. Resolves ALL addresses for the hostname,
+ * refuses the connection when ANY of them is blocked, and hands the
+ * first validated address to net.connect - so the address that was
+ * checked is the address dialed (no DNS-rebinding TOCTOU window), and
+ * every redirect hop is re-validated the same way.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function validatedLookup(hostname: string, options: any, callback: any): void {
+  dnsLookup(hostname, { all: true, verbatim: true }, (error, addresses) => {
+    if (error || !addresses || addresses.length === 0) {
+      callback(error ?? new Error('DNS lookup failed'));
+      return;
+    }
+    for (const entry of addresses) {
+      if (isBlockedHost(entry.address)) {
+        callback(new Error('Blocked address'));
+        return;
+      }
+    }
+    // Node's happy-eyeballs connect passes { all: true } and expects the
+    // full validated array back (it then races families itself); a
+    // plain single-address lookup expects (address, family).
+    if (options && options.all) {
+      callback(null, addresses);
+    } else {
+      const first = addresses[0] as { address: string; family: number };
+      callback(null, first.address, first.family);
+    }
+  });
+}
+
+type FetchOnceResult =
+  | { redirectTo: string }
+  | { body: Buffer; contentType: string };
+
+const MAX_REDIRECTS = 5;
+
+function fetchOnce(
+  url: URL,
+  accept: string,
+  capBytes: number,
+): Promise<FetchOnceResult | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: FetchOnceResult | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      resolve(value);
+    };
+    const transport = url.protocol === 'https:' ? httpsRequest : httpRequest;
+    const deadline = setTimeout(() => {
+      req.destroy(new Error('fetch deadline exceeded'));
+    }, FETCH_TIMEOUT_MS);
+    const req = transport(
+      url,
+      {
+        method: 'GET',
+        headers: { 'User-Agent': USER_AGENT, Accept: accept, 'Accept-Encoding': 'identity' },
+        lookup: validatedLookup,
+        timeout: FETCH_TIMEOUT_MS,
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        if (status >= 300 && status < 400) {
+          const location = res.headers.location;
+          res.resume();
+          if (typeof location !== 'string' || !location) {
+            finish(null);
+            return;
+          }
+          try {
+            finish({ redirectTo: new URL(location, url).href });
+          } catch {
+            finish(null);
+          }
+          return;
+        }
+        if (status < 200 || status >= 300) {
+          res.resume();
+          finish(null);
+          return;
+        }
+        const declaredLength = Number(res.headers['content-length'] ?? '');
+        if (Number.isFinite(declaredLength) && declaredLength > capBytes) {
+          req.destroy();
+          finish(null);
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let total = 0;
+        res.on('data', (chunk: Buffer) => {
+          total += chunk.length;
+          if (total > capBytes) {
+            req.destroy();
+            finish(null);
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on('end', () => {
+          finish({
+            body: Buffer.concat(chunks, total),
+            contentType: String(res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase(),
+          });
+        });
+        res.on('error', () => finish(null));
+      },
+    );
+    req.on('timeout', () => req.destroy(new Error('fetch socket timeout')));
+    req.on('error', () => finish(null));
+    req.end();
+  });
+}
+
 async function fetchLimited(
   url: URL,
   accept: string,
   capBytes: number,
 ): Promise<{ body: Buffer; contentType: string; finalUrl: URL } | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: { 'User-Agent': USER_AGENT, Accept: accept },
-      redirect: 'follow',
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    if (!response.ok) return null;
-    const finalUrl = parsePublicHttpUrl(response.url || url.href);
-    if (!finalUrl) return null;
-    const declaredLength = Number(response.headers.get('content-length') ?? '');
-    if (Number.isFinite(declaredLength) && declaredLength > capBytes) return null;
-    if (!response.body) return null;
-
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > capBytes) {
-        await reader.cancel().catch(() => undefined);
-        return null;
-      }
-      chunks.push(value);
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const result = await fetchOnce(current, accept, capBytes);
+    if (!result) return null;
+    if ('redirectTo' in result) {
+      const next = parsePublicHttpUrl(result.redirectTo);
+      if (!next) return null;
+      current = next;
+      continue;
     }
-    return {
-      body: Buffer.concat(chunks, total),
-      contentType: (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase(),
-      finalUrl,
-    };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
+    return { body: result.body, contentType: result.contentType, finalUrl: current };
   }
+  return null;
 }
 
 function sniffIconContentType(body: Buffer, declared: string): string | null {

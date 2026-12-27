@@ -44,6 +44,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const UPSTREAM_TIMEOUT_MS = 15_000;
+// Legit payloads (5 results) are a few KiB; cap the body we are willing
+// to buffer and parse so a broken/hostile upstream response cannot
+// balloon memory on the VM.
+const UPSTREAM_MAX_BYTES = 512 * 1024;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 // Generous per-IP cap on requests that actually reach the upstream API
 // (cache misses). Legit pages are served from the per-slug cache below
@@ -201,7 +205,20 @@ export async function GET(request: NextRequest) {
       return jsonResponse({ status: 'error', results: [] }, 502);
     }
 
-    const payload: unknown = await upstream.json().catch(() => null);
+    const declaredLength = Number(upstream.headers.get('content-length') ?? '');
+    if (Number.isFinite(declaredLength) && declaredLength > UPSTREAM_MAX_BYTES) {
+      return jsonResponse({ status: 'error', results: [] }, 502);
+    }
+    const text = await upstream.text();
+    if (text.length > UPSTREAM_MAX_BYTES) {
+      return jsonResponse({ status: 'error', results: [] }, 502);
+    }
+    let payload: unknown = null;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      return jsonResponse({ status: 'error', results: [] }, 502);
+    }
     const results = normalizeTinySearchResults(payload, TINYSEARCH_RESULT_LIMIT);
 
     writeCache(slug, query, results);
