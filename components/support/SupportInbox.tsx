@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Eraser, LifeBuoy, MailPlus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
+import { Bell, CheckCircle2, Eraser, LifeBuoy, MailPlus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
 import GhostComposer from './GhostComposer';
+import BellNotifyToggle from './BellNotifyToggle';
 
 /**
  * SupportInbox — the two-way support conversation panel, shared by the
@@ -48,6 +49,11 @@ interface ThreadSummary {
   lastSenderRole: string | null;
   unreadForViewer: number;
   rating: number | null;
+  // Owner bell opt-in for this thread (default off, server-persisted):
+  // on = reply/resolution copy emails with the reply text go to the
+  // owner; off = no such copy (generic resolved mail still always
+  // goes out). Replies stay visible in this inbox either way.
+  notifyOnReply: boolean;
   userMessagesSinceAdminReply: number;
   userName: string | null;
   userUsername: string | null;
@@ -97,6 +103,7 @@ function threadSignature(thread: ThreadSummary): string {
     thread.lastMessageAt ?? '',
     thread.status,
     thread.rating ?? '',
+    thread.notifyOnReply ? 'bell-on' : 'bell-off',
     thread.lastMessagePreview ?? '',
   ].join('|');
 }
@@ -169,6 +176,8 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [ratingBusy, setRatingBusy] = useState(false);
   const [ratingError, setRatingError] = useState<string | null>(null);
+  const [notifyBusy, setNotifyBusy] = useState(false);
+  const [notifyError, setNotifyError] = useState<string | null>(null);
   const [confirmCleanup, setConfirmCleanup] = useState<'clear' | 'delete' | null>(null);
   const [cleanupBusy, setCleanupBusy] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -323,6 +332,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
     setReplyDraft('');
     setConfirmCleanup(null);
     setRatingError(null);
+    setNotifyError(null);
     setHoverRating(null);
     try {
       const res = await fetch(`${base}/${id}`, { credentials: 'same-origin' });
@@ -362,6 +372,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
             lastSenderRole: returned.lastSenderRole,
             unreadForViewer: 0,
             rating: returned.rating ?? null,
+            notifyOnReply: returned.notifyOnReply ?? false,
             userMessagesSinceAdminReply: returned.userMessagesSinceAdminReply ?? 0,
             userName: returned.userName,
             userUsername: returned.userUsername,
@@ -478,6 +489,24 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
       setRatingError(error instanceof Error && error.message ? error.message : 'Rating could not be saved.');
     } finally {
       setRatingBusy(false);
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
+    }
+  }
+
+  async function toggleNotify(next: boolean) {
+    if (!detail || notifyBusy || isAdmin) return;
+    setNotifyBusy(true);
+    mutationsInFlightRef.current += 1;
+    setNotifyError(null);
+    try {
+      const data = await postThreadAction({ action: 'notify', notify: next });
+      const thread = data.thread as ThreadDetail | undefined;
+      if (!thread) throw new Error('Notification setting could not be saved.');
+      applyReturnedThread(thread, true);
+    } catch (error) {
+      setNotifyError(error instanceof Error && error.message ? error.message : 'Notification setting could not be saved.');
+    } finally {
+      setNotifyBusy(false);
       mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
     }
   }
@@ -645,6 +674,15 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <StatusBadge status={thread.status} />
+                      {!isAdmin && thread.notifyOnReply ? (
+                        <span
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary"
+                          title="You will get team replies to this issue by email"
+                        >
+                          <Bell size={11} aria-hidden="true" fill="currentColor" />
+                          <span className="sr-only">Reply emails on for this issue</span>
+                        </span>
+                      ) : null}
                       {thread.rating ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                           <Stars value={thread.rating} size={11} />
@@ -692,7 +730,33 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                           <span>{detail.rating}/5</span>
                         </>
                       ) : null}
+                      {isAdmin ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            Reply emails:{' '}
+                            <span className="font-semibold text-ink">
+                              {detail.notifyOnReply ? 'user opted in' : 'off'}
+                            </span>
+                          </span>
+                        </>
+                      ) : null}
                     </p>
+                  ) : null}
+                  {!isAdmin && detail ? (
+                    <>
+                      <p id="notify-help" className="m-0 mt-1 max-w-[420px] text-xs leading-relaxed text-ink-muted-80">
+                        {detail.notifyOnReply
+                          ? 'On: team replies to this issue are also emailed to you. Resolved mail is always sent.'
+                          : 'Off: team replies stay here in your inbox - no reply-text email copy. Resolved mail is always sent.'}
+                        {notifyBusy ? ' Saving…' : ''}
+                      </p>
+                      {notifyError ? (
+                        <p role="alert" className="m-0 mt-1 text-xs text-red-600 dark:text-red-400">
+                          {notifyError}
+                        </p>
+                      ) : null}
+                    </>
                   ) : null}
                 </div>
                 {isAdmin && detail ? (
@@ -715,6 +779,15 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                         <RotateCcw size={13} aria-hidden="true" /> Reopen
                       </button>
                     )}
+                  </div>
+                ) : !isAdmin && detail ? (
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <BellNotifyToggle
+                      pressed={!!detail.notifyOnReply}
+                      disabled={notifyBusy}
+                      onToggle={(next) => void toggleNotify(next)}
+                      describedBy="notify-help"
+                    />
                   </div>
                 ) : null}
               </div>

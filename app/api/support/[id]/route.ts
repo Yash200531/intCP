@@ -5,6 +5,7 @@ import {
   getUserThread,
   postUserMessage,
   rateUserThread,
+  setThreadNotify,
   SupportError,
   type UserIdentity,
 } from "@/lib/inbox";
@@ -17,6 +18,11 @@ import {
  *   the last admin reply (enforced in lib/inbox.ts).
  * POST /api/support/[id] { action: "rate", rating } - owner star rating,
  *   resolved threads only, integer 1-5, latest wins.
+ * POST /api/support/[id] { action: "notify", notify } - owner bell
+ *   opt-in for this thread (boolean, default off): while on, team
+ *   reply/resolution copy emails carrying the reply text go to the
+ *   owner; while off no such copy is sent (the generic resolved mail
+ *   still always goes out on resolve).
  */
 
 export const runtime = "nodejs";
@@ -84,6 +90,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const action = typeof body.action === "string" ? body.action : "";
     if (action === "rate") {
       const thread = await rateUserThread(user.id, id, body.rating);
+      if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
+      return NextResponse.json(
+        { status: "ok", thread },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    if (action === "notify") {
+      const thread = await setThreadNotify(user.id, id, body.notify);
       if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
       return NextResponse.json(
         { status: "ok", thread },

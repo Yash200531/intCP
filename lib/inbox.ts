@@ -24,10 +24,14 @@ import {
  *
  * Notices: the inbox row is always saved first. Each user message then
  * sends an issue-notice email to the owner (yashsendit@gmail.com, as
- * Yash asked) and each admin reply emails the user - both best-effort
- * through sendSupportNoticeMail, so a mail failure never loses the
- * message or fails the send. Admin replies are always visible in the
- * user's inbox regardless.
+ * Yash asked) and each admin reply emails the user only when that
+ * thread's owner has turned on its bell ("notifyOnReply", default
+ * off, owner-set per thread) - both best-effort through
+ * sendSupportNoticeMail, so a mail failure never loses the message
+ * or fails the send. With the bell off no reply-text copy email is
+ * sent at all; the generic resolved mail on resolve still always
+ * goes out. Admin replies are always visible in the user's inbox
+ * regardless.
  *
  * Safety: plain text only (the UI renders it as text, never HTML),
  * user bodies capped at SUPPORT_MESSAGE_MAX_WORDS (75 words per
@@ -93,6 +97,9 @@ export function ensureSupportTables(): Promise<void> {
         'alter table "supportThread" add column if not exists "rating" integer',
       );
       await dbPool.query(
+        'alter table "supportThread" add column if not exists "notifyOnReply" boolean not null default false',
+      );
+      await dbPool.query(
         'create table if not exists "supportMessage" ("id" text not null primary key, "threadId" text not null references "supportThread"("id") on delete cascade, "senderUserId" text references "user"("id") on delete set null, "senderRole" text not null, "body" text not null, "createdAt" timestamptz default CURRENT_TIMESTAMP not null)',
       );
       await dbPool.query(
@@ -139,6 +146,11 @@ export interface SupportThreadSummary {
   unreadForViewer: number;
   // Owner star feedback once resolved (1-5), null until rated.
   rating: number | null;
+  // Owner bell opt-in for this thread (default off): when true, team
+  // reply/resolution copy emails carrying the reply text are emailed
+  // to the thread owner; when false no such copy is sent (the generic
+  // resolved mail still always goes out on resolve).
+  notifyOnReply: boolean;
   // User messages sent since the last admin reply in this thread;
   // drives the 2-message limit state in the user composer.
   userMessagesSinceAdminReply: number;
@@ -161,6 +173,10 @@ function iso(value: unknown): string | null {
 
 function strOrNull(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function notifyOrFalse(value: unknown): boolean {
+  return value === true || value === "true";
 }
 
 function ratingOrNull(value: unknown): number | null {
@@ -301,7 +317,7 @@ async function enforceOpenThreadCaps(
 // below (never user input), so inlining them is safe.
 function summarySelect(otherRole: "user" | "admin", readColumn: "userReadAt" | "adminReadAt"): string {
   return `
-  t.id, t.subject, t.source, t."failureContext", t.status, t.rating,
+  t.id, t.subject, t.source, t."failureContext", t.status, t.rating, t."notifyOnReply",
   t."createdAt", t."updatedAt",
   last."createdAt" as "lastMessageAt",
   last.body as "lastMessageBody",
@@ -342,6 +358,7 @@ function toSummary(row: Record<string, unknown>, withUser: boolean): SupportThre
     lastSenderRole: strOrNull(row.lastSenderRole),
     unreadForViewer: Number(row.unreadForViewer ?? 0),
     rating: ratingOrNull(row.rating),
+    notifyOnReply: notifyOrFalse(row.notifyOnReply),
     userMessagesSinceAdminReply: Number(row.userMessagesSinceAdminReply ?? 0),
     userName: withUser ? strOrNull(row.userName) : null,
     userUsername: withUser ? strOrNull(row.userUsername) : null,
@@ -704,11 +721,18 @@ export async function postAdminReply(
   } finally {
     client.release();
   }
-  await notifyUserOfAdminReply(
-    strOrNull(threadRow?.userEmail),
-    String(threadRow?.subject ?? "Support message"),
-    savedBody,
-  );
+  // Bell gate: the reply-text copy email goes to the thread owner
+  // only when the owner turned that issue's bell on. With the bell
+  // off no copy is sent at all (the reply is still saved and visible
+  // in the inbox, and the generic resolved mail still always goes
+  // out when the thread is later resolved).
+  if (notifyOrFalse(threadRow?.notifyOnReply)) {
+    await notifyUserOfAdminReply(
+      strOrNull(threadRow?.userEmail),
+      String(threadRow?.subject ?? "Support message"),
+      savedBody,
+    );
+  }
   return getAdminThread(threadId);
 }
 
@@ -747,6 +771,8 @@ export async function setThreadStatus(
   } finally {
     client.release();
   }
+  // Resolved mail is the generic notice with no reply text: it goes
+  // out on the transition into resolved regardless of the bell.
   // Resolved mail goes out only on the transition into resolved, after
   // the save; a mail failure never undoes the resolve (best-effort mail).
   // The row lock above makes the transition check atomic, so two admin
@@ -778,6 +804,23 @@ export async function rateUserThread(
   if (!updated.rowCount) {
     throw new SupportError("You can rate this support once it is resolved.", 400);
   }
+  return getUserThread(userId, threadId);
+}
+
+export async function setThreadNotify(
+  userId: string,
+  threadId: string,
+  rawEnabled: unknown,
+): Promise<SupportThreadDetail | null> {
+  await ensureSupportTables();
+  if (typeof rawEnabled !== "boolean") {
+    throw new SupportError("Please turn notifications on or off.");
+  }
+  const updated = await dbPool.query(
+    'update "supportThread" set "notifyOnReply" = $3, "updatedAt" = now() where id = $1 and "userId" = $2',
+    [threadId, userId, rawEnabled],
+  );
+  if (!updated.rowCount) return null;
   return getUserThread(userId, threadId);
 }
 
