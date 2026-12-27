@@ -148,12 +148,6 @@ export default function SavedProblemsAccordion({ groups, removing, onRemove }: P
                 aria-labelledby={buttonId}
                 className={styles.panelBody}
               >
-                {previewScene ? (
-                  <p className={styles.caption}>
-                    Manim preview: {previewScene.title} — plays once
-                    while you hover this collection.
-                  </p>
-                ) : null}
                 <ul className={styles.list}>
                   {group.items.map(({ problem }) => (
                     <li key={problem.slug} className={styles.row}>
