@@ -14,9 +14,11 @@ import { getAllProblems } from '@/lib/problems';
 import { COLLECTIONS } from '@/lib/collections';
 import { MANIM_ANIMATIONS } from '@/lib/manim';
 import DotMorph from '@/components/testhub/DotMorph';
+import BusyCards from '@/components/testhub/BusyCards';
 import {
   FaqAccordion,
   LimitsDemo,
+  PlaygroundDemo,
   QueueDemo,
   QuoteRotator,
   TpMotion,
@@ -50,28 +52,6 @@ const STATEMENT_POINTS = [
   },
 ];
 
-const BUSY_CARDS = [
-  {
-    title: 'Reads the problem first',
-    body: 'Examples, constraints and the trap doors — before a single line of solution.',
-    visual: 'nums = [2, 7, 11, 15]   target = 9\n→ indices [0, 1]\nwhy? 2 + 7 = 9',
-  },
-  {
-    title: 'Draws the dry run',
-    body: 'Each idea moves on screen, step by step, in an animation rendered live in your browser.',
-    visual: 'lo ──▶ ....... ◀── hi\n      shrink the window',
-  },
-  {
-    title: 'Then shows the code',
-    body: 'Java and C++ side by side, with the reasoning attached to the lines that matter.',
-    visual: 'map.put(nums[i], i)\nlook up complement\nreturn once, cleanly',
-  },
-  {
-    title: 'Names the pattern',
-    body: 'Every problem files itself under its collection, so the next one feels familiar.',
-    visual: 'Hash Maps & Counting\n69 walkthroughs · 9 collections',
-  },
-];
 
 const WORKS = [
   { icon: BookOpen, title: 'Walkthroughs', body: 'Approach first, code second — on every problem.' },
@@ -84,36 +64,6 @@ const WORKS = [
   { icon: Bell, title: 'Reply alerts', body: 'Opt in per issue and team replies reach your mail too.' },
 ];
 
-const TIERS = [
-  {
-    name: 'Guest',
-    tagline: 'For reading and revising today.',
-    price: 'Free',
-    per: 'forever',
-    featured: false,
-    cta: { label: 'Explore problems', href: '/problems' },
-    features: ['Every walkthrough', 'Manim animations', 'Pattern collections', 'Instant search'],
-  },
-  {
-    name: 'Account',
-    tagline: 'For building your own set.',
-    price: 'Free',
-    per: 'forever',
-    featured: true,
-    badge: 'Start here',
-    cta: { label: 'Create free account', href: '/signup' },
-    features: ['Saved problems', 'Your Yours section', 'Support inbox', 'Rate resolved threads'],
-  },
-  {
-    name: 'Playground',
-    tagline: 'For writing and running code.',
-    price: 'Free',
-    per: 'forever',
-    featured: false,
-    cta: { label: 'Open the playground', href: '/playground' },
-    features: ['Full Java programs', 'Scanner input', 'Template imports', 'Failure reports with context'],
-  },
-];
 
 export default function TestPilotPage() {
   const all = getAllProblems();
@@ -143,7 +93,7 @@ export default function TestPilotPage() {
       <TpMotion />
       {/* HERO */}
       <section className="tp-hero tp-wrap">
-        <DotMorph className="tp-hero-canvas" texts={['{ }', 'intCP', '[ ]', '</>']} holdSeconds={5} step={7} />
+        <DotMorph className="tp-hero-canvas" texts={['{ }', 'intCP', '[ ]', '</>']} holdSeconds={6.5} step={6} />
         <h1 className="tp-serif tp-reveal" style={{ animationDelay: '60ms' }}>The coding practice that keeps you thinking</h1>
         <p className="tp-lead tp-reveal" style={{ animationDelay: '140ms' }}>
           intCP explains the idea first — watch it move, try the dry run, and only then
@@ -209,29 +159,22 @@ export default function TestPilotPage() {
             Four pieces on every walkthrough page, each shaped around how you actually revise.
           </p>
         </div>
-        <div className="tp-cards-2x2">
-          {BUSY_CARDS.map((card, i) => (
-            <article key={card.title} className="tp-busy-card tp-glow tp-reveal" style={{ animationDelay: `${(i % 2) * 80}ms` }}>
-              <div className="tp-busy-visual"><pre>{card.visual}</pre></div>
-              <div className="tp-busy-body">
-                <h3>{card.title}</h3>
-                <p>{card.body}</p>
-              </div>
-            </article>
-          ))}
-        </div>
+        <BusyCards walkthroughCount={walkthroughCount} collectionCount={COLLECTIONS.length} />
       </section>
 
-      {/* LIMITS */}
-      <section className="tp-wrap tp-split" aria-label="Your pace, your rules">
+      {/* LIMITS + PLAYGROUND DEMO */}
+      <section className="tp-wrap tp-split tp-limits-split" aria-label="Your pace, your rules">
         <div className="tp-reveal">
           <h2 className="tp-serif tp-h2">You set the pace.<br />It stays behind it.</h2>
           <p className="tp-lead" style={{ marginTop: 22, maxWidth: 520 }}>
             Set your guardrails once. Anything past them — spoilers, unearned solutions,
             answers before effort — waits for you, every single time.
           </p>
+          <div style={{ marginTop: 28 }}>
+            <LimitsDemo walkthroughCount={walkthroughCount} animationCount={animationCount} />
+          </div>
         </div>
-        <LimitsDemo walkthroughCount={walkthroughCount} animationCount={animationCount} />
+        <PlaygroundDemo />
       </section>
 
       {/* WORKS WHERE */}
@@ -272,30 +215,6 @@ export default function TestPilotPage() {
             <div className="tp-stat-num">{COLLECTIONS.length}</div>
             <div className="tp-stat-label">pattern collections, no login needed</div>
           </div>
-        </div>
-      </section>
-
-      {/* TIERS */}
-      <section className="tp-section tp-wrap" style={{ paddingTop: 0 }}>
-        <div className="tp-center tp-reveal">
-          <h2 className="tp-serif tp-h2">Simple ways in,<br />all of them free</h2>
-          <p className="tp-lead" style={{ maxWidth: 600, margin: '20px auto 0' }}>
-            Start as a guest. Add an account when you want saves and your own corner.
-          </p>
-        </div>
-        <div className="tp-tiers">
-          {TIERS.map((tier, i) => (
-            <article key={tier.name} className={`tp-tier tp-glow tp-reveal${tier.featured ? ' featured' : ''}`} style={{ animationDelay: `${i * 80}ms` }}>
-              {'badge' in tier && tier.badge ? <span className="tp-tier-badge">{tier.badge}</span> : null}
-              <h3>{tier.name}</h3>
-              <p className="tp-tier-sub">{tier.tagline}</p>
-              <p className="tp-tier-price">{tier.price} <small>{tier.per}</small></p>
-              <ul>
-                {tier.features.map((f) => <li key={f}>{f}</li>)}
-              </ul>
-              <Link className={tier.featured ? 'tp-btn-dark' : 'tp-btn-ghost'} href={tier.cta.href}>{tier.cta.label}</Link>
-            </article>
-          ))}
         </div>
       </section>
 

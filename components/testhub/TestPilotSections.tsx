@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
 export type QueueProblem = {
@@ -258,6 +258,107 @@ export function FaqAccordion() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+
+// Automated playground demo for the limits section: a video-like loop
+// solving Target Pair Match step by step (code appears, input lands,
+// the dry run checks pairs, output lands). Plays only while in view;
+// reduced-motion rests on the finished frame. Own code, no video file.
+const PG_CODE = [
+  'Scanner sc = new Scanner(System.in);',
+  'int[] nums = {2, 7, 11, 15};',
+  'int target = 9;',
+  'for (int i = 0; i < nums.length; i++)',
+  '  for (int j = i + 1; j < nums.length; j++)',
+  '    if (nums[i] + nums[j] == target)',
+  '      System.out.println(i + " " + j);',
+];
+const PG_STATUS = ['typing…', 'input ready', 'running…', 'checking pairs…', 'done ✓'];
+const PG_STAGE = [0, 1, 2, 2, 3];
+const PG_CELLS = ['2', '7', '11', '15'];
+
+export function PlaygroundDemo() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries[0]?.isIntersecting ?? false),
+      { threshold: 0.25, rootMargin: '0px 0px -8% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const t = window.setTimeout(() => setStep(4), 0);
+      return () => window.clearTimeout(t);
+    }
+    const durations = [1500, 1400, 1700, 1700, 2400];
+    const t = window.setTimeout(() => {
+      setStep((prev) => (prev >= 4 ? 0 : prev + 1));
+    }, durations[step] ?? 1600);
+    return () => window.clearTimeout(t);
+  }, [inView, step]);
+
+  const stage = PG_STAGE[step] ?? 0;
+
+  return (
+    <div ref={ref} className="tp-pg tp-reveal" role="img" aria-label="Animated playground demo solving Target Pair Match: code is typed, input is entered, pairs are checked, and the output 0 1 appears.">
+      <div className="tp-pg-head">
+        <span className="tp-pg-file"><i aria-hidden="true" /> Playground · TargetPairMatch.java</span>
+        <span className={`tp-pg-status${step === 4 ? ' done' : step >= 2 ? ' run' : ''}`}>{PG_STATUS[step]}</span>
+        <span className={`tp-pg-run${step >= 2 && step < 4 ? ' pulsing' : ''}`} aria-hidden="true">▶ Run</span>
+      </div>
+
+      <div className="tp-pg-code" aria-hidden="true">
+        {PG_CODE.map((line, i) => (
+          <p key={i} className={`tp-pg-line${step >= 1 && i <= step + 1 ? ' on' : ''}${i === step + 1 ? ' cur' : ''}`}>
+            <span className="tp-pg-ln">{i + 1}</span>
+            <code>{line}</code>
+            {i === step + 1 && step < 4 ? <span className="tp-pg-caret" /> : null}
+          </p>
+        ))}
+      </div>
+
+      <div className="tp-pg-mid">
+        <div className={`tp-pg-box${step >= 1 ? ' on' : ''}`} aria-hidden="true">
+          <span className="tp-pg-boxlabel">stdin</span>
+          <code>2 7 11 15 ⏎ 9</code>
+        </div>
+        <div className="tp-pg-box" aria-hidden="true">
+          <span className="tp-pg-boxlabel">dry run</span>
+          <span className="tp-pg-cells">
+            {PG_CELLS.map((v, c) => (
+              <span key={v} className={`tp-pg-cell${step >= 2 && c === 0 ? ' i' : ''}${step >= 3 && c === 1 ? ' j found' : ''}`}>
+                {v}
+              </span>
+            ))}
+          </span>
+          <span className={`tp-pg-sum${step >= 3 ? ' on' : ''}`}>2 + 7 = 9 ✓</span>
+        </div>
+      </div>
+
+      <div className={`tp-pg-out${step >= 4 ? ' on' : ''}`} aria-hidden="true">
+        <span className="tp-pg-boxlabel">output</span>
+        <code>{step >= 4 ? '0 1' : '·'}</code>
+      </div>
+
+      <div className="tp-pg-steps" aria-hidden="true">
+        {['Hint', 'Code', 'Dry run', 'Output'].map((label, i) => (
+          <span key={label} className={`tp-pg-step${i <= stage ? ' on' : ''}`}>
+            <i /> {label}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
