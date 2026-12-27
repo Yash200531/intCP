@@ -719,7 +719,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                 ) : null}
               </div>
               {detail?.failureContext ? (
-                <div className="mt-2.5 rounded-lg border border-hairline bg-surface-pearl px-3 py-2">
+                <div className="mt-2.5 max-h-[340px] overflow-y-auto rounded-lg border border-hairline bg-surface-pearl px-3 py-2">
                   <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted-48">
                     Playground failure
                   </p>

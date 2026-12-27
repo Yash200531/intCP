@@ -879,8 +879,11 @@ export default function JavaPlayground({
 
   // Failure report (support inbox): shown only for a current failed run
   // (hidden once the code changes, when the result is stale) or an
-  // engine-load failure. The summary is truncated error text only -
-  // never the user's code. Nothing renders on successful runs.
+  // engine-load failure. Nothing renders on successful runs. Sending
+  // auto-attaches the ran code, stdin, output/error, timings and
+  // browser/device info as the thread failure context (each section
+  // clipped below; lib/inbox.ts caps the total at 12000 chars and
+  // open threads by source at 2 general + 3 playground = 5 total).
   const currentRunFailed = Boolean(result && !result.ok && !resultStale);
   const failureText =
     engineFailed ??
@@ -926,9 +929,76 @@ export default function JavaPlayground({
     setReportOpen(true);
   }
 
+  function clipSection(text: string, max: number): string {
+    const trimmed = text.trim();
+    if (trimmed.length <= max) return trimmed;
+    return trimmed.slice(0, max) + '\n…[truncated]';
+  }
+
+  // Auto-attached diagnostics for a failure report: everything support
+  // needs to reproduce the failure without asking the user to retype
+  // it. Every section is clipped; the server enforces the total cap
+  // and the 3-open-reports limit (see lib/inbox.ts).
+  function buildFailureContext(): string {
+    const nav =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & {
+            userAgentData?: { platform?: string };
+            connection?: { effectiveType?: string };
+          })
+        : null;
+    const timingParts = [
+      runChip.elapsedMs !== undefined
+        ? `total ${formatMs(runChip.elapsedMs) ?? 'unknown'}`
+        : null,
+      formatMs(result?.compileMs) ? `compile ${formatMs(result?.compileMs)}` : null,
+      formatMs(result?.generateMs) ? `generate ${formatMs(result?.generateMs)}` : null,
+      formatMs(result?.runMs) ? `run ${formatMs(result?.runMs)}` : null,
+      formatMs(engineLoadMs) ? `engine load ${formatMs(engineLoadMs)}` : null,
+    ].filter(Boolean);
+    const deviceParts = nav
+      ? [
+          nav.userAgent,
+          nav.userAgentData?.platform ? `platform ${nav.userAgentData.platform}` : null,
+          nav.platform ? `os ${nav.platform}` : null,
+          nav.language ? `language ${nav.language}` : null,
+          `viewport ${window.innerWidth}x${window.innerHeight}`,
+          `screen ${window.screen.width}x${window.screen.height}`,
+          `devicePixelRatio ${window.devicePixelRatio}`,
+          `online ${nav.onLine ? 'yes' : 'no'}`,
+          `touchPoints ${nav.maxTouchPoints}`,
+          nav.connection?.effectiveType ? `connection ${nav.connection.effectiveType}` : null,
+        ].filter(Boolean)
+      : [];
+    const sections: Array<[string, string]> = [
+      ['Failure', clipSection(failureText ?? 'The run failed.', 2000)],
+      ['Timings', timingParts.join('; ') || 'unknown'],
+    ];
+    if (result?.timedOut) {
+      sections.push(['Timed out', 'yes (stopped by the 20 second limit)']);
+    }
+    if (result && typeof result.exitCode === 'number') {
+      sections.push(['Exit code', String(result.exitCode)]);
+    }
+    sections.push(
+      ['Browser/device', deviceParts.join(' | ') || 'unknown'],
+      ['Code', clipSection(code, 6000) || '(empty)'],
+      ['Stdin (test input)', clipSection(input, 2000) || '(empty)'],
+      ['Output (stdout)', clipSection(result?.stdout ?? '', 2500) || '(empty)'],
+    );
+    const stderrText = clipSection(result?.stderr ?? '', 2000);
+    if (stderrText) sections.push(['Error output (stderr)', stderrText]);
+    const header = [
+      'Playground failure report',
+      `Reported: ${new Date().toISOString()}`,
+      `Kind: ${engineFailed ? 'engine load failure' : 'run failure'}`,
+      `Page: ${typeof window !== 'undefined' ? window.location.pathname : '/playground'}`,
+    ].join('\n');
+    return [header, ...sections.map(([label, value]) => `${label}:\n${value}`)].join('\n\n');
+  }
+
   async function sendFailureReport(draft: string) {
-    const context = (failureText ?? '').trim();
-    const failureContext = context.length > 800 ? context.slice(0, 800) : context;
+    const failureContext = buildFailureContext();
     const res = await fetch('/api/support', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1313,7 +1383,7 @@ reportComposerOpen ? (
     <div className="min-w-0 flex-1">
       <p className="m-0 text-sm font-medium text-ink">Having any issues? Write to us</p>
       <p className="m-0 mt-0.5 text-xs leading-relaxed text-ink-muted-80">
-        Tell us what failed — we reply in your Yours inbox, and the admin gets an email notice.
+        Tell us what failed — we reply in your Yours inbox, and the admin gets an email notice. Your code, stdin, output and timings are attached automatically so we can reproduce it.
       </p>
     </div>
     <SlingButton

@@ -36,9 +36,12 @@ import {
  * SUPPORT_MESSAGE_MAX_CHARS (4000) hard body-size sanity cap, so
  * one giant token cannot bypass the word limit; admin replies
  * are unlimited (no word or character cap); failure context
- * capped at 800 chars (the playground sends truncated error
- * text only - never the user's code),
- * and a per-sender send cap (30 messages/hour) reusing the count-based
+ * capped at 12000 chars (playground-failure reports auto-attach the
+ * ran code, stdin, output/error, timings and browser/device info so
+ * support can reproduce the failure); open threads are capped by
+ * source at 2 general/yours plus 3 playground-failure (5 total per
+ * user), and a per-sender
+ * send cap (30 messages/hour) reusing the count-based
  * guard pattern from lib/auth-guard.ts. Send paths run inside one
  * transaction holding a per-sender advisory lock (plus a row lock on
  * the thread), so the count checks and the insert are atomic - parallel
@@ -49,12 +52,25 @@ import {
 export const SUPPORT_NOTICE_EMAIL = "yashsendit@gmail.com";
 const MAX_BODY_CHARS = SUPPORT_MESSAGE_MAX_CHARS;
 const MAX_BODY_WORDS = SUPPORT_MESSAGE_MAX_WORDS;
-const MAX_FAILURE_CONTEXT_CHARS = 800;
+// Playground failure reports auto-attach code/stdin/output, so the
+// context cap is roomy; the playground client clips each section
+// well below it and this server slice stays the hard backstop.
+const MAX_FAILURE_CONTEXT_CHARS = 12_000;
 const MAX_MESSAGES_PER_HOUR = 30;
 // Anti-abuse: at most this many user messages per thread since the last
 // admin reply (the opening message counts as the first). Enforced here
 // server-side; the composer mirror in SupportInbox only reflects it.
 export const USER_MESSAGE_LIMIT = 2;
+// Open-thread caps by source: at most 2 general/yours threads and
+// 3 playground-failure report threads per user at once (5 total).
+// Each thread keeps its own 2-message allowance at 75 words per
+// user message (fresh 2 after an admin reply; admin replies are
+// unlimited), so at most 10 user messages across all open threads.
+// Resolving a thread frees its slot in its source cap.
+export const MAX_OPEN_GENERAL_SUPPORT_THREADS = 2;
+export const MAX_OPEN_PLAYGROUND_REPORTS = 3;
+export const MAX_OPEN_SUPPORT_THREADS =
+  MAX_OPEN_GENERAL_SUPPORT_THREADS + MAX_OPEN_PLAYGROUND_REPORTS;
 const PREVIEW_CHARS = 140;
 
 export class SupportError extends Error {
@@ -238,6 +254,44 @@ async function enforceUserMessageLimit(client: DbClient, threadId: string): Prom
   if (count >= USER_MESSAGE_LIMIT) {
     throw new SupportError(
       "You've sent 2 messages while waiting for our reply. Please wait for our reply before sending more.",
+      429,
+    );
+  }
+}
+
+async function enforceOpenThreadCaps(
+  client: DbClient,
+  userId: string,
+  source: string | null,
+): Promise<void> {
+  const result = await client.query(
+    `select
+       count(*)::int as total,
+       count(*) filter (where source = 'playground-failure')::int as playground,
+       count(*) filter (where coalesce(source, '') <> 'playground-failure')::int as general
+     from "supportThread"
+     where "userId" = $1 and status <> 'resolved'`,
+    [userId],
+  );
+  const row = (result.rows[0] ?? {}) as Record<string, unknown>;
+  const total = Number(row.total ?? 0);
+  const playground = Number(row.playground ?? 0);
+  const general = Number(row.general ?? 0);
+  if (source === "playground-failure" && playground >= MAX_OPEN_PLAYGROUND_REPORTS) {
+    throw new SupportError(
+      "You already have 3 open playground reports. Please wait for replies in your inbox before sending another playground report.",
+      429,
+    );
+  }
+  if (source !== "playground-failure" && general >= MAX_OPEN_GENERAL_SUPPORT_THREADS) {
+    throw new SupportError(
+      "You already have 2 open support threads. Please wait for replies in your inbox before starting another one.",
+      429,
+    );
+  }
+  if (total >= MAX_OPEN_SUPPORT_THREADS) {
+    throw new SupportError(
+      "You already have 5 open support threads. Please wait for replies in your inbox before starting another one.",
       429,
     );
   }
@@ -524,6 +578,7 @@ export async function createUserThread(
     await client.query("begin");
     await lockSupportSender(client, user.id);
     await enforceSendCap(client, user.id);
+    await enforceOpenThreadCaps(client, user.id, source);
     await client.query(
       'insert into "supportThread" (id, "userId", subject, source, "failureContext") values ($1, $2, $3, $4, $5)',
       [threadId, user.id, subject, source, failureContext],

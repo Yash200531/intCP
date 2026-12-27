@@ -15,8 +15,11 @@ import {
  * The signed-in user's own support inbox (Yours panel + playground
  * failure reports). Session required for both methods: guests get 401.
  * The user identity always comes from the verified Better Auth session,
- * never from the request body. Failure context is truncated error text
- * only (capped in lib/inbox.ts) - the playground never sends user code.
+ * never from the request body. Playground failure reports auto-attach
+ * the ran code, stdin, output/error, timings and browser/device info
+ * as failure context (capped in lib/inbox.ts). Open threads are
+ * capped by source in lib/inbox.ts: 2 general/yours, 3 playground
+ * reports, 5 total per user.
  */
 
 export const runtime = "nodejs";
