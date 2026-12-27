@@ -16,6 +16,15 @@ import GhostComposer from './GhostComposer';
  * Data comes from /api/support (user) and /api/admin/inbox (admin);
  * both return the same normalized thread shapes. Opening a thread
  * marks it read on the viewer's side server-side.
+ *
+ * Live updates: while the tab is open the panel quietly re-checks the
+ * list every 10 seconds (and at once on regaining focus), fetching
+ * the open thread only when it changed on the server. A new reply
+ * from the other side therefore appears on its own in both the user
+ * inbox and the admin panel - no manual page refresh. Background
+ * polls never touch composer drafts, never yank the scroll position
+ * of someone reading higher up, and stand down while a send or a
+ * status action is in flight.
  */
 
 interface MessageView {
@@ -79,6 +88,18 @@ function initials(name: string): string {
 }
 
 const USER_MESSAGE_LIMIT = 2;
+
+const POLL_INTERVAL_MS = 10_000;
+
+function threadSignature(thread: ThreadSummary): string {
+  return [
+    thread.updatedAt,
+    thread.lastMessageAt ?? '',
+    thread.status,
+    thread.rating ?? '',
+    thread.lastMessagePreview ?? '',
+  ].join('|');
+}
 
 function statusLabel(status: string): string {
   if (status === 'resolved') return 'Resolved';
@@ -151,6 +172,18 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   const [confirmCleanup, setConfirmCleanup] = useState<'clear' | 'delete' | null>(null);
   const [cleanupBusy, setCleanupBusy] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
+  // Live-polling guards: the latest selection (to notice a mid-poll
+  // thread switch), sends/actions currently in flight (polls stand
+  // down instead of overwriting their fresh results), whether a poll
+  // is already running, whether the reader sits near the bottom of
+  // the open thread (only then does a new message auto-scroll), and
+  // the list signature last applied (unchanged polls skip re-render).
+  const selectedIdRef = useRef<string | null>(null);
+  const mutationsInFlightRef = useRef(0);
+  const pollingRef = useRef(false);
+  const nearBottomRef = useRef(true);
+  const prevThreadRef = useRef<{ id: string | null; count: number }>({ id: null, count: 0 });
+  const listSignatureRef = useRef('');
 
   const unreadTotal = threads.reduce((sum, t) => sum + t.unreadForViewer, 0);
 
@@ -190,11 +223,100 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   }, [fetchList]);
 
   useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useEffect(() => {
+    listSignatureRef.current =
+      threads.map((t) => `${threadSignature(t)}#${t.unreadForViewer}`).join(';');
+  }, [threads]);
+
+  const detailSignature = detail ? threadSignature(detail) : '';
+
+  // One quiet background check: refresh the list, and pull the open
+  // thread only when its server signature actually changed. Drafts
+  // live in separate state and the reply composer keeps its key, so
+  // a half-typed reply survives; failures keep the last good data.
+  const pollOnce = useCallback(async () => {
+    if (pollingRef.current || mutationsInFlightRef.current > 0) return;
+    if (document.visibilityState !== 'visible') return;
+    pollingRef.current = true;
+    try {
+      const list = await fetchList();
+      // A send or action started while this poll was in flight: its
+      // own fresh result wins, so drop this older snapshot.
+      if (mutationsInFlightRef.current > 0) return;
+      const listSig = list
+        .map((t) => `${threadSignature(t)}#${t.unreadForViewer}`)
+        .join(';');
+      if (listSig !== listSignatureRef.current) {
+        listSignatureRef.current = listSig;
+        setThreads(list);
+        setLoadError(null);
+      }
+      const selId = selectedIdRef.current;
+      if (!selId) return;
+      const summary = list.find((t) => t.id === selId);
+      if (!summary) {
+        // Deleted on the other side while open here.
+        setDetail(null);
+        setSelectedId(null);
+        return;
+      }
+      if (threadSignature(summary) === detailSignature) return;
+      const res = await fetch(`${base}/${selId}`, { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      const thread = data?.thread as ThreadDetail | undefined;
+      if (!thread) return;
+      if (mutationsInFlightRef.current > 0 || selectedIdRef.current !== selId) return;
+      setDetail(thread);
+      setThreads((current) =>
+        current.map((t) => (t.id === selId ? { ...t, unreadForViewer: 0 } : t)),
+      );
+    } catch {
+      // Silent background failure: keep what is on screen and let
+      // the next tick retry.
+    } finally {
+      pollingRef.current = false;
+    }
+  }, [base, detailSignature, fetchList]);
+
+  useEffect(() => {
+    const tick = () => void pollOnce();
+    const interval = window.setInterval(tick, POLL_INTERVAL_MS);
+    const onWake = () => {
+      if (document.visibilityState === 'visible') void pollOnce();
+    };
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('focus', onWake);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('focus', onWake);
+    };
+  }, [pollOnce]);
+
+  // Scroll to the newest message when a thread opens, and when a new
+  // message lands while the reader is already near the bottom. A
+  // reader scrolled up into history is left exactly where they are.
+  useEffect(() => {
     const el = messagesRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [detail?.messages.length, selectedId]);
+    if (!el) return;
+    const count = detail?.messages.length ?? 0;
+    const currentId = detail?.id ?? selectedId;
+    if (prevThreadRef.current.id !== currentId) {
+      el.scrollTop = el.scrollHeight;
+      nearBottomRef.current = true;
+    } else if (count > prevThreadRef.current.count && nearBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+    prevThreadRef.current = { id: currentId, count };
+  }, [detail?.messages.length, detail?.id, selectedId]);
 
   async function openThread(id: string) {
+    selectedIdRef.current = id;
+    mutationsInFlightRef.current += 1;
     setSelectedId(id);
     setDetail(null);
     setDetailLoading(true);
@@ -216,6 +338,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
       setLoadError('This conversation could not be loaded.');
     } finally {
       setDetailLoading(false);
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
     }
   }
 
@@ -252,6 +375,8 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   }
 
   async function sendNew(draft: string) {
+    mutationsInFlightRef.current += 1;
+    try {
     const res = await fetch(base, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -263,10 +388,15 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
     if (!thread) throw new Error('Message sent but could not be loaded. It is saved in your inbox.');
     setComposingNew(false);
     applyReturnedThread(thread, true);
+    } finally {
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
+    }
   }
 
   async function sendReply(draft: string) {
     if (!selectedId) return;
+    mutationsInFlightRef.current += 1;
+    try {
     const res = await fetch(`${base}/${selectedId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -277,6 +407,9 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
     const thread = data.thread as ThreadDetail | undefined;
     if (!thread) throw new Error('Message sent but could not be loaded. Refresh to see it.');
     applyReturnedThread(thread, true);
+    } finally {
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
+    }
   }
 
   async function postThreadAction(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -293,6 +426,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   async function doStatus(action: 'resolve' | 'reopen' | 'investigating') {
     if (!detail || statusBusy) return;
     setStatusBusy(true);
+    mutationsInFlightRef.current += 1;
     try {
       const data = await postThreadAction({ action });
       const thread = data.thread as ThreadDetail | undefined;
@@ -302,12 +436,14 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
       setLoadError('Status could not be updated.');
     } finally {
       setStatusBusy(false);
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
     }
   }
 
   async function doCleanup(kind: 'clear' | 'delete') {
     if (!detail || cleanupBusy || detail.status !== 'resolved') return;
     setCleanupBusy(true);
+    mutationsInFlightRef.current += 1;
     try {
       const data = await postThreadAction({ action: kind === 'clear' ? 'clear_history' : 'delete_thread' });
       if (kind === 'delete') {
@@ -324,12 +460,14 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
       setLoadError(kind === 'clear' ? 'History could not be cleared.' : 'Thread could not be deleted.');
     } finally {
       setCleanupBusy(false);
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
     }
   }
 
   async function submitRating(stars: number) {
     if (!detail || ratingBusy || detail.status !== 'resolved') return;
     setRatingBusy(true);
+    mutationsInFlightRef.current += 1;
     setRatingError(null);
     try {
       const data = await postThreadAction({ action: 'rate', rating: stars });
@@ -340,6 +478,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
       setRatingError(error instanceof Error && error.message ? error.message : 'Rating could not be saved.');
     } finally {
       setRatingBusy(false);
+      mutationsInFlightRef.current = Math.max(0, mutationsInFlightRef.current - 1);
     }
   }
 
@@ -597,7 +736,15 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
               </p>
             ) : detail ? (
               <>
-                <div ref={messagesRef} className="max-h-[380px] space-y-4 overflow-y-auto bg-surface-pearl px-4 py-4">
+                <div
+                  ref={messagesRef}
+                  onScroll={(event) => {
+                    const el = event.currentTarget;
+                    nearBottomRef.current =
+                      el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+                  }}
+                  className="max-h-[380px] space-y-4 overflow-y-auto bg-surface-pearl px-4 py-4"
+                >
                   {detail.messages.length === 0 ? (
                     <p className="m-0 py-6 text-center text-sm text-ink-muted-80">
                       History cleared. No messages in this thread.
