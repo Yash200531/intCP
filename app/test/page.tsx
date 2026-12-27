@@ -326,7 +326,7 @@ export default function TestPilotPage() {
 
       {/* FOOTER WORD */}
       <div className="tp-wrap">
-        <DotMorph className="tp-footer-word" texts={['intCP']} holdSeconds={6} step={5} />
+        <DotMorph className="tp-footer-word" texts={['intCP']} holdSeconds={6} step={5} glyphScale={0.82} />
         <div className="tp-footer-line">
           <span>© 2026 intCP. Built for people who like the final say.</span>
           <span>Thought processes, not solutions.</span>

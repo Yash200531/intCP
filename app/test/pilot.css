@@ -33,6 +33,11 @@
 }
 .tp-btn-text:hover { text-decoration: underline; text-underline-offset: 4px; }
 
+/* The site stylesheet paints bare links terracotta — pilot buttons keep
+   their own ink-on-dark / ink-on-light colours inside this root. */
+.tp-root a.tp-btn-dark, .tp-root a.tp-solve-btn { color: #fffdf8 !important; text-decoration: none; }
+.tp-root a.tp-btn-text, .tp-root a.tp-btn-ghost { color: var(--tp-ink) !important; }
+
 /* hero */
 .tp-hero { padding: 56px 0 90px; }
 .tp-hero-canvas { width: min(560px, 88vw); height: 330px; margin: 0 auto; display: block; }
@@ -168,7 +173,7 @@
 
 /* cta + footer word */
 .tp-cta { padding: 110px 0 90px; text-align: center; }
-.tp-footer-word { width: min(1080px, 92vw); height: 210px; margin: 10px auto 0; display: block; }
+.tp-footer-word { width: min(1080px, 92vw); height: 300px; margin: 10px auto 0; display: block; }
 .tp-footer-line { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--tp-muted); font-size: 14.5px; padding: 18px 0 42px; border-top: 1px solid var(--tp-line); margin-top: 8px; }
 .tp-pilot-note { text-align: center; color: var(--tp-muted); font-size: 13.5px; padding-bottom: 34px; }
 
@@ -181,7 +186,7 @@
   .tp-works-grid { grid-template-columns: repeat(2, 1fr); }
   .tp-tiers { grid-template-columns: 1fr; }
   .tp-hero-canvas { height: 250px; }
-  .tp-footer-word { height: 140px; }
+  .tp-footer-word { height: 170px; }
 }
 @media (max-width: 560px) {
   .tp-works-grid { grid-template-columns: 1fr; }

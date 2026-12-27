@@ -7,6 +7,7 @@ type DotMorphProps = {
   className?: string;
   holdSeconds?: number;
   step?: number;
+  glyphScale?: number;
 };
 
 const SPECK_COLORS = ['#e56aa0', '#3fbf8f', '#5b8def', '#e8a13c', '#e05d4d'];
@@ -14,7 +15,7 @@ const SPECK_COLORS = ['#e56aa0', '#3fbf8f', '#5b8def', '#e8a13c', '#e05d4d'];
 type Pt = { x: number; y: number };
 type Dot = Pt & { vx: number; vy: number; tx: number; ty: number; shade: number; speck: number; phase: number };
 
-export default function DotMorph({ texts, className, holdSeconds = 5.5, step = 7 }: DotMorphProps) {
+export default function DotMorph({ texts, className, holdSeconds = 5.5, step = 7, glyphScale = 0.68 }: DotMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function DotMorph({ texts, className, holdSeconds = 5.5, step = 7
       off.height = Math.max(2, h);
       const octx = off.getContext('2d');
       if (!octx) return [];
-      let size = h * 0.68;
+      let size = h * glyphScale;
       const setFont = () => { octx.font = `600 ${Math.floor(size)}px Georgia, serif`; };
       setFont();
       while (octx.measureText(text).width > w * 0.94 && size > 14) { size *= 0.92; setFont(); }
@@ -134,7 +135,7 @@ export default function DotMorph({ texts, className, holdSeconds = 5.5, step = 7
       raf = requestAnimationFrame(loop);
     }
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
-  }, [texts, holdSeconds, step]);
+  }, [texts, holdSeconds, step, glyphScale]);
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" role="presentation" />;
 }
