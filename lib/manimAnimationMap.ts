@@ -52,6 +52,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'one-step-to-divisible-by-three': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.OneStepDivisibleScene })),
   'good-pairs-across-two-arrays': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.GoodPairsScene })),
   'bouncing-ball-in-a-queue': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.BouncingBallScene })),
+  'cyclic-shift-cipher': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.CyclicShiftCipherScene })),
+  'coin-game-last-move': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.CoinGameLastMoveScene })),
+  'tallest-triangle-you-can-build': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.TallestTriangleScene })),
+  'snake-through-the-matrix': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.SnakeThroughMatrixScene })),
+  'multiply-the-smallest-k-times': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.MultiplySmallestScene })),
 };
 
 export function hasManimScene(slug: string): boolean {
