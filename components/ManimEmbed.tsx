@@ -3,6 +3,23 @@ import { getManimByProblemSlug } from '@/lib/manim';
 import ManimPlayer from '@/components/manim/ManimPlayer';
 
 /**
+ * Spoken lines for the second Cyclic teaching cut only, from the
+ * lispking/video-skills teaching script shape (short spoken sentences:
+ * intro, one line per core step, one-line summary) timed to that
+ * scene's shots. ManimPlayer speaks them with browser speechSynthesis
+ * synced to play/pause/seek -- no audio file is saved or downloaded.
+ * The first (manim_skill) embed above stays silent.
+ */
+const CYCLIC_TEACHER_NARRATION = [
+  { start: 0.8, text: 'Read every letter three places ahead.' },
+  { start: 3.2, text: 'Position zero reads three ahead, to t.' },
+  { start: 5.8, text: 'Position one jumps past the end, wraps to d.' },
+  { start: 8.4, text: 'Next, position two reads a.' },
+  { start: 11.0, text: 'Then position three reads r.' },
+  { start: 13.4, text: 'Answer is tdar. Wrap around with modulo.' },
+];
+
+/**
  * The Manim intuition animation for a walkthrough, shown above the
  * written steps. It is drawn live in the browser by ManimPlayer (no
  * video file). It complements — never replaces — the step-by-step
@@ -55,13 +72,15 @@ export default function ManimEmbed({ slug }: { slug: string }) {
         <p className="mb-5 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
           The same problem in a slower teaching cut — a short intro, then one
           read per shot with pauses between steps, so each wrap-around is easy
-          to follow. Also rendered live in your browser, no video file.
+          to follow. Spoken narration follows each shot (speaker button to
+          mute). Also rendered live in your browser, no video or audio file.
         </p>
         <div className="docs-card overflow-hidden bg-black p-0">
           <ManimPlayer
             slug="cyclic-shift-cipher-teacher"
             title="Cyclic Shift Cipher — step-by-step teaching cut"
             durationSeconds={16.2}
+            narration={CYCLIC_TEACHER_NARRATION}
           />
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-muted-48">

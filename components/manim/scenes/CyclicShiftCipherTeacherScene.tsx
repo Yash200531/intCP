@@ -14,9 +14,13 @@ import type { ManimSceneProps } from '@/lib/manimAnimationMap';
  * 10-15% edge safe margin on the 1280x720 stage, stepwise reveals
  * that replace the previous shot instead of stacking lines, and
  * slower pacing with think-time between steps. Fade/transform-style
- * transitions only; the skill's TTS/mux/MP4 pipeline is not used --
- * this stays a client-rendered scene like every other intCP Manim.
- * The first (manim_skill) Cyclic scene above it is untouched.
+ * transitions only. The skill's narration script (short spoken lines,
+ * intro -> core steps -> one-line summary, 120-150 words/min) is
+ * honoured by ManimPlayer speaking each shot's line with browser
+ * speechSynthesis, synced to play/pause/seek with a mute toggle --
+ * no saved mp3 or video file, keeping the Dec 20 client-render rule.
+ * The first (manim_skill) Cyclic scene above it is untouched and
+ * silent.
  */
 
 const BLUE = C.blue;

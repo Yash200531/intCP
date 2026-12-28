@@ -1,8 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize, Minimize, Pause, Play, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { manimAnimationMap, type ManimSceneProps } from '@/lib/manimAnimationMap';
 
@@ -84,10 +84,22 @@ const POSTER_TIMES: Record<string, number> = {
   'cyclic-shift-cipher-teacher': 12.2,
 };
 
+/** One spoken line, fired when the timeline reaches `start` seconds. */
+export interface ManimNarrationCue {
+  start: number;
+  text: string;
+}
+
 interface ManimPlayerProps {
   slug: string;
   title: string;
   durationSeconds: number;
+  /**
+   * Optional spoken narration synced to the timeline (browser
+   * speechSynthesis, no audio file). Only the second Cyclic teaching
+   * cut passes this; every other player stays silent exactly as before.
+   */
+  narration?: readonly ManimNarrationCue[];
 }
 
 /**
@@ -98,7 +110,7 @@ interface ManimPlayerProps {
  * scrolls off-screen or the tab is hidden. Scrubbing also lets
  * reduced-motion visitors step through frame by frame.
  */
-export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlayerProps) {
+export default function ManimPlayer({ slug, title, durationSeconds, narration }: ManimPlayerProps) {
   const Scene = dynamicSceneMap[slug];
   const containerRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef(0);
@@ -109,6 +121,20 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
   const [started, setStarted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  const [muted, setMuted] = useState(false);
+  // True only on the client when this player carries narration and the
+  // browser can speak; the server snapshot is false so SSR/hydration agree.
+  const speechSupported = useSyncExternalStore(
+    (onStoreChange) => {
+      if (!narration || !('speechSynthesis' in window)) return () => undefined;
+      window.speechSynthesis.addEventListener('voiceschanged', onStoreChange);
+      return () => window.speechSynthesis.removeEventListener('voiceschanged', onStoreChange);
+    },
+    () => !!narration && 'speechSynthesis' in window,
+    () => false,
+  );
+  const spokenCueRef = useRef(-1);
+  const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const duration = durationSeconds;
   const posterTime = Math.min(POSTER_TIMES[slug] ?? 1.2, duration);
   const sceneTime = started ? time : posterTime;
@@ -135,6 +161,78 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [playing, duration]);
+
+  // Optional narration (second Cyclic teaching cut only): pick a deep
+  // male English voice when the browser offers one, else its default.
+  // Lines are short spoken sentences at a slower rate, per the skill's
+  // 120-150 words/min pacing. Nothing is spoken before Play is pressed:
+  // the cue effect below only runs while playing.
+  useEffect(() => {
+    if (!narration || !('speechSynthesis' in window)) return;
+    const pickVoice = () => {
+      const maleHints = [
+        'male', 'david', 'daniel', 'alex', 'fred', 'george', 'arthur',
+        'brian', 'christopher', 'eric', 'guy', 'roger', 'ryan',
+      ];
+      let best: SpeechSynthesisVoice | null = null;
+      let bestScore = -1;
+      for (const voice of window.speechSynthesis.getVoices()) {
+        if (!voice.lang.toLowerCase().startsWith('en')) continue;
+        const name = voice.name.toLowerCase();
+        let score = 0;
+        maleHints.forEach((hint, i) => {
+          if (name.includes(hint)) score = Math.max(score, 20 - i);
+        });
+        if (voice.default) score += 2;
+        if (voice.localService) score += 1;
+        if (score > bestScore) {
+          bestScore = score;
+          best = voice;
+        }
+      }
+      voiceRef.current = best;
+    };
+    pickVoice();
+    window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+    return () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', pickVoice);
+      window.speechSynthesis.cancel();
+      spokenCueRef.current = -1;
+    };
+  }, [narration]);
+
+  // Pause, mute, scrub-backwards and unmount all stop/current-reset the
+  // voice so the next Play speaks the line for the current shot.
+  useEffect(() => {
+    if (!narration || !('speechSynthesis' in window)) return;
+    if (!playing || muted) {
+      window.speechSynthesis.cancel();
+      spokenCueRef.current = -1;
+    }
+  }, [narration, playing, muted]);
+
+  // Speak the current shot's line when playback crosses into it. A seek
+  // while playing changes the cue index, so the old line is cancelled
+  // and the new shot's line starts instead of a stale queue playing out.
+  useEffect(() => {
+    if (!narration || !playing || muted || !('speechSynthesis' in window)) return;
+    let cueIndex = -1;
+    narration.forEach((cue, i) => {
+      if (time >= cue.start) cueIndex = i;
+    });
+    if (cueIndex < 0 || cueIndex === spokenCueRef.current) return;
+    spokenCueRef.current = cueIndex;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(narration[cueIndex].text);
+    utterance.voice = voiceRef.current;
+    utterance.lang = voiceRef.current?.lang ?? 'en-US';
+    utterance.rate = 0.88;
+    utterance.pitch = 0.85;
+    utterance.volume = 1;
+    synth.resume();
+    synth.speak(utterance);
+  }, [narration, playing, muted, time]);
 
   // Pause when the player leaves the viewport or the tab is hidden,
   // so off-screen animations cost no CPU.
@@ -261,6 +359,17 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
         <span className="shrink-0 font-mono text-xs text-white/70">
           {formatElapsed(started ? time : 0, duration)} / {formatTime(duration)}
         </span>
+        {narration && speechSupported && (
+          <button
+            type="button"
+            onClick={() => setMuted((value) => !value)}
+            aria-label={muted ? `Unmute narration for ${title}` : `Mute narration for ${title}`}
+            aria-pressed={muted}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 motion-reduce:transition-none"
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+        )}
         {fullscreenSupported && (
           <button
             type="button"
