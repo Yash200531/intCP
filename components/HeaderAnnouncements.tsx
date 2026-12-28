@@ -27,7 +27,8 @@ const PANEL_ID = 'header-announcements-panel';
  * announcement slot auto-rotates through the admin announcements
  * in a loop (plain text only, no slot when there are none). It closes on a second click, Esc, an outside click and the
  * parent's route-change reset; the slide is disabled under
- * prefers-reduced-motion (motion-safe only). The config is re-fetched
+ * prefers-reduced-motion (motion-safe only), and rotation never
+ * pauses on hover/focus while the box is open. The config is re-fetched
  * every minute, on window focus and when the tab becomes visible
  * again, so admin edits appear without a manual reload.
  */
@@ -40,7 +41,6 @@ export default function HeaderAnnouncements({
 }) {
   const [data, setData] = useState<PublicAnnouncements | null>(null);
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [opacity, setOpacity] = useState(1);
   const fadeTimer = useRef<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(
@@ -60,6 +60,17 @@ export default function HeaderAnnouncements({
   const announcementCount = announcements.length;
   const activeIndex = announcementCount === 0 ? 0 : Math.min(index, announcementCount - 1);
   const activeAnnouncement = announcements[activeIndex];
+  // Fixed reserved height for the announcement slot, sized once from the
+  // longest current announcement (text-sm leading-snug = 1.25rem/line,
+  // ~36 chars/line assumed so narrow phones still fit). The slot keeps
+  // this exact height while messages rotate, so the box never jumps
+  // between short and long messages; min-height (not a clipping height)
+  // lets a rare longer wrap expand minimally instead of being cut off.
+  const longestAnnouncementLines = announcements.reduce(
+    (max, message) => Math.max(max, Math.ceil(message.length / 36)),
+    1,
+  );
+  const announcementSlotMinHeight = `${Math.min(Math.max(longestAnnouncementLines, 1), 6) * 1.25}rem`;
   const showEntry = signedIn && data?.enabled === true && (welcome.length > 0 || announcementCount > 0);
 
   useEffect(() => {
@@ -130,10 +141,14 @@ export default function HeaderAnnouncements({
   }, [open, onOpenChange]);
 
   // Auto-rotate the single announcement slot while the box is open,
-  // looping back to the first; paused on hover/focus, off for
-  // reduced motion, and inert with fewer than two announcements.
+  // looping back to the first. Rotation never pauses on hover/focus:
+  // the pointer resting over the opened box must not freeze it (that
+  // was the reported stall). Reduced motion only drops the fade, the
+  // messages still advance. Inert with fewer than two announcements.
+  // Deps are primitives only, so a config refetch (new data object,
+  // same count) does not reset the timer.
   useEffect(() => {
-    if (!open || paused || reducedMotion || announcementCount < 2) return;
+    if (!open || announcementCount < 2) return;
     const id = window.setInterval(() => {
       setOpacity(0);
       if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
@@ -145,8 +160,10 @@ export default function HeaderAnnouncements({
     return () => {
       window.clearInterval(id);
       if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
+      // Never leave the slot faded out if cleanup interrupts a fade.
+      setOpacity(1);
     };
-  }, [open, paused, reducedMotion, announcementCount]);
+  }, [open, announcementCount]);
 
   if (!showEntry) return null;
 
@@ -178,10 +195,6 @@ export default function HeaderAnnouncements({
           role="region"
           aria-label="Announcements"
           data-header-announcements
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={() => setPaused(false)}
           className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(92vw,380px)] origin-top-right rounded-2xl border border-hairline bg-canvas p-4 shadow-xl motion-safe:[animation:slideDown_220ms_ease_both] sm:p-5"
         >
           <div className="flex items-center justify-between gap-3">
@@ -218,8 +231,13 @@ export default function HeaderAnnouncements({
                   </span>
                 )}
               </div>
-              {/* Reserved height: the slot keeps its size while messages rotate. */}
-              <div className="min-h-[3.75rem]">
+              {/* Fixed reserved height sized to the longest announcement:
+                  the slot keeps its size while messages rotate. */}
+              <div
+                data-announcement-slot
+                className="overflow-y-auto"
+                style={{ minHeight: announcementSlotMinHeight, maxHeight: '7.5rem' }}
+              >
                 <p
                   key={activeIndex}
                   className="m-0 text-sm leading-snug text-ink"
