@@ -1,0 +1,175 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Megaphone, X } from 'lucide-react';
+import { useSession } from '@/components/auth/useSession';
+
+type PublicAnnouncements = {
+  enabled: boolean;
+  welcomeText: string;
+  announcements: string[];
+};
+
+const REFRESH_MS = 60_000;
+const PANEL_ID = 'header-announcements-panel';
+
+/**
+ * Signed-in header announcements entry.
+ *
+ * Renders nothing until the session resolves authenticated and the
+ * shared announcement config (/api/announcement-settings, admin-
+ * editable at /admin — the same source as the footer banner) reports
+ * enabled content, so signed-out visitors get no entry and no fetch.
+ * Clicking the megaphone toggles a small slide-down box under the
+ * header listing the welcome first, then every announcement as plain
+ * text. It closes on a second click, Esc, an outside click and the
+ * parent's route-change reset; the slide is disabled under
+ * prefers-reduced-motion (motion-safe only). The config is re-fetched
+ * every minute, on window focus and when the tab becomes visible
+ * again, so admin edits appear without a manual reload.
+ */
+export default function HeaderAnnouncements({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [data, setData] = useState<PublicAnnouncements | null>(null);
+  const session = useSession();
+  const signedIn = session.status === 'authenticated' && session.user !== null;
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  const messages =
+    data?.enabled === true
+      ? [data.welcomeText, ...data.announcements].filter((m) => typeof m === 'string' && m.length > 0)
+      : [];
+  const showEntry = signedIn && data?.enabled === true && messages.length > 0;
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    const fetchConfig = () => {
+      fetch('/api/announcement-settings', { credentials: 'same-origin', cache: 'no-store' })
+        .then((res) => (res.ok ? (res.json() as Promise<Partial<PublicAnnouncements>>) : null))
+        .then((json) => {
+          if (cancelled || !json) return;
+          setData({
+            enabled: json.enabled === true,
+            welcomeText: typeof json.welcomeText === 'string' ? json.welcomeText : '',
+            announcements: Array.isArray(json.announcements)
+              ? json.announcements.filter((m): m is string => typeof m === 'string' && m.length > 0)
+              : [],
+          });
+        })
+        .catch(() => {
+          // Keep the last good config on a transient fetch failure.
+        });
+    };
+    fetchConfig();
+    const onFocus = () => fetchConfig();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchConfig();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    const poll = window.setInterval(fetchConfig, REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(poll);
+    };
+  }, [signedIn]);
+
+  // If a refresh disables/empties the content while open, close so a
+  // later re-enable does not pop the box back open on its own.
+  useEffect(() => {
+    if (open && data !== null && !showEntry) onOpenChange(false);
+  }, [open, data, showEntry, onOpenChange]);
+
+  // Esc and outside clicks close; Esc returns focus to the toggle.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const wrap = wrapRef.current;
+      if (wrap && !wrap.contains(event.target as Node)) onOpenChange(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onOpenChange(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onOpenChange]);
+
+  if (!showEntry) return null;
+
+  const close = () => {
+    onOpenChange(false);
+    buttonRef.current?.focus();
+  };
+
+  return (
+    <div ref={wrapRef} className="relative inline-flex">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => onOpenChange(!open)}
+        aria-label="Announcements"
+        aria-expanded={open}
+        aria-controls={PANEL_ID}
+        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-pill border shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+          open
+            ? 'border-primary bg-primary/[0.08] text-primary'
+            : 'border-hairline bg-surface-pearl text-ink hover:border-primary hover:text-primary'
+        }`}
+      >
+        <Megaphone size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id={PANEL_ID}
+          role="region"
+          aria-label="Announcements"
+          data-header-announcements
+          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(92vw,380px)] origin-top-right rounded-2xl border border-hairline bg-canvas p-4 shadow-xl motion-safe:[animation:slideDown_220ms_ease_both] sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="m-0 flex items-center gap-2 text-sm font-semibold text-ink">
+              <Megaphone size={15} aria-hidden="true" className="shrink-0 text-primary" />
+              Announcements
+            </p>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close announcements"
+              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted-80 transition-colors hover:bg-primary/[0.08] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <ul className="m-0 mt-3 flex max-h-[50vh] list-none flex-col gap-3 overflow-y-auto p-0 pr-1">
+            {messages.map((m, i) => (
+              <li key={i} className="border-t border-hairline pt-3 first:border-t-0 first:pt-0">
+                {i === 0 && (
+                  <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-primary">
+                    Welcome
+                  </span>
+                )}
+                <p className="m-0 text-sm leading-snug text-ink">{m}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

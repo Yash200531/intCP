@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import ThemeToggle from '@/components/ThemeToggle';
+import HeaderAnnouncements from '@/components/HeaderAnnouncements';
 import StaggeredMenu from '@/components/reactbits/StaggeredMenu';
 import { useSession } from '@/components/auth/useSession';
 import { authClient } from '@/lib/auth-client';
@@ -45,6 +46,7 @@ export default function Navigation() {
   const { resolvedTheme } = useTheme();
   const session = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [announceOpen, setAnnounceOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
   // Close the menu whenever the route changes (render-time adjustment
@@ -53,6 +55,7 @@ export default function Navigation() {
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setMenuOpen(false);
+    setAnnounceOpen(false);
   }
 
   // Instant menu sign-out: no confirmation step and no artificial delay.
@@ -170,6 +173,13 @@ export default function Navigation() {
             phones, the bordered-pill pair from sm up. The same links
             also live in the menu drawer. */}
         <div className="flex items-center gap-1.5 sm:gap-3">
+          <HeaderAnnouncements
+            open={announceOpen}
+            onOpenChange={(open) => {
+              setAnnounceOpen(open);
+              if (open) setMenuOpen(false);
+            }}
+          />
           {session.status === 'authenticated' && session.user ? (
             <Link
               href="/profile"
@@ -208,7 +218,10 @@ export default function Navigation() {
           <ThemeToggle />
           <StaggeredMenu
             open={menuOpen}
-            onOpenChange={setMenuOpen}
+            onOpenChange={(open) => {
+              setMenuOpen(open);
+              if (open) setAnnounceOpen(false);
+            }}
             items={menuItems}
             socialItems={SOCIAL_ITEMS}
             colors={['var(--primary-focus)', 'var(--primary)']}
