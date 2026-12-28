@@ -20,31 +20,98 @@ const ALL_PATTERNS = Array.from(
   new Set(getAllProblems().flatMap((p) => p.tags))
 ).sort((a, b) => a.localeCompare(b));
 
+const DIFFICULTY_VALUES: DifficultyFilter[] = ['Easy', 'Medium', 'Hard'];
+
+function readFiltersFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const rawDifficulty = params.get('difficulty');
+  const rawPattern = params.get('pattern');
+  return {
+    query: params.get('q')?.slice(0, 100) ?? '',
+    difficulty: (DIFFICULTY_VALUES.includes(rawDifficulty as DifficultyFilter)
+      ? rawDifficulty
+      : '') as DifficultyFilter,
+    pattern:
+      rawPattern && ALL_PATTERNS.includes(rawPattern) ? rawPattern : '',
+  };
+}
+
+function writeFiltersToUrl(
+  query: string,
+  difficulty: DifficultyFilter,
+  pattern: string
+) {
+  const params = new URLSearchParams(window.location.search);
+  if (query) params.set('q', query);
+  else params.delete('q');
+  if (difficulty) params.set('difficulty', difficulty);
+  else params.delete('difficulty');
+  if (pattern) params.set('pattern', pattern);
+  else params.delete('pattern');
+  const search = params.toString();
+  const nextUrl = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
+  const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (nextUrl !== currentUrl) {
+    // replaceState (not a router navigation): no new history entry per
+    // keystroke/click, no scroll jump, and the back button still lands
+    // on this exact filtered URL after a problem round-trip.
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }
+}
+
 export default function ProblemsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('');
   const [patternFilter, setPatternFilter] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  // Filter state lives in the URL (?q=&difficulty=&pattern=) so that
+  // opening a problem and coming back restores the exact same view.
+  // Every change goes through here: React state + URL replace. Empty
+  // filters write no params, so a fresh /problems opens clean and
+  // "Clear all filters" removes the params again.
+  function applyFilters(next: {
+    query?: string;
+    difficulty?: DifficultyFilter;
+    pattern?: string;
+  }) {
+    const query = next.query ?? searchQuery;
+    const difficulty = next.difficulty ?? difficultyFilter;
+    const pattern = next.pattern ?? patternFilter;
+    setSearchQuery(query);
+    setDifficultyFilter(difficulty);
+    setPatternFilter(pattern);
+    writeFiltersToUrl(query, difficulty, pattern);
+  }
+
   function clearSearch() {
-    setSearchQuery('');
+    applyFilters({ query: '' });
     searchInputRef.current?.focus();
   }
+
   useEffect(() => {
-    // Landing from the header search affordance (?q= / #problems-search).
+    // Initial state comes from the URL (arrivals via /problems?q=,
+    // ?pattern=, or back/forward after a problem round-trip). popstate
+    // re-syncs while mounted so browser back/forward between filtered
+    // views also restores the matching state.
+    const syncFromUrl = () => {
+      const filters = readFiltersFromUrl();
+      setSearchQuery(filters.query);
+      setDifficultyFilter(filters.difficulty);
+      setPatternFilter(filters.pattern);
+    };
+    syncFromUrl();
+    // Landing from the header search affordance (#problems-search).
     const raf = requestAnimationFrame(() => {
-      const params = new URLSearchParams(window.location.search);
-      const initialQuery = params.get('q')?.slice(0, 100);
-      const initialPattern = params.get('pattern');
-      if (initialQuery) setSearchQuery(initialQuery);
-      if (initialPattern && ALL_PATTERNS.includes(initialPattern)) {
-        setPatternFilter(initialPattern);
-      }
       if (window.location.hash === '#problems-search') {
         searchInputRef.current?.focus({ preventScroll: false });
       }
     });
-    return () => cancelAnimationFrame(raf);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
   }, []);
 
   const totalProblems = getAllProblems().length;
@@ -57,9 +124,7 @@ export default function ProblemsPage() {
     searchQuery.trim() !== '' || difficultyFilter !== '' || patternFilter !== '';
 
   function clearAllFilters() {
-    setSearchQuery('');
-    setDifficultyFilter('');
-    setPatternFilter('');
+    applyFilters({ query: '', difficulty: '', pattern: '' });
   }
 
   const quickActionClass =
@@ -164,7 +229,7 @@ export default function ProblemsPage() {
             id="problems-search"
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => applyFilters({ query: e.target.value })}
             placeholder="Search by title, number, or pattern..."
             maxLength={100}
             autoComplete="off"
@@ -189,7 +254,7 @@ export default function ProblemsPage() {
           {difficultyOptions.map((option) => (
             <button
               key={option.value}
-              onClick={() => setDifficultyFilter(option.value)}
+              onClick={() => applyFilters({ difficulty: option.value })}
               className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                 difficultyFilter === option.value
                   ? 'bg-primary text-white border-primary'
@@ -206,7 +271,7 @@ export default function ProblemsPage() {
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium text-ink-muted-80 mr-1">Pattern</span>
           <button
-            onClick={() => setPatternFilter('')}
+            onClick={() => applyFilters({ pattern: '' })}
             className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
               patternFilter === ''
                 ? 'bg-primary text-white border-primary'
@@ -219,7 +284,7 @@ export default function ProblemsPage() {
           {ALL_PATTERNS.map((pattern) => (
             <button
               key={pattern}
-              onClick={() => setPatternFilter(pattern)}
+              onClick={() => applyFilters({ pattern })}
               className={`px-3 py-1.5 text-sm rounded-pill border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                 patternFilter === pattern
                   ? 'bg-primary text-white border-primary'
@@ -260,33 +325,31 @@ export default function ProblemsPage() {
               <button
                 type="button"
                 className={quickActionClass}
-                onClick={() => {
-                  setSearchQuery('1');
-                  setDifficultyFilter('');
-                  setPatternFilter('');
-                }}
+                onClick={() =>
+                  applyFilters({ query: '1', difficulty: '', pattern: '' })
+                }
               >
                 Try #1
               </button>
               <button
                 type="button"
                 className={quickActionClass}
-                onClick={() => {
-                  setSearchQuery('Tree');
-                  setDifficultyFilter('');
-                  setPatternFilter('');
-                }}
+                onClick={() =>
+                  applyFilters({ query: 'Tree', difficulty: '', pattern: '' })
+                }
               >
                 Try “Tree”
               </button>
               <button
                 type="button"
                 className={quickActionClass}
-                onClick={() => {
-                  setSearchQuery('Two Pointers');
-                  setDifficultyFilter('');
-                  setPatternFilter('');
-                }}
+                onClick={() =>
+                  applyFilters({
+                    query: 'Two Pointers',
+                    difficulty: '',
+                    pattern: '',
+                  })
+                }
               >
                 Try “Two Pointers”
               </button>
