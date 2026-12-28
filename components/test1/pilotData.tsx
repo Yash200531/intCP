@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   Bell,
   Bookmark,
@@ -63,7 +64,7 @@ export type AccentId = (typeof ACCENTS)[number]['id'];
 
 const AVATAR_COLORS = ['#b45309', '#0369a1', '#047857', '#7c3aed', '#be123c', '#a16207', '#0e7490', '#4d7c0f'];
 
-export function Avatar({ name, className = '' }: { name: string; className?: string }) {
+export function Avatar({ name, className = '', style }: { name: string; className?: string; style?: CSSProperties }) {
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -74,7 +75,7 @@ export function Avatar({ name, className = '' }: { name: string; className?: str
   return (
     <span
       className={`a1-avatar ${className}`}
-      style={{ background: AVATAR_COLORS[hash % AVATAR_COLORS.length] }}
+      style={{ background: AVATAR_COLORS[hash % AVATAR_COLORS.length], ...style }}
       aria-hidden="true"
     >
       {initials}

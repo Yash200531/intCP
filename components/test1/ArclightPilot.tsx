@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   ACCENTS,
+  Avatar,
   COMPARE_GROUPS,
   FAQS,
   LogoMark,
@@ -459,7 +460,7 @@ export default function ArclightPilot({
             “The answer was never the hard part. Seeing why the window had to move was.”
           </p>
           <div className="a1-quote-line">
-            <span className="a1-avatar" style={{ width: 40, height: 40, fontSize: 13, border: 0 }} aria-hidden="true">SW</span>
+            <Avatar name="Sliding Window" style={{ width: 40, height: 40, fontSize: 13, border: 0 }} />
             <span>
               <strong>Sliding Window</strong>
               <small>intCP pattern note</small>
@@ -477,9 +478,7 @@ export default function ArclightPilot({
             <article key={c.id} className="a1-quote-card" data-reveal style={{ transitionDelay: `${(i % 3) * 70}ms` }}>
               <p>{QUOTE_LINES[c.id] ?? c.description}</p>
               <div className="a1-quote-line" style={{ marginTop: 0 }}>
-                <span className="a1-avatar" style={{ width: 38, height: 38, fontSize: 12, border: 0 }} aria-hidden="true">
-                  {c.name.replace('&', '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
-                </span>
+                <Avatar name={c.name} style={{ width: 38, height: 38, fontSize: 12, border: 0 }} />
                 <span>
                   <strong>{c.name}</strong>
                   <small>intCP pattern note · {c.count} walkthroughs</small>

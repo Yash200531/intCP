@@ -83,7 +83,7 @@
 .a1-root [data-reveal].a1-in { opacity: 1; transform: translateY(0); }
 
 /* ---------- floating pill nav ---------- */
-.a1-nav-shell { position: sticky; top: 12px; z-index: 40; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.a1-nav-shell { position: sticky; top: 72px; z-index: 40; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
 .a1-nav {
   pointer-events: auto;
   display: flex; align-items: center; gap: 4px;
@@ -485,3 +485,32 @@
   .a1-appear, .a1-blob-a, .a1-blob-b, .a1-marquee-track { animation: none; }
   .a1-faq-a { transition: none; }
 }
+
+
+/* Site stylesheet paints bare links terracotta — pilot links keep their
+   reference colours inside this root (same fix as the /test pilot). */
+.a1-root a.a1-nav-login { color: #c9c8c4 !important; }
+.a1-root a.a1-eyebrow { color: var(--a1-ink) !important; text-align: left; white-space: nowrap; }
+.a1-root a.a1-mock-search { color: var(--a1-muted) !important; }
+.a1-root a.a1-logo-item { color: inherit !important; }
+.a1-root .a1-footer-col a { color: var(--a1-muted) !important; }
+.a1-root .a1-footer-socials a { color: var(--a1-muted) !important; }
+.a1-root a.a1-search-result { color: var(--a1-ink) !important; }
+.a1-root a.a1-list-row { color: var(--a1-ink) !important; }
+.a1-avatar-stack .a1-avatar + .a1-avatar { margin-left: -6px; }
+
+@media (max-width: 639px) {
+  .a1-eyebrow { font-size: 12.5px; padding: 4px 10px 4px 4px; gap: 6px; }
+  .a1-eyebrow-new { padding: 2px 8px; font-size: 11.5px; }
+  .a1-float-badge { right: auto; left: 12px; bottom: -14px; font-size: 12.5px; white-space: nowrap; }
+  .a1-field-row { flex-wrap: wrap; gap: 2px 10px; }
+  .a1-field-row span:last-child { text-align: right; }
+  .a1-choice-row-fix { display: none; }
+}
+
+/* Grid/flex children must shrink to their track on narrow screens;
+   otherwise nowrap mock content forces the track wider than the viewport. */
+.a1-step > *, .a1-feat-grid-2 > *, .a1-feat-grid-3 > *, .a1-access-grid > *,
+.a1-quote-grid > *, .a1-stats-panel > *, .a1-faq-grid > *, .a1-list-row > * { min-width: 0; }
+.a1-widget-card { min-width: 0; }
+.a1-list-row small { max-width: min(300px, 100%); }
