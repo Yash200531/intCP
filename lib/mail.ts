@@ -434,10 +434,12 @@ export async function sendNewsletterMail(mail: {
  * no endpoint that can trigger this mail, and unverified users never
  * reserve a row, so verification later still sends it once.
  *
- * From no-reply@intcp.online (same sender as verification/reset —
- * Apple SMTP accepts it; welcome@intcp.online is not yet linked as a
- * Send From identity and was rejected with 550 EENVELOPE), BCC
- * welcome@intcp.online (the owner's copy lands in the same iCloud
+ * From welcome@intcp.online (linked as a Send From identity and
+ * verified 28 Dec 2026 — a manual test mail from welcome@ arrived;
+ * before activation it was rejected with 550 EENVELOPE, which is why
+ * the welcome briefly went out from no-reply@). Verification and
+ * password-reset mail still come from no-reply@ (fromAddress()).
+ * BCC welcome@intcp.online (the owner's copy lands in the same iCloud
  * inbox the address belongs to — this welcome carries no secret
  * links, unlike verification/reset mail, which keeps no copies),
  * Reply-To help@.
@@ -445,6 +447,7 @@ export async function sendNewsletterMail(mail: {
  * sign-in can retry; a successful hand-off keeps it forever.
  */
 
+const WELCOME_FROM = "welcome@intcp.online";
 const WELCOME_BCC = "welcome@intcp.online";
 
 let ensureWelcomePromise: Promise<void> | null = null;
@@ -601,7 +604,7 @@ export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
 
     try {
       await transporter.sendMail({
-        from: "intCP <" + fromAddress() + ">",
+        from: "intCP <" + WELCOME_FROM + ">",
         to: email,
         bcc: WELCOME_BCC,
         replyTo: REPLY_TO,
@@ -631,7 +634,7 @@ export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
             subject: "Welcome to intCP",
             text: welcomeText(greetingText),
             html: welcomeHtml(greeting),
-            from: "intCP <" + fromAddress() + ">",
+            from: "intCP <" + WELCOME_FROM + ">",
             bcc: WELCOME_BCC,
             replyTo: REPLY_TO,
           }) + "\n",
