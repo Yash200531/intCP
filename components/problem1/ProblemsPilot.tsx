@@ -15,6 +15,7 @@ import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems
 import ComplexityReveal from '@/components/ComplexityReveal';
 import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complexityReveal';
 import { ACCENTS, LogoMark, type AccentId } from '@/components/test1/pilotData';
+import PilotFooter from '@/components/pilots/PilotFooter';
 
 type DifficultyFilter = '' | 'Easy' | 'Medium' | 'Hard';
 
@@ -439,6 +440,8 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
           </div>
         )}
       </section>
+
+      <PilotFooter />
 
       <p className="a1-pilot-note">
         Pilot page — /problem1. The classic <Link href="/problems">/problems</Link> is unchanged and live.

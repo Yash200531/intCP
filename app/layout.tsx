@@ -61,7 +61,7 @@ export default function RootLayout({
             </SiteChrome>
             <RouteScrollManager />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
-            <SiteChrome>
+            <SiteChrome hideOnPilots>
               <Footer />
             </SiteChrome>
             <Toast />
