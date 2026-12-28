@@ -54,6 +54,7 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'bouncing-ball-in-a-queue': () => import('@/components/manim/scenes/Dec27AcceptedPoolScenes').then((m) => ({ default: m.BouncingBallScene })),
   'cyclic-shift-cipher': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.CyclicShiftCipherScene })),
   'cyclic-shift-cipher-teacher': () => import('@/components/manim/scenes/CyclicShiftCipherTeacherScene').then((m) => ({ default: m.CyclicShiftCipherTeacherScene })),
+  'cyclic-shift-cipher-blend': () => import('@/components/manim/scenes/CyclicShiftCipherBlendScene').then((m) => ({ default: m.CyclicShiftCipherBlendScene })),
   'coin-game-last-move': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.CoinGameLastMoveScene })),
   'tallest-triangle-you-can-build': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.TallestTriangleScene })),
   'snake-through-the-matrix': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.SnakeThroughMatrixScene })),

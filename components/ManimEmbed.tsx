@@ -89,6 +89,36 @@ export default function ManimEmbed({ slug }: { slug: string }) {
         </p>
       </section>
     )}
+
+    {slug === 'cyclic-shift-cipher' && (
+      <section
+        id="manim-video-blend"
+        aria-label="Manim animation: Cyclic Shift Cipher, blended cut"
+        className="mb-14 scroll-mt-24"
+      >
+        <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">
+          Watch once more: the blended cut
+        </h2>
+        <hr className="mb-6 border-hairline" />
+        <p className="mb-5 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
+          A third cut that blends both styles: the smooth border-drawn boxes,
+          gentle highlights and dimming finished letters from the first cut,
+          with the slower one-step-at-a-time teaching pace of the second.
+          Silent, and still rendered live in your browser — no video file.
+        </p>
+        <div className="docs-card overflow-hidden bg-black p-0">
+          <ManimPlayer
+            slug="cyclic-shift-cipher-blend"
+            title="Cyclic Shift Cipher — blended cut"
+            durationSeconds={18}
+          />
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted-48">
+          One read per shot with pauses between steps: t first, then the wrap
+          to d, a and r — and the yellow answer reveals slowly at the end.
+        </p>
+      </section>
+    )}
     </>
   );
 }

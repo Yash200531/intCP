@@ -82,6 +82,7 @@ const POSTER_TIMES: Record<string, number> = {
   'keyboard-that-reverses': 8.0,
   'four-buttons-how-many-lights': 8.0,
   'cyclic-shift-cipher-teacher': 12.2,
+  'cyclic-shift-cipher-blend': 13.2,
 };
 
 /** One spoken line, fired when the timeline reaches `start` seconds. */
