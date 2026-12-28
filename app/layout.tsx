@@ -7,7 +7,6 @@ import Navigation from '@/components/Navigation';
 import RouteScrollManager from '@/components/RouteScrollManager';
 import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
-import AnnouncementBanner from '@/components/AnnouncementBanner';
 import SiteChrome from '@/components/SiteChrome';
 import './globals.css';
 import { cn } from "@/lib/utils";
@@ -62,9 +61,6 @@ export default function RootLayout({
             </SiteChrome>
             <RouteScrollManager />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
-            <SiteChrome>
-              <AnnouncementBanner />
-            </SiteChrome>
             <SiteChrome>
               <Footer />
             </SiteChrome>

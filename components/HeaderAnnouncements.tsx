@@ -11,6 +11,8 @@ type PublicAnnouncements = {
 };
 
 const REFRESH_MS = 60_000;
+const ROTATE_MS = 6_000;
+const FADE_MS = 250;
 const PANEL_ID = 'header-announcements-panel';
 
 /**
@@ -18,11 +20,12 @@ const PANEL_ID = 'header-announcements-panel';
  *
  * Renders nothing until the session resolves authenticated and the
  * shared announcement config (/api/announcement-settings, admin-
- * editable at /admin — the same source as the footer banner) reports
+ * editable at /admin) reports
  * enabled content, so signed-out visitors get no entry and no fetch.
  * Clicking the megaphone toggles a small slide-down box under the
- * header listing the welcome first, then every announcement as plain
- * text. It closes on a second click, Esc, an outside click and the
+ * header: the welcome is pinned at the top and below it a single
+ * announcement slot auto-rotates through the admin announcements
+ * in a loop (plain text only, no slot when there are none). It closes on a second click, Esc, an outside click and the
  * parent's route-change reset; the slide is disabled under
  * prefers-reduced-motion (motion-safe only). The config is re-fetched
  * every minute, on window focus and when the tab becomes visible
@@ -36,16 +39,28 @@ export default function HeaderAnnouncements({
   onOpenChange: (open: boolean) => void;
 }) {
   const [data, setData] = useState<PublicAnnouncements | null>(null);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [opacity, setOpacity] = useState(1);
+  const fadeTimer = useRef<number | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const session = useSession();
   const signedIn = session.status === 'authenticated' && session.user !== null;
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-  const messages =
+  const welcome =
+    data?.enabled === true && typeof data.welcomeText === 'string' ? data.welcomeText.trim() : '';
+  const announcements =
     data?.enabled === true
-      ? [data.welcomeText, ...data.announcements].filter((m) => typeof m === 'string' && m.length > 0)
+      ? data.announcements.filter((m) => typeof m === 'string' && m.trim().length > 0).map((m) => m.trim())
       : [];
-  const showEntry = signedIn && data?.enabled === true && messages.length > 0;
+  const announcementCount = announcements.length;
+  const activeIndex = announcementCount === 0 ? 0 : Math.min(index, announcementCount - 1);
+  const activeAnnouncement = announcements[activeIndex];
+  const showEntry = signedIn && data?.enabled === true && (welcome.length > 0 || announcementCount > 0);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -68,6 +83,9 @@ export default function HeaderAnnouncements({
         });
     };
     fetchConfig();
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const applyMotion = () => setReducedMotion(mq.matches);
+    mq.addEventListener?.('change', applyMotion);
     const onFocus = () => fetchConfig();
     const onVisible = () => {
       if (document.visibilityState === 'visible') fetchConfig();
@@ -80,6 +98,7 @@ export default function HeaderAnnouncements({
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(poll);
+      mq.removeEventListener?.('change', applyMotion);
     };
   }, [signedIn]);
 
@@ -109,6 +128,25 @@ export default function HeaderAnnouncements({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open, onOpenChange]);
+
+  // Auto-rotate the single announcement slot while the box is open,
+  // looping back to the first; paused on hover/focus, off for
+  // reduced motion, and inert with fewer than two announcements.
+  useEffect(() => {
+    if (!open || paused || reducedMotion || announcementCount < 2) return;
+    const id = window.setInterval(() => {
+      setOpacity(0);
+      if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
+      fadeTimer.current = window.setTimeout(() => {
+        setIndex((i) => (i + 1) % announcementCount);
+        setOpacity(1);
+      }, FADE_MS);
+    }, ROTATE_MS);
+    return () => {
+      window.clearInterval(id);
+      if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
+    };
+  }, [open, paused, reducedMotion, announcementCount]);
 
   if (!showEntry) return null;
 
@@ -140,6 +178,10 @@ export default function HeaderAnnouncements({
           role="region"
           aria-label="Announcements"
           data-header-announcements
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
           className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(92vw,380px)] origin-top-right rounded-2xl border border-hairline bg-canvas p-4 shadow-xl motion-safe:[animation:slideDown_220ms_ease_both] sm:p-5"
         >
           <div className="flex items-center justify-between gap-3">
@@ -156,18 +198,41 @@ export default function HeaderAnnouncements({
               <X size={15} aria-hidden="true" />
             </button>
           </div>
-          <ul className="m-0 mt-3 flex max-h-[50vh] list-none flex-col gap-3 overflow-y-auto p-0 pr-1">
-            {messages.map((m, i) => (
-              <li key={i} className="border-t border-hairline pt-3 first:border-t-0 first:pt-0">
-                {i === 0 && (
-                  <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-primary">
-                    Welcome
+          {welcome && (
+            <div className="mt-3">
+              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-primary">
+                Welcome
+              </span>
+              <p className="m-0 text-sm leading-snug text-ink">{welcome}</p>
+            </div>
+          )}
+          {activeAnnouncement && (
+            <div className={welcome ? 'mt-3 border-t border-hairline pt-3' : 'mt-3'}>
+              <div className="mb-1 flex items-center justify-between gap-3">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                  Announcement
+                </span>
+                {announcementCount > 1 && (
+                  <span className="text-[11px] text-ink-muted-80">
+                    {activeIndex + 1} of {announcementCount}
                   </span>
                 )}
-                <p className="m-0 text-sm leading-snug text-ink">{m}</p>
-              </li>
-            ))}
-          </ul>
+              </div>
+              {/* Reserved height: the slot keeps its size while messages rotate. */}
+              <div className="min-h-[3.75rem]">
+                <p
+                  key={activeIndex}
+                  className="m-0 text-sm leading-snug text-ink"
+                  style={{
+                    opacity: reducedMotion ? 1 : opacity,
+                    transition: reducedMotion ? 'none' : `opacity ${FADE_MS}ms ease`,
+                  }}
+                >
+                  {activeAnnouncement}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
