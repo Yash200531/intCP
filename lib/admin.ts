@@ -70,10 +70,7 @@ export function ensureAdminTables(): Promise<void> {
         "insert into \"announcementBannerSettings\" (id, enabled, \"welcomeText\", announcements) values ('default', true, $1, $2) on conflict (id) do nothing",
         [
           DEFAULT_ANNOUNCEMENT_WELCOME,
-          JSON.stringify([
-            { text: "Watch every Manim animation in one place — open Manim", href: "/manim" },
-            { text: "Run Java in the browser Playground — open Playground", href: "/playground" },
-          ]),
+          JSON.stringify(DEFAULT_ANNOUNCEMENT_ITEMS),
         ],
       );
       // Tables the panel reads that other modules also auto-create; ensure
@@ -305,10 +302,17 @@ export const ANNOUNCEMENT_MAX_ITEMS = 10;
 export const DEFAULT_ANNOUNCEMENT_WELCOME =
   "Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.";
 
-/** Feature announcements shown by default: one for Manim, one for Playground. */
+/**
+ * Announcements shown by default, in loop order: Manim, Playground, then
+ * a custom message (plain text, no link) that the admin can overwrite
+ * at /admin. The custom slot is an ordinary announcement item: its text
+ * and No link / Manim / Playground destination are editable there, and
+ * the server allowlist still applies.
+ */
 export const DEFAULT_ANNOUNCEMENT_ITEMS: AnnouncementItem[] = [
   { text: "Watch every Manim animation in one place — open Manim", href: "/manim" },
   { text: "Run Java in the browser Playground — open Playground", href: "/playground" },
+  { text: "New walkthroughs drop daily — pick a pattern, follow the dry run, try it yourself.", href: null },
 ];
 
 /**
@@ -371,6 +375,23 @@ function parseAnnouncements(raw: unknown): AnnouncementItem[] {
       items.length === 2 &&
       items[0].text.toLowerCase() === "done" &&
       items[1].text.toLowerCase() === "done again"
+    ) {
+      return DEFAULT_ANNOUNCEMENT_ITEMS.map((item) => ({ ...item }));
+    }
+    // One-time expansion of the previous default pair (Manim + Playground,
+    // exact texts and hrefs) to the three-slot loop with the custom
+    // message third. Read-level only, like the stub migration above: the
+    // next admin save persists the expanded list, after which this branch
+    // no longer matches, so repeated reads/saves can never stack up a
+    // second copy of the custom message. Any admin-edited list (different
+    // texts, hrefs, order, or a custom slot already present) is returned
+    // exactly as stored.
+    if (
+      items.length === 2 &&
+      items[0].text === DEFAULT_ANNOUNCEMENT_ITEMS[0].text &&
+      items[0].href === DEFAULT_ANNOUNCEMENT_ITEMS[0].href &&
+      items[1].text === DEFAULT_ANNOUNCEMENT_ITEMS[1].text &&
+      items[1].href === DEFAULT_ANNOUNCEMENT_ITEMS[1].href
     ) {
       return DEFAULT_ANNOUNCEMENT_ITEMS.map((item) => ({ ...item }));
     }

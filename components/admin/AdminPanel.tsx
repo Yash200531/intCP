@@ -476,9 +476,10 @@ export default function AdminPanel(props: Props) {
         </h2>
         <p className="mt-1 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
           Shown in the header announcement box for signed-in users. The welcome message is pinned on top and
-          announcements below it rotate in a loop. An announcement can link to Manim or Playground — pick its
-          destination below; no other links are allowed. Signed-in users pick up edits automatically within a
-          minute — no reload needed.
+          announcements below it rotate in a loop (Manim, Playground, then your custom message). Edit any
+          announcement text here, and an announcement can link to Manim or Playground — pick its destination
+          below; no other links are allowed. Signed-in users pick up edits automatically within a minute —
+          no reload needed.
         </p>
         <form
           className="mt-4 flex max-w-[640px] flex-col gap-3"
@@ -519,8 +520,21 @@ export default function AdminPanel(props: Props) {
             <p className="m-0 text-sm font-medium text-ink">Announcements ({announce.announcements.length}/{ANNOUNCE_MAX_ITEMS})</p>
             {announce.announcements.length === 0 && <p className="m-0 text-sm text-ink-muted-80">No announcements yet — visitors only see the welcome message.</p>}
             {announce.announcements.map((item, i) => (
-              <div key={`${i}-${item.text}-${item.href ?? ''}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas-parchment/50 px-4 py-2.5">
-                <p className="m-0 min-w-0 flex-1 text-sm text-ink">{item.text}</p>
+              <div key={`announcement-${i}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas-parchment/50 px-4 py-2.5">
+                <input
+                  value={item.text}
+                  onChange={(e) =>
+                    setAnnounce({
+                      ...announce,
+                      announcements: announce.announcements.map((a, j) =>
+                        j === i ? { ...a, text: e.target.value } : a,
+                      ),
+                    })
+                  }
+                  maxLength={ANNOUNCE_ITEM_MAX}
+                  aria-label={`Text for announcement ${i + 1}`}
+                  className={inputCls + ' h-9 min-w-0 flex-1'}
+                />
                 <select
                   value={item.href ?? ''}
                   onChange={(e) =>

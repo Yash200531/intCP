@@ -26,7 +26,7 @@ create table if not exists "cookieBannerSettings" ("id" text not null primary ke
 
 create table if not exists "announcementBannerSettings" ("id" text not null primary key, "enabled" boolean not null default true, "welcomeText" text not null, "announcements" text not null default '[]', "updatedByEmail" text, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null);
 
-insert into "announcementBannerSettings" (id, enabled, "welcomeText", announcements) values ('default', true, 'Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.', '[{"text":"Watch every Manim animation in one place — open Manim","href":"/manim"},{"text":"Run Java in the browser Playground — open Playground","href":"/playground"}]') on conflict (id) do nothing;
+insert into "announcementBannerSettings" (id, enabled, "welcomeText", announcements) values ('default', true, 'Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.', '[{"text":"Watch every Manim animation in one place — open Manim","href":"/manim"},{"text":"Run Java in the browser Playground — open Playground","href":"/playground"},{"text":"New walkthroughs drop daily — pick a pattern, follow the dry run, try it yourself.","href":null}]') on conflict (id) do nothing;
 
 create index if not exists "adminAuditLog_createdAt_idx" on "adminAuditLog" ("createdAt");
 create index if not exists "newsletterCampaign_createdAt_idx" on "newsletterCampaign" ("createdAt");
