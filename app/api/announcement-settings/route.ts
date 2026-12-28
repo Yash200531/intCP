@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DEFAULT_ANNOUNCEMENT_WELCOME, getAnnouncementSettings } from "@/lib/admin";
+import { DEFAULT_ANNOUNCEMENT_ITEMS, DEFAULT_ANNOUNCEMENT_WELCOME, getAnnouncementSettings } from "@/lib/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET() {
     );
   } catch {
     return NextResponse.json(
-      { enabled: true, welcomeText: DEFAULT_ANNOUNCEMENT_WELCOME, announcements: [], updatedAt: null },
+      { enabled: true, welcomeText: DEFAULT_ANNOUNCEMENT_WELCOME, announcements: DEFAULT_ANNOUNCEMENT_ITEMS, updatedAt: null },
       { headers: { "Cache-Control": "no-store" } },
     );
   }

@@ -67,7 +67,14 @@ export function ensureAdminTables(): Promise<void> {
         'create table if not exists "announcementBannerSettings" ("id" text not null primary key, "enabled" boolean not null default true, "welcomeText" text not null, "announcements" text not null default \'[]\', "updatedByEmail" text, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null)',
       );
       await dbPool.query(
-        "insert into \"announcementBannerSettings\" (id, enabled, \"welcomeText\", announcements) values ('default', true, 'Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.', '[]') on conflict (id) do nothing",
+        "insert into \"announcementBannerSettings\" (id, enabled, \"welcomeText\", announcements) values ('default', true, $1, $2) on conflict (id) do nothing",
+        [
+          DEFAULT_ANNOUNCEMENT_WELCOME,
+          JSON.stringify([
+            { text: "Watch every Manim animation in one place — open Manim", href: "/manim" },
+            { text: "Run Java in the browser Playground — open Playground", href: "/playground" },
+          ]),
+        ],
       );
       // Tables the panel reads that other modules also auto-create; ensure
       // them here so a fresh deploy can render counts without ordering quirks.
@@ -279,10 +286,17 @@ export interface CookieSettings {
   updatedAt: string | null;
 }
 
+export type AnnouncementHref = "/manim" | "/playground";
+
+export interface AnnouncementItem {
+  text: string;
+  href: AnnouncementHref | null;
+}
+
 export interface AnnouncementSettings {
   enabled: boolean;
   welcomeText: string;
-  announcements: string[];
+  announcements: AnnouncementItem[];
   updatedAt: string | null;
 }
 
@@ -290,6 +304,12 @@ export const ANNOUNCEMENT_ITEM_MAX = 200;
 export const ANNOUNCEMENT_MAX_ITEMS = 10;
 export const DEFAULT_ANNOUNCEMENT_WELCOME =
   "Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.";
+
+/** Feature announcements shown by default: one for Manim, one for Playground. */
+export const DEFAULT_ANNOUNCEMENT_ITEMS: AnnouncementItem[] = [
+  { text: "Watch every Manim animation in one place — open Manim", href: "/manim" },
+  { text: "Run Java in the browser Playground — open Playground", href: "/playground" },
+];
 
 /**
  * Plain-text only: collapse whitespace/control characters and cap the
@@ -301,12 +321,60 @@ export function cleanAnnouncementText(value: unknown): string {
   return value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, ANNOUNCEMENT_ITEM_MAX);
 }
 
-function parseAnnouncements(raw: unknown): string[] {
+/** Only the two safe internal feature destinations may ever be links. */
+export function cleanAnnouncementHref(value: unknown): AnnouncementHref | null {
+  return value === "/manim" || value === "/playground" ? value : null;
+}
+
+/**
+ * One announcement item from stored/admin input. Accepts the legacy
+ * plain-string shape (href inferred only for the two default feature
+ * texts) and the current { text, href } shape; any other href (external
+ * URLs included) is dropped to null so admin text can never create an
+ * external or unsafe link.
+ */
+export function cleanAnnouncementItem(value: unknown): AnnouncementItem | null {
+  if (typeof value === "string") {
+    const text = cleanAnnouncementText(value);
+    if (!text) return null;
+    const href =
+      text === DEFAULT_ANNOUNCEMENT_ITEMS[0].text
+        ? ("/manim" as const)
+        : text === DEFAULT_ANNOUNCEMENT_ITEMS[1].text
+          ? ("/playground" as const)
+          : null;
+    return { text, href };
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const row = value as Record<string, unknown>;
+    const text = cleanAnnouncementText(row.text);
+    if (!text) return null;
+    return { text, href: cleanAnnouncementHref(row.href) };
+  }
+  return null;
+}
+
+function parseAnnouncements(raw: unknown): AnnouncementItem[] {
   if (typeof raw !== "string" || !raw.trim()) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((v) => cleanAnnouncementText(v)).filter(Boolean).slice(0, ANNOUNCEMENT_MAX_ITEMS);
+    const items = parsed
+      .map((v) => cleanAnnouncementItem(v))
+      .filter((v): v is AnnouncementItem => v !== null)
+      .slice(0, ANNOUNCEMENT_MAX_ITEMS);
+    // Migration for the live test stubs left by rotation testing
+    // ("done" / "done again"): signed-in users see the real Manim and
+    // Playground feature announcements instead. Read-level only — the
+    // next admin save at /admin persists whatever copy is shown there.
+    if (
+      items.length === 2 &&
+      items[0].text.toLowerCase() === "done" &&
+      items[1].text.toLowerCase() === "done again"
+    ) {
+      return DEFAULT_ANNOUNCEMENT_ITEMS.map((item) => ({ ...item }));
+    }
+    return items;
   } catch {
     return [];
   }
@@ -756,8 +824,8 @@ export async function getAnnouncementSettings(): Promise<AnnouncementSettings> {
 export async function saveAnnouncementSettings(admin: AdminIdentity, input: Partial<AnnouncementSettings>, ipHash: string) {
   await ensureAdminTables();
   const announcements = (Array.isArray(input.announcements) ? input.announcements : [])
-    .map((v) => cleanAnnouncementText(v))
-    .filter(Boolean)
+    .map((v) => cleanAnnouncementItem(v))
+    .filter((v): v is AnnouncementItem => v !== null)
     .slice(0, ANNOUNCEMENT_MAX_ITEMS);
   const clean = {
     enabled: input.enabled === true,

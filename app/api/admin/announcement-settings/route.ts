@@ -38,8 +38,13 @@ export async function POST(request: NextRequest) {
   const input: Partial<AnnouncementSettings> = {
     enabled: body.enabled === true,
     welcomeText: typeof body.welcomeText === "string" ? body.welcomeText : undefined,
+    // Strings (legacy) or { text, href } items; saveAnnouncementSettings
+    // re-validates text and allowlists href to /manim | /playground.
     announcements: Array.isArray(body.announcements)
-      ? body.announcements.filter((m): m is string => typeof m === "string")
+      ? (body.announcements.filter(
+          (m): m is string | AnnouncementSettings["announcements"][number] =>
+            typeof m === "string" || (m !== null && typeof m === "object" && !Array.isArray(m)),
+        ) as AnnouncementSettings["announcements"])
       : undefined,
   };
   try {

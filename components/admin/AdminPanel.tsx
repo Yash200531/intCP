@@ -22,6 +22,7 @@ import type {
   AdminUserRow,
   CampaignRow,
   AnnouncementSettings,
+  AnnouncementItem,
   CookieSettings,
   FlagRow,
   WelcomeRow,
@@ -84,6 +85,7 @@ export default function AdminPanel(props: Props) {
   const [cookie, setCookie] = useState<CookieSettings>(props.cookieSettings);
   const [announce, setAnnounce] = useState<AnnouncementSettings>(props.announcementSettings);
   const [newAnnouncement, setNewAnnouncement] = useState('');
+  const [newAnnouncementHref, setNewAnnouncementHref] = useState<AnnouncementItem['href']>(null);
 
   const filteredUsers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -473,8 +475,10 @@ export default function AdminPanel(props: Props) {
           Announcement banner
         </h2>
         <p className="mt-1 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
-          Shown above the footer on every public page. The welcome message shows first, then any announcements
-          rotate through. Visitors pick up edits automatically within a minute — no reload needed. Plain text only.
+          Shown in the header announcement box for signed-in users. The welcome message is pinned on top and
+          announcements below it rotate in a loop. An announcement can link to Manim or Playground — pick its
+          destination below; no other links are allowed. Signed-in users pick up edits automatically within a
+          minute — no reload needed.
         </p>
         <form
           className="mt-4 flex max-w-[640px] flex-col gap-3"
@@ -504,7 +508,7 @@ export default function AdminPanel(props: Props) {
         >
           <label className="flex items-center gap-2 text-sm font-medium text-ink">
             <input type="checkbox" checked={announce.enabled} onChange={(e) => setAnnounce({ ...announce, enabled: e.target.checked })} className="h-4 w-4" />
-            Show the announcement banner above the footer
+            Show announcements to signed-in users
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
             Welcome message
@@ -515,8 +519,27 @@ export default function AdminPanel(props: Props) {
             <p className="m-0 text-sm font-medium text-ink">Announcements ({announce.announcements.length}/{ANNOUNCE_MAX_ITEMS})</p>
             {announce.announcements.length === 0 && <p className="m-0 text-sm text-ink-muted-80">No announcements yet — visitors only see the welcome message.</p>}
             {announce.announcements.map((item, i) => (
-              <div key={`${i}-${item}`} className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas-parchment/50 px-4 py-2.5">
-                <p className="m-0 min-w-0 flex-1 text-sm text-ink">{item}</p>
+              <div key={`${i}-${item.text}-${item.href ?? ''}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas-parchment/50 px-4 py-2.5">
+                <p className="m-0 min-w-0 flex-1 text-sm text-ink">{item.text}</p>
+                <select
+                  value={item.href ?? ''}
+                  onChange={(e) =>
+                    setAnnounce({
+                      ...announce,
+                      announcements: announce.announcements.map((a, j) =>
+                        j === i
+                          ? { ...a, href: e.target.value === '/manim' || e.target.value === '/playground' ? e.target.value : null }
+                          : a,
+                      ),
+                    })
+                  }
+                  aria-label={`Destination for announcement ${i + 1}`}
+                  className="h-9 shrink-0 rounded-pill border border-hairline bg-surface-pearl px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  <option value="">No link</option>
+                  <option value="/manim">Manim (/manim)</option>
+                  <option value="/playground">Playground (/playground)</option>
+                </select>
                 <button
                   type="button"
                   className={btnDanger + ' shrink-0'}
@@ -531,11 +554,25 @@ export default function AdminPanel(props: Props) {
               <input
                 value={newAnnouncement}
                 onChange={(e) => setNewAnnouncement(e.target.value)}
-                placeholder="New announcement (plain text)"
+                placeholder="New announcement text"
                 className={inputCls + ' max-w-[420px] flex-1'}
                 maxLength={ANNOUNCE_ITEM_MAX}
                 aria-label="New announcement"
               />
+              <select
+                value={newAnnouncementHref ?? ''}
+                onChange={(e) =>
+                  setNewAnnouncementHref(
+                    e.target.value === '/manim' || e.target.value === '/playground' ? e.target.value : null,
+                  )
+                }
+                aria-label="New announcement destination"
+                className="h-11 shrink-0 rounded-pill border border-hairline bg-surface-pearl px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <option value="">No link</option>
+                <option value="/manim">Manim (/manim)</option>
+                <option value="/playground">Playground (/playground)</option>
+              </select>
               <button
                 type="button"
                 className={btn}
@@ -543,8 +580,12 @@ export default function AdminPanel(props: Props) {
                 onClick={() => {
                   const text = newAnnouncement.trim();
                   if (!text) return;
-                  setAnnounce({ ...announce, announcements: [...announce.announcements, text].slice(0, ANNOUNCE_MAX_ITEMS) });
+                  setAnnounce({
+                    ...announce,
+                    announcements: [...announce.announcements, { text, href: newAnnouncementHref }].slice(0, ANNOUNCE_MAX_ITEMS),
+                  });
                   setNewAnnouncement('');
+                  setNewAnnouncementHref(null);
                 }}
               >
                 Add announcement

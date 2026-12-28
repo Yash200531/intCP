@@ -1,14 +1,43 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Megaphone, X } from 'lucide-react';
 import { useSession } from '@/components/auth/useSession';
 
+type AnnouncementItem = {
+  text: string;
+  href: '/manim' | '/playground' | null;
+};
+
 type PublicAnnouncements = {
   enabled: boolean;
   welcomeText: string;
-  announcements: string[];
+  announcements: Array<string | AnnouncementItem>;
 };
+
+const DEFAULT_FEATURE_TEXTS: Record<string, AnnouncementItem['href']> = {
+  'Watch every Manim animation in one place — open Manim': '/manim',
+  'Run Java in the browser Playground — open Playground': '/playground',
+};
+
+/**
+ * Normalize one announcement from the API (current { text, href } items
+ * or legacy plain strings). Only /manim and /playground may become
+ * links; legacy text links only when it is one of the two default
+ * feature messages, everything else stays plain text.
+ */
+function normalizeAnnouncement(value: string | AnnouncementItem): AnnouncementItem | null {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (!text) return null;
+    return { text, href: DEFAULT_FEATURE_TEXTS[text] ?? null };
+  }
+  const text = typeof value?.text === 'string' ? value.text.trim() : '';
+  if (!text) return null;
+  const href = value.href === '/manim' || value.href === '/playground' ? value.href : DEFAULT_FEATURE_TEXTS[text] ?? null;
+  return { text, href };
+}
 
 const REFRESH_MS = 60_000;
 const ROTATE_MS = 6_000;
@@ -25,10 +54,14 @@ const PANEL_ID = 'header-announcements-panel';
  * Clicking the megaphone toggles a small slide-down box under the
  * header: the welcome is pinned at the top and below it a single
  * announcement slot auto-rotates through the admin announcements
- * in a loop (plain text only, no slot when there are none). It closes on a second click, Esc, an outside click and the
+ * in a loop (no slot when there are none). Feature announcements
+ * for Manim / Playground render as real links to /manim and
+ * /playground with a hover/focus affordance; while the pointer or
+ * keyboard focus is on that link itself rotation holds so it can
+ * be clicked, then resumes when it leaves. It closes on a second click, Esc, an outside click and the
  * parent's route-change reset; the slide is disabled under
- * prefers-reduced-motion (motion-safe only), and rotation never
- * pauses on hover/focus while the box is open. The config is re-fetched
+ * prefers-reduced-motion (motion-safe only), and box hover alone
+ * never pauses rotation. The config is re-fetched
  * every minute, on window focus and when the tab becomes visible
  * again, so admin edits appear without a manual reload.
  */
@@ -42,6 +75,10 @@ export default function HeaderAnnouncements({
   const [data, setData] = useState<PublicAnnouncements | null>(null);
   const [index, setIndex] = useState(0);
   const [opacity, setOpacity] = useState(1);
+  // True only while the pointer/keyboard focus rests on the visible
+  // feature link itself, so that one item holds still to be clicked.
+  // Releasing it (leave/blur/close) resumes rotation immediately.
+  const [linkHeld, setLinkHeld] = useState(false);
   const fadeTimer = useRef<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -55,7 +92,9 @@ export default function HeaderAnnouncements({
     data?.enabled === true && typeof data.welcomeText === 'string' ? data.welcomeText.trim() : '';
   const announcements =
     data?.enabled === true
-      ? data.announcements.filter((m) => typeof m === 'string' && m.trim().length > 0).map((m) => m.trim())
+      ? data.announcements
+          .map((m) => normalizeAnnouncement(m))
+          .filter((m): m is AnnouncementItem => m !== null)
       : [];
   const announcementCount = announcements.length;
   const activeIndex = announcementCount === 0 ? 0 : Math.min(index, announcementCount - 1);
@@ -67,7 +106,7 @@ export default function HeaderAnnouncements({
   // between short and long messages; min-height (not a clipping height)
   // lets a rare longer wrap expand minimally instead of being cut off.
   const longestAnnouncementLines = announcements.reduce(
-    (max, message) => Math.max(max, Math.ceil(message.length / 36)),
+    (max, message) => Math.max(max, Math.ceil(message.text.length / 36)),
     1,
   );
   const announcementSlotMinHeight = `${Math.min(Math.max(longestAnnouncementLines, 1), 6) * 1.25}rem`;
@@ -85,7 +124,11 @@ export default function HeaderAnnouncements({
             enabled: json.enabled === true,
             welcomeText: typeof json.welcomeText === 'string' ? json.welcomeText : '',
             announcements: Array.isArray(json.announcements)
-              ? json.announcements.filter((m): m is string => typeof m === 'string' && m.length > 0)
+              ? json.announcements.filter(
+                  (m): m is string | AnnouncementItem =>
+                    (typeof m === 'string' && m.length > 0) ||
+                    (m !== null && typeof m === 'object' && typeof (m as AnnouncementItem).text === 'string'),
+                )
               : [],
           });
         })
@@ -140,15 +183,25 @@ export default function HeaderAnnouncements({
     };
   }, [open, onOpenChange]);
 
+  // Clear any link hold when the box closes (render-time adjustment,
+  // the same pattern Navigation uses for its route-change reset).
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (!open) setLinkHeld(false);
+  }
+
   // Auto-rotate the single announcement slot while the box is open,
-  // looping back to the first. Rotation never pauses on hover/focus:
-  // the pointer resting over the opened box must not freeze it (that
-  // was the reported stall). Reduced motion only drops the fade, the
-  // messages still advance. Inert with fewer than two announcements.
+  // looping back to the first. Hovering the box in general does NOT
+  // pause it (that was the reported stall); only resting on the
+  // feature link itself holds that item so it can be clicked, and
+  // rotation resumes as soon as the pointer/focus leaves the link.
+  // Reduced motion only drops the fade, the messages still advance.
+  // Inert with fewer than two announcements.
   // Deps are primitives only, so a config refetch (new data object,
   // same count) does not reset the timer.
   useEffect(() => {
-    if (!open || announcementCount < 2) return;
+    if (!open || announcementCount < 2 || linkHeld) return;
     const id = window.setInterval(() => {
       setOpacity(0);
       if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
@@ -163,7 +216,7 @@ export default function HeaderAnnouncements({
       // Never leave the slot faded out if cleanup interrupts a fade.
       setOpacity(1);
     };
-  }, [open, announcementCount]);
+  }, [open, announcementCount, linkHeld]);
 
   if (!showEntry) return null;
 
@@ -238,16 +291,42 @@ export default function HeaderAnnouncements({
                 className="overflow-y-auto"
                 style={{ minHeight: announcementSlotMinHeight, maxHeight: '7.5rem' }}
               >
-                <p
-                  key={activeIndex}
-                  className="m-0 text-sm leading-snug text-ink"
-                  style={{
-                    opacity: reducedMotion ? 1 : opacity,
-                    transition: reducedMotion ? 'none' : `opacity ${FADE_MS}ms ease`,
-                  }}
-                >
-                  {activeAnnouncement}
-                </p>
+                {activeAnnouncement.href ? (
+                  <Link
+                    key={activeIndex}
+                    href={activeAnnouncement.href}
+                    data-announcement-link={activeAnnouncement.href}
+                    onMouseEnter={() => setLinkHeld(true)}
+                    onMouseLeave={() => setLinkHeld(false)}
+                    onFocus={() => setLinkHeld(true)}
+                    onBlur={() => setLinkHeld(false)}
+                    onClick={() => {
+                      setLinkHeld(false);
+                      onOpenChange(false);
+                    }}
+                    className="block cursor-pointer rounded-sm text-sm leading-snug text-ink no-underline transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    style={{
+                      opacity: reducedMotion ? 1 : opacity,
+                      transition: reducedMotion ? 'none' : `opacity ${FADE_MS}ms ease`,
+                    }}
+                  >
+                    {activeAnnouncement.text}{' '}
+                    <span aria-hidden="true" className="font-semibold">
+                      →
+                    </span>
+                  </Link>
+                ) : (
+                  <p
+                    key={activeIndex}
+                    className="m-0 text-sm leading-snug text-ink"
+                    style={{
+                      opacity: reducedMotion ? 1 : opacity,
+                      transition: reducedMotion ? 'none' : `opacity ${FADE_MS}ms ease`,
+                    }}
+                  >
+                    {activeAnnouncement.text}
+                  </p>
+                )}
               </div>
             </div>
           )}
