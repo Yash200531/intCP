@@ -77,6 +77,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'one-step-to-divisible-by-three': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
   'good-pairs-across-two-arrays': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
   'bouncing-ball-in-a-queue': () => import('@/components/animations/Dec27AcceptedPoolAnimation'),
+  'cyclic-shift-cipher': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
+  'coin-game-last-move': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
+  'tallest-triangle-you-can-build': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
+  'snake-through-the-matrix': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
+  'multiply-the-smallest-k-times': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
 };
 
 /**
