@@ -67,6 +67,11 @@
 @media (min-width: 1024px) { .a1-wrap { padding-left: 40px; padding-right: 40px; } }
 .a1-center { text-align: center; }
 .a1-h2 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.06; font-weight: 500; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+
+/* Headings inside a pilot root always use the pilot ink (light + dark).
+   Without this, the site stylesheet's element-level heading colour wins
+   over the inherited root colour and headings vanish in pilot dark mode. */
+.a1-root h1, .a1-root h2, .a1-root h3, .a1-root h4, .a1-root h5 { color: var(--a1-ink); }
 .a1-sub { color: var(--a1-muted); font-size: 17px; line-height: 1.6; text-wrap: pretty; }
 .a1-section { padding-top: clamp(72px, 10vw, 128px); padding-bottom: clamp(72px, 10vw, 128px); }
 

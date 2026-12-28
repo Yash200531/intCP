@@ -19,6 +19,7 @@
 
 .a1-root .m1-section { padding-top: clamp(26px, 4vw, 44px); padding-bottom: 6px; scroll-margin-top: 84px; }
 .a1-root .m1-h2 {
+  color: var(--a1-ink);
   font-size: clamp(1.75rem, 3.4vw, 2.6rem); line-height: 1.1;
   font-weight: 500; letter-spacing: -0.02em; margin: 0;
 }
@@ -57,7 +58,7 @@
   display: flex; flex-wrap: wrap; align-items: baseline;
   justify-content: space-between; gap: 4px 16px;
 }
-.a1-root .m1-panel-title { font-size: 20px; font-weight: 550; letter-spacing: -0.01em; margin: 0; }
+.a1-root .m1-panel-title { color: var(--a1-ink); font-size: 20px; font-weight: 550; letter-spacing: -0.01em; margin: 0; }
 .a1-root .m1-panel-count { color: var(--a1-muted); font-size: 14px; margin: 0; }
 .a1-root .m1-panel-desc { color: var(--a1-muted); font-size: 14.5px; line-height: 1.6; max-width: 640px; margin: 8px 0 0; }
 
