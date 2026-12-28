@@ -9,6 +9,7 @@ import {
   Flag,
   Mail,
   MailCheck,
+  Megaphone,
   Search,
   ShieldAlert,
   Trash2,
@@ -20,6 +21,7 @@ import type {
   AdminOverview,
   AdminUserRow,
   CampaignRow,
+  AnnouncementSettings,
   CookieSettings,
   FlagRow,
   WelcomeRow,
@@ -34,6 +36,7 @@ type Props = {
   flags: FlagRow[];
   campaigns: CampaignRow[];
   cookieSettings: CookieSettings;
+  announcementSettings: AnnouncementSettings;
   audienceCount: number;
 };
 
@@ -52,6 +55,8 @@ const inputCls =
 const textareaCls =
   'w-full rounded-2xl border border-hairline bg-surface-pearl px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-muted-48 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
 const sectionTitle = 'font-display text-xl font-semibold tracking-tight text-ink';
+const ANNOUNCE_ITEM_MAX = 200;
+const ANNOUNCE_MAX_ITEMS = 10;
 
 async function postJson(url: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
   const res = await fetch(url, {
@@ -77,6 +82,8 @@ export default function AdminPanel(props: Props) {
   const [subject, setSubject] = useState('');
   const [bodyText, setBodyText] = useState('');
   const [cookie, setCookie] = useState<CookieSettings>(props.cookieSettings);
+  const [announce, setAnnounce] = useState<AnnouncementSettings>(props.announcementSettings);
+  const [newAnnouncement, setNewAnnouncement] = useState('');
 
   const filteredUsers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -455,6 +462,98 @@ export default function AdminPanel(props: Props) {
           <div>
             <button type="submit" className={btn} disabled={busy === 'cookie-save'}>
               <ShieldAlert size={15} aria-hidden="true" /> Save banner settings
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-label="Announcement banner" className="docs-card auth-enter mt-6 p-6 sm:p-8" id="announcements">
+        <h2 className={sectionTitle}>
+          <Megaphone size={20} aria-hidden="true" className="mr-2 inline-block" />
+          Announcement banner
+        </h2>
+        <p className="mt-1 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
+          Shown above the footer on every public page. The welcome message shows first, then any announcements
+          rotate through. Visitors pick up edits automatically within a minute — no reload needed. Plain text only.
+        </p>
+        <form
+          className="mt-4 flex max-w-[640px] flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void act(
+              'announce-save',
+              async () => {
+                const res = await fetch('/api/admin/announcement-settings', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'same-origin',
+                  body: JSON.stringify({
+                    enabled: announce.enabled,
+                    welcomeText: announce.welcomeText,
+                    announcements: announce.announcements,
+                  }),
+                });
+                const data = (await res.json().catch(() => ({}))) as { error?: string; announcementSettings?: AnnouncementSettings };
+                if (!res.ok) return { ok: false, error: data.error ?? 'Could not save announcement banner' };
+                if (data.announcementSettings) setAnnounce(data.announcementSettings);
+                return { ok: true };
+              },
+              'Announcement banner saved',
+            );
+          }}
+        >
+          <label className="flex items-center gap-2 text-sm font-medium text-ink">
+            <input type="checkbox" checked={announce.enabled} onChange={(e) => setAnnounce({ ...announce, enabled: e.target.checked })} className="h-4 w-4" />
+            Show the announcement banner above the footer
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+            Welcome message
+            <textarea value={announce.welcomeText} onChange={(e) => setAnnounce({ ...announce, welcomeText: e.target.value })} placeholder="Welcome message shown to every visitor" className={textareaCls + ' min-h-[64px]'} maxLength={ANNOUNCE_ITEM_MAX} aria-label="Welcome message" />
+            <span className="text-xs font-normal text-ink-muted-80">{announce.welcomeText.length}/{ANNOUNCE_ITEM_MAX}</span>
+          </label>
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-sm font-medium text-ink">Announcements ({announce.announcements.length}/{ANNOUNCE_MAX_ITEMS})</p>
+            {announce.announcements.length === 0 && <p className="m-0 text-sm text-ink-muted-80">No announcements yet — visitors only see the welcome message.</p>}
+            {announce.announcements.map((item, i) => (
+              <div key={`${i}-${item}`} className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas-parchment/50 px-4 py-2.5">
+                <p className="m-0 min-w-0 flex-1 text-sm text-ink">{item}</p>
+                <button
+                  type="button"
+                  className={btnDanger + ' shrink-0'}
+                  onClick={() => setAnnounce({ ...announce, announcements: announce.announcements.filter((_, j) => j !== i) })}
+                  aria-label={`Remove announcement ${i + 1}`}
+                >
+                  <Trash2 size={15} aria-hidden="true" /> Remove
+                </button>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={newAnnouncement}
+                onChange={(e) => setNewAnnouncement(e.target.value)}
+                placeholder="New announcement (plain text)"
+                className={inputCls + ' max-w-[420px] flex-1'}
+                maxLength={ANNOUNCE_ITEM_MAX}
+                aria-label="New announcement"
+              />
+              <button
+                type="button"
+                className={btn}
+                disabled={!newAnnouncement.trim() || announce.announcements.length >= ANNOUNCE_MAX_ITEMS}
+                onClick={() => {
+                  const text = newAnnouncement.trim();
+                  if (!text) return;
+                  setAnnounce({ ...announce, announcements: [...announce.announcements, text].slice(0, ANNOUNCE_MAX_ITEMS) });
+                  setNewAnnouncement('');
+                }}
+              >
+                Add announcement
+              </button>
+            </div>
+          </div>
+          <div>
+            <button type="submit" className={btn} disabled={busy === 'announce-save'}>
+              <Megaphone size={15} aria-hidden="true" /> Save announcement banner
             </button>
           </div>
         </form>

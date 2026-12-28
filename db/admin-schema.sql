@@ -24,5 +24,9 @@ create table if not exists "newsletterRecipient" ("id" text not null primary key
 
 create table if not exists "cookieBannerSettings" ("id" text not null primary key, "enabled" boolean not null default false, "title" text not null, "message" text not null, "acceptLabel" text not null, "essentialLabel" text not null, "updatedByEmail" text, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null);
 
+create table if not exists "announcementBannerSettings" ("id" text not null primary key, "enabled" boolean not null default true, "welcomeText" text not null, "announcements" text not null default '[]', "updatedByEmail" text, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null);
+
+insert into "announcementBannerSettings" (id, enabled, "welcomeText", announcements) values ('default', true, 'Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.', '[]') on conflict (id) do nothing;
+
 create index if not exists "adminAuditLog_createdAt_idx" on "adminAuditLog" ("createdAt");
 create index if not exists "newsletterCampaign_createdAt_idx" on "newsletterCampaign" ("createdAt");

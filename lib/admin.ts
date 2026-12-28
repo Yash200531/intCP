@@ -63,6 +63,12 @@ export function ensureAdminTables(): Promise<void> {
       await dbPool.query(
         "insert into \"cookieBannerSettings\" (id, enabled, title, message, \"acceptLabel\", \"essentialLabel\") values ('default', false, 'Cookies on intCP', 'We use essential cookies to keep you signed in. Optional cookies are off unless you allow them here. Your choice is saved on this device.', 'Accept all', 'Essential only') on conflict (id) do nothing",
       );
+      await dbPool.query(
+        'create table if not exists "announcementBannerSettings" ("id" text not null primary key, "enabled" boolean not null default true, "welcomeText" text not null, "announcements" text not null default \'[]\', "updatedByEmail" text, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null)',
+      );
+      await dbPool.query(
+        "insert into \"announcementBannerSettings\" (id, enabled, \"welcomeText\", announcements) values ('default', true, 'Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.', '[]') on conflict (id) do nothing",
+      );
       // Tables the panel reads that other modules also auto-create; ensure
       // them here so a fresh deploy can render counts without ordering quirks.
       await dbPool.query(
@@ -271,6 +277,39 @@ export interface CookieSettings {
   acceptLabel: string;
   essentialLabel: string;
   updatedAt: string | null;
+}
+
+export interface AnnouncementSettings {
+  enabled: boolean;
+  welcomeText: string;
+  announcements: string[];
+  updatedAt: string | null;
+}
+
+export const ANNOUNCEMENT_ITEM_MAX = 200;
+export const ANNOUNCEMENT_MAX_ITEMS = 10;
+export const DEFAULT_ANNOUNCEMENT_WELCOME =
+  "Welcome to intCP — walkthroughs, live Manim animations and collections, built in the open.";
+
+/**
+ * Plain-text only: collapse whitespace/control characters and cap the
+ * length. Announcement text is rendered as React text everywhere and
+ * never as HTML, so markup in a saved message stays inert text.
+ */
+export function cleanAnnouncementText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, ANNOUNCEMENT_ITEM_MAX);
+}
+
+function parseAnnouncements(raw: unknown): string[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((v) => cleanAnnouncementText(v)).filter(Boolean).slice(0, ANNOUNCEMENT_MAX_ITEMS);
+  } catch {
+    return [];
+  }
 }
 
 type AnyRow = Record<string, unknown>;
@@ -700,6 +739,47 @@ export async function saveCookieSettings(admin: AdminIdentity, input: Partial<Co
     client.release();
   }
   return getCookieSettings();
+}
+
+export async function getAnnouncementSettings(): Promise<AnnouncementSettings> {
+  await ensureAdminTables();
+  const result = await dbPool.query('select * from "announcementBannerSettings" where id = $1', ["default"]);
+  const r = (result.rows[0] ?? {}) as AnyRow;
+  return {
+    enabled: r.enabled === true,
+    welcomeText: cleanAnnouncementText(r.welcomeText) || DEFAULT_ANNOUNCEMENT_WELCOME,
+    announcements: parseAnnouncements(r.announcements),
+    updatedAt: iso(r.updatedAt),
+  };
+}
+
+export async function saveAnnouncementSettings(admin: AdminIdentity, input: Partial<AnnouncementSettings>, ipHash: string) {
+  await ensureAdminTables();
+  const announcements = (Array.isArray(input.announcements) ? input.announcements : [])
+    .map((v) => cleanAnnouncementText(v))
+    .filter(Boolean)
+    .slice(0, ANNOUNCEMENT_MAX_ITEMS);
+  const clean = {
+    enabled: input.enabled === true,
+    welcomeText: cleanAnnouncementText(input.welcomeText) || DEFAULT_ANNOUNCEMENT_WELCOME,
+    announcements: JSON.stringify(announcements),
+  };
+  const client = await dbPool.connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `insert into "announcementBannerSettings" (id, enabled, "welcomeText", announcements, "updatedByEmail", "updatedAt") values ('default', $1, $2, $3, $4, now()) on conflict (id) do update set enabled = excluded.enabled, "welcomeText" = excluded."welcomeText", announcements = excluded.announcements, "updatedByEmail" = excluded."updatedByEmail", "updatedAt" = now()`,
+      [clean.enabled, clean.welcomeText, clean.announcements, admin.email],
+    );
+    await audit(client, admin, "announcement_settings_saved", {}, ipHash, `${clean.enabled ? "enabled" : "disabled"}:${announcements.length}`);
+    await client.query("commit");
+  } catch (error) {
+    try { await client.query("rollback"); } catch { /* already broken */ }
+    throw error;
+  } finally {
+    client.release();
+  }
+  return getAnnouncementSettings();
 }
 
 export function adminIpHash(ip: string | null): string {

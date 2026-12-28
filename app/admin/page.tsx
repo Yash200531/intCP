@@ -4,6 +4,7 @@ import { forbidden, redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import {
   getCookieSettings,
+  getAnnouncementSettings,
   getOverview,
   isAdminEmail,
   listCampaigns,
@@ -59,7 +60,7 @@ export default async function AdminPage() {
       </div>
     );
   }
-  const { overview, users, welcome, flags, campaigns, cookieSettings, audience } = data;
+  const { overview, users, welcome, flags, campaigns, cookieSettings, announcementSettings, audience } = data;
   return (
     <AdminPanel
       ownId={session.user.id}
@@ -70,20 +71,22 @@ export default async function AdminPage() {
       flags={flags}
       campaigns={campaigns}
       cookieSettings={cookieSettings}
+      announcementSettings={announcementSettings}
       audienceCount={audience.length}
     />
   );
 }
 
 async function loadAdminData() {
-  const [overview, users, welcome, flags, campaigns, cookieSettings, audience] = await Promise.all([
+  const [overview, users, welcome, flags, campaigns, cookieSettings, announcementSettings, audience] = await Promise.all([
     getOverview(),
     listUsers(),
     listWelcomeHistory(),
     listPendingFlags(),
     listCampaigns(),
     getCookieSettings(),
+    getAnnouncementSettings(),
     newsletterAudience(),
   ]);
-  return { overview, users, welcome, flags, campaigns, cookieSettings, audience };
+  return { overview, users, welcome, flags, campaigns, cookieSettings, announcementSettings, audience };
 }
