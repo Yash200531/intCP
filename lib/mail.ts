@@ -482,87 +482,72 @@ export function siteBaseUrl(): string {
 }
 
 function welcomeText(name: string): string {
-  const problems = siteBaseUrl() + "/problems";
-  const yours = siteBaseUrl() + "/yours";
-  const playground = siteBaseUrl() + "/playground";
-  const collections = siteBaseUrl() + "/collections";
+  // Personalised greeting intentionally dropped: the live template is the
+  // exact Cosmos-style preview Yash approved on 28 Dec 2026 ("perfect!").
+  void name;
+  const base = siteBaseUrl();
+  const problems = base + "/problems";
+  const manim = base + "/manim";
+  const playground = base + "/playground";
+  const collections = base + "/collections";
   return (
-    "Welcome to intCP" + name +
-    "\n\nYour email is verified — welcome aboard. intCP turns coding problems into step-by-step animated walkthroughs, so you can see the logic instead of just reading the answer.\n\n" +
-    "Three quick ways to start:\n" +
-    "1. Start with a walkthrough: " + problems + "\n" +
-    "2. Save problems to revisit later, in Yours: " + yours + "\n" +
-    "3. Try your own code in the Playground: " + playground + "\n\n" +
-    "You can also browse by pattern in Collections: " + collections + "\n\n" +
+    "Welcome to intCP\n\n" +
+    "Welcome aboard \u2014 see the idea move, try the dry run, then read the code.\n\n" +
+    "intCP is a place to practise coding by understanding it first \u2014 watch the idea move, follow the dry run, and only then read the code.\n\n" +
+    "No solution dumps, no memorising answers. Pick a problem, see how it works step by step, save it to revisit in Yours, and try your own code in the Playground.\n\n" +
+    "Explore problems: " + problems + "\n\n" +
+    "Or jump straight in:\n" +
+    "Manim: " + manim + "\n" +
+    "Playground: " + playground + "\n" +
+    "Collections: " + collections + "\n\n" +
     "Questions? Just reply to this email, or write to help@intcp.online.\n\n" +
-    "— intCP\n" +
-    "You are receiving this one-time welcome because your intCP email was verified."
+    "You are receiving this one-time welcome because your intCP email was verified.\n\n" +
+    "\u2014 intCP\n" +
+    base + "\n"
   );
 }
 
 function welcomeHtml(name: string): string {
+  // Same approved-preview note as welcomeText above: no personalisation.
+  void name;
   const base = siteBaseUrl();
-  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-  const cell = (inner: string, style: string) =>
-    '<td style="padding:0;' + style + '">' + inner + "</td>";
   return (
     "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">" +
     "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta name=\"color-scheme\" content=\"light only\">" +
     "<title>Welcome to intCP</title></head>" +
-    '<body style="margin:0;padding:0;background-color:#f4f4f5;' + font + '-webkit-font-smoothing:antialiased;">' +
-    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your email is verified — three quick ways to start using intCP.</div>' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;">' +
-    '<tr><td align="center" style="padding:32px 16px 40px;">' +
-    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:16px;">' +
-    // header
-    '<tr>' + cell(
-      '<p style="margin:0;font-size:13px;font-weight:700;letter-spacing:2px;color:#18181b;">int<span style="color:#c2410c;">CP</span></p>' +
-      '<h1 style="margin:18px 0 0;font-size:28px;line-height:1.25;font-weight:700;color:#18181b;">Welcome to intCP' + name + '</h1>',
-      "padding:36px 40px 0;",
-    ) + "</tr>" +
-    // intro
-    '<tr>' + cell(
-      '<p style="margin:0;font-size:16px;line-height:1.6;color:#3f3f46;">Your email is verified — welcome aboard. intCP turns coding problems into step-by-step animated walkthroughs, so you can see the logic instead of just reading the answer.</p>',
-      "padding:16px 40px 0;",
-    ) + "</tr>" +
-    // checklist card
-    '<tr>' + cell(
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:12px;">' +
-      '<tr>' + cell(
-        '<p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:1.5px;color:#71717a;">GET STARTED</p>' +
-        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#c2410c;font-weight:700;">&#10003;</span>&nbsp; <strong>Start with a walkthrough</strong> — pick a problem and watch the approach unfold step by step.</p>' +
-        '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#c2410c;font-weight:700;">&#10003;</span>&nbsp; <strong>Save problems to revisit</strong> — hit Save on any walkthrough and find it later in Yours.</p>' +
-        '<p style="margin:0;font-size:15px;line-height:1.5;color:#27272a;"><span style="color:#c2410c;font-weight:700;">&#10003;</span>&nbsp; <strong>Try your own code</strong> — the Playground runs Java and C++ right in your browser.</p>',
-        "padding:20px 22px;",
-      ) + "</tr></table>",
-      "padding:24px 40px 0;",
-    ) + "</tr>" +
-    // primary CTA
-    '<tr>' + cell(
-      '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
-      '<td style="border-radius:999px;background-color:#c2410c;">' +
-      '<a href="' + escapeHtml(base + "/problems") + '" style="display:block;padding:14px 30px;font-size:16px;font-weight:700;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">Start with a walkthrough</a>' +
-      "</td></tr></table>" +
-      '<p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#52525b;">Or jump straight in: ' +
-      '<a href="' + escapeHtml(base + "/collections") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Collections</a> &middot; ' +
-      '<a href="' + escapeHtml(base + "/playground") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Playground</a> &middot; ' +
-      '<a href="' + escapeHtml(base + "/yours") + '" style="color:#18181b;font-weight:600;text-decoration:underline;">Your saved problems</a></p>',
-      "padding:28px 40px 0;",
-    ) + "</tr>" +
-    // sign-off + questions
-    '<tr>' + cell(
-      '<p style="margin:0;font-size:15px;line-height:1.6;color:#3f3f46;">Questions, bugs, or just stuck on a problem? Reply to this email — a human reads it.</p>' +
-      '<p style="margin:14px 0 0;font-size:15px;line-height:1.6;color:#18181b;">— intCP</p>',
-      "padding:28px 40px 0;",
-    ) + "</tr>" +
-    // footer
-    '<tr>' + cell(
-      '<p style="margin:0;padding-top:20px;border-top:1px solid #e4e4e7;font-size:12px;line-height:1.6;color:#a1a1aa;">You are receiving this one-time welcome because your intCP email was verified. Verification and password-reset mail also comes from no-reply@intcp.online.</p>',
-      "padding:8px 40px 36px;",
-    ) + "</tr>" +
+    '<body style="margin:0;padding:0;background-color:#faf9f7;-webkit-font-smoothing:antialiased;">' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Welcome aboard \u2014 see the idea move, try the dry run, then read the code.</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#faf9f7;">' +
+    '<tr><td align="center" style="padding:44px 20px 52px;">' +
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">' +
+    // logo: dotted intCP wordmark, hosted (no data URI live: some mail
+    // clients strip data URIs in a live email body)
+    '<tr><td align="center" style="padding:0 0 6px;">' +
+    '<img src="' + escapeHtml(base + "/welcome-logo.jpg") + '" width="280" height="100" alt="intCP" style="display:block;border:0;width:280px;max-width:80vw;height:auto;">' +
+    "</td></tr>" +
+    '<tr><td align="center" style="padding:0 0 30px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:3px;color:#a8a29e;">PRACTISE BY UNDERSTANDING</td></tr>' +
+    '<tr><td style="font-family:Georgia,\'Times New Roman\',serif;font-size:38px;line-height:1.15;color:#1c1917;padding:0 8px 18px;">Welcome to intCP</td></tr>' +
+    '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#57534e;padding:0 8px 16px;">intCP is a place to practise coding by understanding it first \u2014 watch the idea move, follow the dry run, and only then read the code.</td></tr>' +
+    '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#57534e;padding:0 8px 30px;">No solution dumps, no memorising answers. Pick a problem, see how it works step by step, save it to revisit in Yours, and try your own code in the Playground.</td></tr>' +
+    '<tr><td style="padding:0 8px 8px;">' +
+    '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+    '<td style="border-radius:999px;background-color:#1c1917;">' +
+    '<a href="' + escapeHtml(base + "/problems") + '" style="display:block;padding:14px 32px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">Explore problems</a>' +
+    "</td></tr></table>" +
+    "</td></tr>" +
+    '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:#78716c;padding:16px 8px 0;">' +
+    "Or jump straight in: " +
+    '<a href="' + escapeHtml(base + "/manim") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Manim</a> &middot; ' +
+    '<a href="' + escapeHtml(base + "/playground") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Playground</a> &middot; ' +
+    '<a href="' + escapeHtml(base + "/collections") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Collections</a>' +
+    "</td></tr>" +
+    '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#a8a29e;border-top:1px solid #e7e5e4;margin-top:36px;padding:22px 8px 0;">' +
+    "Questions? Just reply to this email, or write to help@intcp.online.<br>" +
+    "You are receiving this one-time welcome because your intCP email was verified." +
+    "</td></tr>" +
     "</table>" +
-    '<p style="margin:16px 0 0;font-size:12px;color:#a1a1aa;">intcp.online</p>' +
+    '<p style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:11px;color:#c4beb8;">intcp.online</p>' +
     "</td></tr></table></body></html>"
   );
 }
