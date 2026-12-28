@@ -238,27 +238,38 @@ export default function ManimPlayer({ slug, title, durationSeconds }: ManimPlaye
   const playLabel = playing ? `Pause ${title}` : ended ? `Replay ${title}` : `Play ${title}`;
 
   return (
-    <div ref={containerRef} className="manim-player relative isolate overflow-hidden bg-black text-white">
-      <div className="manim-player-stage aspect-video w-full" role="img" aria-label={`${title} animation`}>
-        <Scene time={sceneTime} />
-      </div>
-      {!playing && (
-        <button
-          type="button"
-          onClick={togglePlay}
-          aria-label={playLabel}
-          className="group absolute inset-0 z-20 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
-        >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-2xl backdrop-blur-sm transition-transform group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none sm:h-20 sm:w-20">
+    <div
+      ref={containerRef}
+      className={`manim-player relative isolate flex flex-col overflow-hidden bg-black text-white ${isFullscreen ? 'h-full' : ''}`}
+    >
+      {/* The stage keeps its exact 1280x720 geometry and the controls
+          sit in a reserved strip directly below it (same row, same
+          order), so neither the centre icon nor the scrubber/time row
+          ever crosses scene boxes, lines or the caption baseline. */}
+      <div
+        className={`manim-player-stage relative w-full ${isFullscreen ? 'min-h-0 flex-1' : 'aspect-video'}`}
+        role="img"
+        aria-label={`${title} animation`}
+      >
+        <div className="absolute inset-0">
+          <Scene time={sceneTime} />
+        </div>
+        {!playing && (
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={playLabel}
+            className="group absolute inset-0 z-20 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
+          >
             {ended ? (
-              <RotateCcw className="h-7 w-7" />
+              <RotateCcw className="h-7 w-7 text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.7)] transition-transform group-hover:scale-110 group-active:scale-95 motion-reduce:transition-none sm:h-8 sm:w-8" />
             ) : (
-              <Play className="ml-1 h-8 w-8 fill-current" />
+              <Play className="ml-0.5 h-7 w-7 fill-current text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.7)] transition-transform group-hover:scale-110 group-active:scale-95 motion-reduce:transition-none sm:h-8 sm:w-8" />
             )}
-          </span>
-        </button>
-      )}
-      <div className="manim-player-controls absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-9 sm:px-4">
+          </button>
+        )}
+      </div>
+      <div className="manim-player-controls relative z-30 shrink-0 border-t border-white/10 bg-black px-3 pb-2.5 pt-2 sm:px-4">
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
