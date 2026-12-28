@@ -304,7 +304,7 @@ export default function HeaderAnnouncements({
                       setLinkHeld(false);
                       onOpenChange(false);
                     }}
-                    className="block cursor-pointer rounded-sm text-sm leading-snug text-ink no-underline transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="block cursor-pointer rounded-sm text-sm leading-snug text-ink no-underline transition-colors hover:text-primary hover:[text-decoration-line:underline] hover:[text-underline-offset:3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     style={{
                       opacity: reducedMotion ? 1 : opacity,
                       transition: reducedMotion ? 'none' : `opacity ${FADE_MS}ms ease`,
