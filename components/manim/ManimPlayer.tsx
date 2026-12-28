@@ -81,6 +81,7 @@ const POSTER_TIMES: Record<string, number> = {
   'words-holding-the-letter': 8.0,
   'keyboard-that-reverses': 8.0,
   'four-buttons-how-many-lights': 8.0,
+  'cyclic-shift-cipher-teacher': 12.2,
 };
 
 interface ManimPlayerProps {
