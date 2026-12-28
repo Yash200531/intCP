@@ -81,7 +81,7 @@ const POSTER_TIMES: Record<string, number> = {
   'words-holding-the-letter': 8.0,
   'keyboard-that-reverses': 8.0,
   'four-buttons-how-many-lights': 8.0,
-  'cyclic-shift-cipher-teacher': 12.2,
+  'cyclic-shift-cipher': 13.2,
   'cyclic-shift-cipher-blend': 13.2,
 };
 
@@ -97,8 +97,8 @@ interface ManimPlayerProps {
   durationSeconds: number;
   /**
    * Optional spoken narration synced to the timeline (browser
-   * speechSynthesis, no audio file). Only the second Cyclic teaching
-   * cut passes this; every other player stays silent exactly as before.
+   * speechSynthesis, no audio file). No current embed passes this;
+   * every player stays silent.
    */
   narration?: readonly ManimNarrationCue[];
 }

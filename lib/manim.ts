@@ -439,7 +439,7 @@ export const MANIM_ANIMATIONS: ManimAnimation[] = [
     description: 'Read k ahead from the original: dart with k = 3 wraps t-d-a-r, built letter by letter.',
     problemSlug: 'cyclic-shift-cipher',
     sourceFile: 'cyclic_shift_cipher.py',
-    durationSeconds: 11.6,
+    durationSeconds: 18,
   },
   {
     id: 'coin-game-last-move',
