@@ -69,6 +69,7 @@ export default function Navigation() {
       if (error) return;
       if (
         pathname?.startsWith('/profile') ||
+        pathname?.startsWith('/@') ||
         pathname?.startsWith('/yours') ||
         pathname?.startsWith('/playground')
       ) {
@@ -89,6 +90,15 @@ export default function Navigation() {
 
   const isDark = resolvedTheme === 'dark';
 
+  // The menu label stays 'Profile', but it opens /@username (the
+  // profile page's canonical home); /profile itself only redirects
+  // there. Accounts without a username yet fall back to /profile.
+  const profileHandle =
+    session.status === 'authenticated' && session.user
+      ? session.user.displayUsername || session.user.username
+      : '';
+  const profileHref = profileHandle ? `/@${encodeURIComponent(profileHandle)}` : '/profile';
+
   // Logged-out state shows Log in / Sign up; the authenticated branch
   // shows Profile / Sign out. While the session loads, no auth items yet.
   const authMenuItems =
@@ -97,8 +107,8 @@ export default function Navigation() {
           {
             label: 'Profile',
             ariaLabel: 'Your profile',
-            link: '/profile',
-            current: isActive('/profile'),
+            link: profileHref,
+            current: isActive(profileHref),
           },
           {
             label: 'Sign out',
@@ -182,7 +192,7 @@ export default function Navigation() {
           />
           {session.status === 'authenticated' && session.user ? (
             <Link
-              href="/profile"
+              href={profileHref}
               aria-label="Your profile"
               className="inline-flex h-9 items-center gap-2 rounded-pill border border-hairline bg-surface-pearl py-1 pl-1 pr-3 text-sm font-medium text-ink no-underline shadow-sm transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >

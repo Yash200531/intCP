@@ -20,6 +20,29 @@ const nextConfig: NextConfig = {
   // Serverless functions are auto-configured by Vercel — no custom runtime config needed
   // Default function timeout on Hobby is 10s, max bundle size 250KB compressed
   poweredByHeader: false,
+  // Canonical home is / only: /home redirects there (no duplicate page).
+  // Profile lives at /@username: the rewrite serves the existing
+  // /profile page (with its server session gate) at that URL while the
+  // browser keeps showing /@username. app/profile/page.tsx reads
+  // routeUsername and redirects /profile itself (and any other user's
+  // handle) to the signed-in user's own /@username.
+  async redirects() {
+    return [
+      {
+        source: "/home",
+        destination: "/",
+        permanent: false,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/@:routeUsername",
+        destination: "/profile?routeUsername=:routeUsername",
+      },
+    ];
+  },
   reactStrictMode: true,
   experimental: {
     // Enables forbidden() (app/forbidden.tsx) so signed-in non-admins
