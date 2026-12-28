@@ -139,6 +139,12 @@ export default function ManimPlayer({ slug, title, durationSeconds, narration }:
   const duration = durationSeconds;
   const posterTime = Math.min(POSTER_TIMES[slug] ?? 1.2, duration);
   const sceneTime = started ? time : posterTime;
+  // Blended playback pacing: most scenes run a touch slower so each
+  // step has think-time before the next (lispking pacing), without
+  // changing any scene's internal timings. The blended Cyclic cut was
+  // already authored at this slower pace, so it plays at authored speed.
+  const playbackRate =
+    slug === 'cyclic-shift-cipher' || slug === 'cyclic-shift-cipher-blend' ? 1 : 0.89;
 
   useEffect(() => {
     if (!playing) return;
@@ -148,7 +154,7 @@ export default function ManimPlayer({ slug, title, durationSeconds, narration }:
       if (last === null) last = ts;
       const dt = (ts - last) / 1000;
       last = ts;
-      const next = timeRef.current + dt;
+      const next = timeRef.current + dt * playbackRate;
       if (next >= duration) {
         timeRef.current = duration;
         setTime(duration);
@@ -161,7 +167,7 @@ export default function ManimPlayer({ slug, title, durationSeconds, narration }:
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, duration]);
+  }, [playing, duration, playbackRate]);
 
   // Optional narration (second Cyclic teaching cut only): pick a deep
   // male English voice when the browser offers one, else its default.

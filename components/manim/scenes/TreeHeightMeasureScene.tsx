@@ -88,7 +88,7 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
             y1={e.sy}
             x2={e.ex}
             y2={e.ey}
-            stroke={C.green}
+            stroke={C.blue}
             strokeWidth={9}
           />
         );
@@ -102,7 +102,7 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
         const leafOrder = leaves.indexOf(v);
         const leafPulse = leafOrder >= 0 ? pulse(time, leafStart(leafOrder), leafStart(leafOrder) + 0.55) : 0;
         const isTwo = v === 2 && time >= 7.1;
-        const stroke = isTwo ? C.green : leafPulse > 0 ? C.yellow : C.white;
+        const stroke = isTwo ? C.blue : leafPulse > 0 ? C.white : C.grey;
         return (
           <g key={v} opacity={p}>
             <circle cx={pos.x} cy={pos.y} r={r} fill="rgba(10,10,10,0.96)" stroke={stroke} strokeWidth={leafPulse > 0 || isTwo ? 5 : 3} />
@@ -118,7 +118,7 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
         const p = fadeIn(time, leafStart(order), 0.4);
         if (p <= 0) return null;
         return (
-          <text key={`leaf-${v}`} x={NODES[v].x} y={NODES[v].y + (v === 6 ? 70 : 76)} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.yellow} opacity={p}>
+          <text key={`leaf-${v}`} x={NODES[v].x} y={NODES[v].y + (v === 6 ? 70 : 76)} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.blue} opacity={p}>
             0
           </text>
         );
@@ -126,12 +126,12 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
 
       {/* node 5 and node 2 tags */}
       {fadeIn(time, 6.0, 0.5) > 0 && (
-        <text x={NODES[5].x + 62} y={NODES[5].y + 10} fontSize={30} fontFamily={SERIF} fill={C.green} opacity={fadeIn(time, 6.0, 0.5)}>
+        <text x={NODES[5].x + 62} y={NODES[5].y + 10} fontSize={30} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 6.0, 0.5)}>
           1 + max(0, 0) = 1
         </text>
       )}
       {fadeIn(time, 7.1, 0.5) > 0 && (
-        <text x={NODES[2].x - 62} y={NODES[2].y + 10} textAnchor="end" fontSize={30} fontFamily={SERIF} fill={C.green} opacity={fadeIn(time, 7.1, 0.5)}>
+        <text x={NODES[2].x - 62} y={NODES[2].y + 10} textAnchor="end" fontSize={30} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 7.1, 0.5)}>
           1 + max(0, 1) = 2
         </text>
       )}
@@ -139,7 +139,7 @@ export default function TreeHeightMeasureScene({ time }: ManimSceneProps) {
       <Caption time={time} showStart={3.0} hideStart={9.6}>
         Leaves have height 0. A parent is 1 + the taller child.
       </Caption>
-      <Caption time={time} showStart={9.6} color={C.green}>
+      <Caption time={time} showStart={9.6} color={C.blue}>
         Root height = 1 + max(2, 0) = 3 edges. That is the answer.
       </Caption>
     </Stage>

@@ -18,10 +18,10 @@ export default function BracketBalanceScene({ time }: ManimSceneProps) {
   const charColor = (i: number): string => {
     if (i >= 3) {
       const k = 5 - i; // closer index 5 -> pop 0, 4 -> 1, 3 -> 2
-      if (pulse(time, popStart(k), popStart(k) + 0.7) > 0 || time >= popStart(k) + 0.7) return C.green;
+      if (pulse(time, popStart(k), popStart(k) + 0.7) > 0 || time >= popStart(k) + 0.7) return C.blue;
       return C.white;
     }
-    return C.yellow;
+    return C.white;
   };
 
   return (
@@ -83,10 +83,10 @@ export default function BracketBalanceScene({ time }: ManimSceneProps) {
               width={72}
               height={72}
               fill="rgba(124,196,255,0.15)"
-              stroke={popPulse > 0 ? C.green : C.blue}
+              stroke={popPulse > 0 ? C.blue : C.grey}
               strokeWidth={popPulse > 0 ? 6 : 3}
             />
-            <text x={640} y={y + 12} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={C.yellow}>
+            <text x={640} y={y + 12} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={C.blue}>
               {s[slot]}
             </text>
           </g>
@@ -96,7 +96,7 @@ export default function BracketBalanceScene({ time }: ManimSceneProps) {
       <Caption time={time} showStart={2.9} hideStart={10.5}>
         Open bracket? Push it. Close bracket? It must match the top.
       </Caption>
-      <Caption time={time} showStart={10.5} color={C.green}>
+      <Caption time={time} showStart={10.5} color={C.blue}>
         Every closer matched the top, and the stack is empty. Balanced!
       </Caption>
     </Stage>

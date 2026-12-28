@@ -34,12 +34,12 @@ export function BstPairToTargetScene({ time }: ManimSceneProps) {
         const hot = pairFound && isPair;
         return (
           <g key={node.value} opacity={p}>
-            <circle cx={node.x} cy={node.y} r={47} fill={hot ? '#10301a' : '#000000'} stroke={pairActive && isPair ? C.yellow : hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
-            <text x={node.x} y={node.y + 14} textAnchor="middle" fontSize={38} fontFamily={SERIF} fill={hot ? C.green : C.white}>{node.value}</text>
+            <circle cx={node.x} cy={node.y} r={47} fill={hot ? 'rgba(124,196,255,0.16)' : '#000000'} stroke={pairActive && isPair ? C.blue : hot ? C.blue : C.grey} strokeWidth={hot ? 5 : 3} />
+            <text x={node.x} y={node.y + 14} textAnchor="middle" fontSize={38} fontFamily={SERIF} fill={hot ? C.blue : C.white}>{node.value}</text>
           </g>
         );
       })}
-      {pairFound && <text x={640} y={625} textAnchor="middle" fontSize={32} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 6.4, 0.5)}>3 needs 6 — and 6 is already in the tree</text>}
+      {pairFound && <text x={640} y={625} textAnchor="middle" fontSize={32} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 6.4, 0.5)}>3 needs 6 — and 6 is already in the tree</text>}
       <Caption time={time} showStart={2.2} hideStart={9.0}>Remember visited values; each value checks for k minus itself.</Caption>
       <Caption time={time} showStart={9.0}>Checking before adding means a node never pairs with itself.</Caption>
     </Stage>
@@ -59,8 +59,8 @@ function WordRow({ words, y, highlight, startX, fadeStart, time }: { words: stri
         const hot = highlight === word;
         return (
           <g key={word + i} opacity={p}>
-            <rect x={x} y={y} width={boxW} height={84} rx={12} fill={hot ? 'rgba(143,227,136,0.18)' : 'rgba(255,255,255,0.06)'} stroke={hot ? C.green : C.grey} strokeWidth={hot ? 5 : 2} />
-            <text x={x + boxW / 2} y={y + 53} textAnchor="middle" fontSize={29} fontFamily={SERIF} fill={hot ? C.green : C.white}>{word}</text>
+            <rect x={x} y={y} width={boxW} height={84} rx={12} fill={hot ? 'rgba(124,196,255,0.18)' : 'rgba(255,255,255,0.06)'} stroke={hot ? C.blue : C.grey} strokeWidth={hot ? 5 : 2} />
+            <text x={x + boxW / 2} y={y + 53} textAnchor="middle" fontSize={29} fontFamily={SERIF} fill={hot ? C.blue : C.white}>{word}</text>
           </g>
         );
       })}
@@ -79,7 +79,7 @@ export function CommonWordsSmallestSumScene({ time }: ManimSceneProps) {
       <WordRow words={LIST_ONE} y={255} startX={72} fadeStart={1.4} time={time} highlight={matched ? 'Shogun' : undefined} />
       <text x={72} y={398} fontSize={30} fontFamily={SERIF} fill={C.grey} opacity={fadeIn(time, 2.2, 0.4)}>list 2</text>
       <WordRow words={LIST_TWO} y={415} startX={215} fadeStart={2.4} time={time} highlight={matched ? 'Shogun' : undefined} />
-      {matched && <text x={640} y={585} textAnchor="middle" fontSize={34} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 6.6, 0.5)}>Shogun: 0 + 1 = 1 — no common word beats it</text>}
+      {matched && <text x={640} y={585} textAnchor="middle" fontSize={34} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 6.6, 0.5)}>Shogun: 0 + 1 = 1 — no common word beats it</text>}
       <Caption time={time} showStart={2.4} hideStart={9.2}>Index the first list once, then look up every word of the second.</Caption>
       <Caption time={time} showStart={9.2}>Keep the smallest index sum; a tie would keep both words.</Caption>
     </Stage>
@@ -94,8 +94,8 @@ function ChainBox({ x, y, value, hot, faded, time, fadeStart }: { x: number; y: 
   const p = fadeIn(time, fadeStart, 0.4);
   return (
     <g opacity={p * (faded ? 0.55 : 1)}>
-      <rect x={x} y={y} width={142} height={86} rx={12} fill={hot ? 'rgba(143,227,136,0.20)' : 'rgba(255,255,255,0.06)'} stroke={hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
-      <text x={x + 71} y={y + 56} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={hot ? C.green : C.white}>{value}</text>
+      <rect x={x} y={y} width={142} height={86} rx={12} fill={hot ? 'rgba(124,196,255,0.20)' : 'rgba(255,255,255,0.06)'} stroke={hot ? C.blue : C.grey} strokeWidth={hot ? 5 : 3} />
+      <text x={x + 71} y={y + 56} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={hot ? C.blue : C.white}>{value}</text>
     </g>
   );
 }
@@ -112,8 +112,8 @@ export function MeetingPointChainsScene({ time }: ManimSceneProps) {
       {SHARED_TAIL.map((v, i) => <ChainBox key={`s${i}`} x={506 + i * 178} y={205} value={v} hot={merged && i === 0} time={time} fadeStart={1.8 + i * 0.15} />)}
       <text x={86} y={465} fontSize={32} fontFamily={SERIF} fill={C.grey} opacity={fadeIn(time, 2.0, 0.4)}>B</text>
       {CHAIN_B_PRIVATE.map((v, i) => <ChainBox key={`b${i}`} x={150 + i * 178} y={420} value={v} time={time} fadeStart={2.2 + i * 0.15} />)}
-      {merged && <line x1={613} y1={420} x2={577} y2={291} stroke={C.green} strokeWidth={5} opacity={fadeIn(time, 6.8, 0.5)} />}
-      {merged && <text x={640} y={595} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 6.8, 0.5)}>after the merge, B walks the same 8, 4, 5 tail</text>}
+      {merged && <line x1={613} y1={420} x2={577} y2={291} stroke={C.blue} strokeWidth={5} opacity={fadeIn(time, 6.8, 0.5)} />}
+      {merged && <text x={640} y={595} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 6.8, 0.5)}>after the merge, B walks the same 8, 4, 5 tail</text>}
       <Caption time={time} showStart={2.4} hideStart={9.4}>List B joins A at node 8 — values alone do not prove a shared node.</Caption>
       <Caption time={time} showStart={9.4}>Swap each pointer to the other head so both travel the same total.</Caption>
     </Stage>
@@ -147,8 +147,8 @@ export function AllRootToLeafRoutesScene({ time }: ManimSceneProps) {
         const hot = isLeaf && (node.value === 5 ? firstPath : secondPath);
         return (
           <g key={node.value} opacity={p}>
-            <circle cx={node.x} cy={node.y} r={44} fill={hot ? '#10301a' : '#000000'} stroke={hot ? C.green : C.grey} strokeWidth={hot ? 5 : 3} />
-            <text x={node.x} y={node.y + 13} textAnchor="middle" fontSize={36} fontFamily={SERIF} fill={hot ? C.green : C.white}>{node.value}</text>
+            <circle cx={node.x} cy={node.y} r={44} fill={hot ? 'rgba(124,196,255,0.16)' : '#000000'} stroke={hot ? C.blue : C.grey} strokeWidth={hot ? 5 : 3} />
+            <text x={node.x} y={node.y + 13} textAnchor="middle" fontSize={36} fontFamily={SERIF} fill={hot ? C.blue : C.white}>{node.value}</text>
           </g>
         );
       })}
@@ -158,8 +158,8 @@ export function AllRootToLeafRoutesScene({ time }: ManimSceneProps) {
         const x = i === 0 ? 190 : 700;
         return (
           <g key={path} opacity={fadeIn(time, i === 0 ? 5.6 : 7.2, 0.45)}>
-            <rect x={x} y={560} width={390} height={72} rx={12} fill="rgba(143,227,136,0.12)" stroke={C.green} strokeWidth={3} />
-            <text x={x + 195} y={606} textAnchor="middle" fontSize={32} fontFamily={SERIF} fill={C.green}>{path}</text>
+            <rect x={x} y={560} width={390} height={72} rx={12} fill="rgba(124,196,255,0.12)" stroke={C.blue} strokeWidth={3} />
+            <text x={x + 195} y={606} textAnchor="middle" fontSize={32} fontFamily={SERIF} fill={C.blue}>{path}</text>
           </g>
         );
       })}
@@ -190,12 +190,12 @@ export function FirstFaultyReleaseScene({ time }: ManimSceneProps) {
         const solvedBox = solved && version === 4;
         return (
           <g key={version} opacity={fadeIn(time, 1.6 + i * 0.12, 0.4)}>
-            <rect x={x} y={300} width={158} height={104} rx={14} fill={solvedBox ? 'rgba(143,227,136,0.20)' : revealed ? 'rgba(255,122,122,0.16)' : 'rgba(255,255,255,0.06)'} stroke={activates ? C.yellow : solvedBox ? C.green : revealed ? C.red : C.grey} strokeWidth={activates || solvedBox ? 5 : 2} />
-            <text x={x + 79} y={366} textAnchor="middle" fontSize={44} fontFamily={SERIF} fill={solvedBox ? C.green : revealed ? C.red : C.white}>{version}</text>
+            <rect x={x} y={300} width={158} height={104} rx={14} fill={solvedBox ? 'rgba(124,196,255,0.20)' : revealed ? 'rgba(255,122,122,0.16)' : 'rgba(255,255,255,0.06)'} stroke={activates ? C.blue : solvedBox ? C.blue : revealed ? C.red : C.grey} strokeWidth={activates || solvedBox ? 5 : 2} />
+            <text x={x + 79} y={366} textAnchor="middle" fontSize={44} fontFamily={SERIF} fill={solvedBox ? C.blue : revealed ? C.red : C.white}>{version}</text>
           </g>
         );
       })}
-      {testedMid && <text x={640} y={470} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 3.4, 0.4)}>test the middle (3): good — search only 4 to 5</text>}
+      {testedMid && <text x={640} y={470} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 3.4, 0.4)}>test the middle (3): good — search only 4 to 5</text>}
       {narrowed && <text x={640} y={522} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.red} opacity={fadeIn(time, 5.2, 0.4)}>test 4: bad — the boundary is at or before 4</text>}
       <Caption time={time} showStart={2.2} hideStart={9.2}>Once bad, every later version is bad — one boundary to find.</Caption>
       <Caption time={time} showStart={9.2}>Each test halves the range until lo meets hi at version 4.</Caption>

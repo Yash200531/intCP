@@ -14,9 +14,9 @@ export default function TargetPairMatchScene({ time }: ManimSceneProps) {
   const cy = 300;
 
   const boxStroke = (i: number): { stroke: string; width: number } => {
-    if (time >= 7.3 && (i === 0 || i === 1)) return { stroke: C.green, width: 6 };
-    if (i === 0 && pulse(time, 3.3, 4.1) > 0) return { stroke: C.yellow, width: 6 };
-    if (i === 1 && pulse(time, 5.6, 6.5) > 0) return { stroke: C.green, width: 6 };
+    if (time >= 7.3 && (i === 0 || i === 1)) return { stroke: C.blue, width: 6 };
+    if (i === 0 && pulse(time, 3.3, 4.1) > 0) return { stroke: C.blue, width: 6 };
+    if (i === 1 && pulse(time, 5.6, 6.5) > 0) return { stroke: C.blue, width: 6 };
     return { stroke: C.grey, width: 3 };
   };
 
@@ -59,7 +59,7 @@ export default function TargetPairMatchScene({ time }: ManimSceneProps) {
       })}
 
       {seenP > 0 && (
-        <text x={170} y={485} fontSize={36} fontFamily={SERIF} fill={C.yellow} opacity={seenP}>
+        <text x={170} y={485} fontSize={36} fontFamily={SERIF} fill={C.blue} opacity={seenP}>
           {time < 4.9 ? 'seen so far:  { }' : 'seen so far:  { 2 -> [0] }'}
         </text>
       )}
@@ -67,7 +67,7 @@ export default function TargetPairMatchScene({ time }: ManimSceneProps) {
       <Caption time={time} showStart={2.5} hideStart={5.6}>
         9 - 2 = 7. Is 7 already seen? No — remember 2.
       </Caption>
-      <Caption time={time} showStart={6.2} color={C.green}>
+      <Caption time={time} showStart={6.2} color={C.blue}>
         Next number is 7. 9 - 7 = 2. Is 2 seen? YES — at [0]!
       </Caption>
     </Stage>

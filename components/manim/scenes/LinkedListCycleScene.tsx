@@ -32,8 +32,8 @@ export default function LinkedListCycleScene({ time }: ManimSceneProps) {
   const fastPos = ringAt(fastPath);
   const ringsP = fadeIn(time, 6.3, 0.7);
   const met = time >= 10.9;
-  const slowColor = met ? C.green : C.blue;
-  const fastColor = met ? C.green : C.red;
+  const slowColor = met ? C.blue : C.blue;
+  const fastColor = met ? C.blue : C.red;
 
   return (
     <Stage>
@@ -115,7 +115,7 @@ export default function LinkedListCycleScene({ time }: ManimSceneProps) {
       <Caption time={time} showStart={4.5} hideStart={10.9}>
         This list loops. A hash set would work — but can we use no extra memory?
       </Caption>
-      <Caption time={time} showStart={10.9} color={C.green}>
+      <Caption time={time} showStart={10.9} color={C.blue}>
         They met inside the loop — fast lapped slow. There IS a cycle!
       </Caption>
     </Stage>

@@ -44,7 +44,7 @@ export function AnswerLine({
   children,
   time,
   start,
-  color = C.green,
+  color = C.yellow,
   size = 42,
 }: {
   children: ReactNode;
@@ -53,7 +53,7 @@ export function AnswerLine({
   color?: string;
   size?: number;
 }) {
-  const p = fadeIn(time, start, 0.7);
+  const p = fadeIn(time, start, 1.1);
   if (p <= 0) return null;
   return (
     <text
@@ -65,6 +65,7 @@ export function AnswerLine({
       fontWeight={700}
       fontFamily={SERIF}
       opacity={p}
+      transform={`translate(0 ${12 * (1 - p)})`}
     >
       {children}
     </text>

@@ -42,7 +42,7 @@ export default function BinarySignalStreakScene({ time }: ManimSceneProps) {
         const x = x0 + i * (size + gap);
         const pulseP = pulse(time, stepStart(i), stepStart(i) + 0.65);
         const active = pulseP > 0;
-        const stroke = active ? (n === 1 ? C.green : C.red) : C.grey;
+        const stroke = active ? (n === 1 ? C.blue : C.red) : C.grey;
         const scale = 1 + 0.07 * pulseP;
         const cx = x + size / 2;
         return (
@@ -66,7 +66,7 @@ export default function BinarySignalStreakScene({ time }: ManimSceneProps) {
               textAnchor="middle"
               fontSize={48}
               fontFamily={SERIF}
-              fill={n === 1 ? C.green : C.red}
+              fill={n === 1 ? C.blue : C.red}
             >
               {n}
             </text>
@@ -76,7 +76,7 @@ export default function BinarySignalStreakScene({ time }: ManimSceneProps) {
 
       {countersP > 0 && (
         <>
-          <text x={340} y={475} textAnchor="middle" fontSize={34} fontFamily={SERIF} fill={C.yellow} opacity={countersP}>
+          <text x={340} y={475} textAnchor="middle" fontSize={34} fontFamily={SERIF} fill={C.blue} opacity={countersP}>
             current streak: {streak}
           </text>
           <text x={940} y={475} textAnchor="middle" fontSize={34} fontFamily={SERIF} fill={C.blue} opacity={countersP}>

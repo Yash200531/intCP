@@ -33,12 +33,12 @@ export function CrossedDiagonalTotalScene({ time }: ManimSceneProps) {
         const active = onDiagonal && r === completeRows && pulse(time, rowStarts[r] ?? 0, (rowStarts[r] ?? 0) + 0.8) > 0;
         return (
           <g key={`${r}-${c}`} opacity={p}>
-            <rect x={gridX + c * cell} y={gridY + r * cell} width={cell - 8} height={cell - 8} rx={7} fill={processed ? 'rgba(143,227,136,0.18)' : 'rgba(255,255,255,0.06)'} stroke={processed ? C.green : active ? C.yellow : onDiagonal ? C.blue : C.grey} strokeWidth={processed || active ? 5 : 2} />
-            <text x={gridX + c * cell + (cell - 8) / 2} y={gridY + r * cell + 59} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={processed ? C.green : C.white}>{value}</text>
+            <rect x={gridX + c * cell} y={gridY + r * cell} width={cell - 8} height={cell - 8} rx={7} fill={processed ? 'rgba(124,196,255,0.18)' : 'rgba(255,255,255,0.06)'} stroke={processed ? C.blue : active ? C.blue : onDiagonal ? C.blue : C.grey} strokeWidth={processed || active ? 5 : 2} />
+            <text x={gridX + c * cell + (cell - 8) / 2} y={gridY + r * cell + 59} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={processed ? C.blue : C.white}>{value}</text>
           </g>
         );
       }))}
-      <text x={870} y={280} fontSize={34} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 2.2, 0.5)}>running sum: {total}</text>
+      <text x={870} y={280} fontSize={34} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 2.2, 0.5)}>running sum: {total}</text>
       <Caption time={time} showStart={2.1} hideStart={8.8}>Take the left-to-right and right-to-left entry from each row.</Caption>
       <Caption time={time} showStart={8.8}>The shared center cell is counted only once.</Caption>
     </Stage>
@@ -62,13 +62,13 @@ export function IncrementDecrementLedgerScene({ time }: ManimSceneProps) {
         const done = i < completed;
         return (
           <g key={op + i} opacity={p}>
-            <rect x={235 + i * 285} y={300} width={220} height={112} rx={14} fill={done ? 'rgba(143,227,136,0.14)' : 'rgba(255,255,255,0.06)'} stroke={active ? C.yellow : done ? C.green : C.grey} strokeWidth={active ? 5 : 2} />
-            <text x={345 + i * 285} y={370} textAnchor="middle" fontSize={48} fontFamily={SERIF} fill={op[1] === '+' ? C.green : C.red}>{op}</text>
+            <rect x={235 + i * 285} y={300} width={220} height={112} rx={14} fill={done ? 'rgba(124,196,255,0.14)' : 'rgba(255,255,255,0.06)'} stroke={active ? C.blue : done ? C.blue : C.grey} strokeWidth={active ? 5 : 2} />
+            <text x={345 + i * 285} y={370} textAnchor="middle" fontSize={48} fontFamily={SERIF} fill={op[1] === '+' ? C.blue : C.red}>{op}</text>
             {done && <text x={345 + i * 285} y={455} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.white}>{i === 0 ? '−1' : '+1'}</text>}
           </g>
         );
       })}
-      <text x={640} y={535} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 2.4, 0.5)}>running X = {value}</text>
+      <text x={640} y={535} textAnchor="middle" fontSize={40} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 2.4, 0.5)}>running X = {value}</text>
       <Caption time={time} showStart={2.4} hideStart={8.6}>The middle character tells whether to add or subtract one.</Caption>
       <Caption time={time} showStart={8.6}>Prefix and postfix forms have the same one-step effect here.</Caption>
     </Stage>
@@ -93,8 +93,8 @@ export function PositionCodeSentenceScene({ time }: ManimSceneProps) {
         const y = 290;
         return (
           <g key={word} opacity={p}>
-            <rect x={x} y={y} width={210} height={82} rx={12} fill={done ? 'rgba(124,196,255,0.15)' : 'rgba(255,255,255,0.06)'} stroke={active ? C.yellow : done ? C.blue : C.grey} strokeWidth={active ? 5 : 2} />
-            <text x={x + 105} y={y + 51} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.white}>{word}<tspan fill={C.yellow}>{position}</tspan></text>
+            <rect x={x} y={y} width={210} height={82} rx={12} fill={done ? 'rgba(124,196,255,0.15)' : 'rgba(255,255,255,0.06)'} stroke={active ? C.blue : done ? C.blue : C.grey} strokeWidth={active ? 5 : 2} />
+            <text x={x + 105} y={y + 51} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.white}>{word}<tspan fill={C.blue}>{position}</tspan></text>
           </g>
         );
       })}
@@ -108,8 +108,8 @@ export function PositionCodeSentenceScene({ time }: ManimSceneProps) {
         const wordFade = word ? fadeIn(time, starts[TOKENS.findIndex((token) => token.position === i + 1)] + 0.4, 0.4) : 0;
         return (
           <g key={i} opacity={slotsFade}>
-            <rect x={285 + i * 180} y={515} width={160} height={68} rx={10} fill={word ? 'rgba(143,227,136,0.12)' : 'rgba(255,255,255,0.04)'} stroke={word ? C.green : C.grey} strokeWidth={2} strokeDasharray={word ? undefined : '8 6'} />
-            {word && <text x={365 + i * 180} y={558} textAnchor="middle" fontSize={26} fontFamily={SERIF} fill={C.green} opacity={wordFade}>{word}</text>}
+            <rect x={285 + i * 180} y={515} width={160} height={68} rx={10} fill={word ? 'rgba(124,196,255,0.12)' : 'rgba(255,255,255,0.04)'} stroke={word ? C.blue : C.grey} strokeWidth={2} strokeDasharray={word ? undefined : '8 6'} />
+            {word && <text x={365 + i * 180} y={558} textAnchor="middle" fontSize={26} fontFamily={SERIF} fill={C.blue} opacity={wordFade}>{word}</text>}
           </g>
         );
       })}
@@ -134,13 +134,13 @@ export function LongestSentenceCountScene({ time }: ManimSceneProps) {
         const done = i < complete;
         return (
           <g key={sentence.text} opacity={p}>
-            <rect x={145} y={190 + i * 132} width={990} height={102} rx={12} fill={done && sentence.words === maximum ? 'rgba(143,227,136,0.14)' : 'rgba(255,255,255,0.05)'} stroke={active ? C.yellow : done && sentence.words === maximum ? C.green : C.grey} strokeWidth={active ? 5 : 2} />
+            <rect x={145} y={190 + i * 132} width={990} height={102} rx={12} fill={done && sentence.words === maximum ? 'rgba(124,196,255,0.14)' : 'rgba(255,255,255,0.05)'} stroke={active ? C.blue : done && sentence.words === maximum ? C.blue : C.grey} strokeWidth={active ? 5 : 2} />
             <text x={185} y={248 + i * 132} fontSize={27} fontFamily={SERIF} fill={C.white}>{sentence.text}</text>
-            {done && <text x={1103} y={252 + i * 132} textAnchor="end" fontSize={30} fontFamily={SERIF} fill={sentence.words === maximum ? C.green : C.blue}>{sentence.spaces} spaces + 1 = {sentence.words}</text>}
+            {done && <text x={1103} y={252 + i * 132} textAnchor="end" fontSize={30} fontFamily={SERIF} fill={sentence.words === maximum ? C.blue : C.blue}>{sentence.spaces} spaces + 1 = {sentence.words}</text>}
           </g>
         );
       })}
-      <text x={640} y={625} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.yellow} opacity={fadeIn(time, 2.2, 0.5)}>best so far: {maximum || '—'}</text>
+      <text x={640} y={625} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, 2.2, 0.5)}>best so far: {maximum || '—'}</text>
       <Caption time={time} showStart={2.1} hideStart={8.9}>With one space between words, count spaces and add one.</Caption>
       <Caption time={time} showStart={8.9}>Compare each sentence count and keep the maximum.</Caption>
     </Stage>
@@ -160,8 +160,8 @@ export function KeepCommonLettersScene({ time }: ManimSceneProps) {
   const bars = [
     // Keep the sorted order fixed in separate lanes: crossing these bars during
     // the sort made them collide. Left-to-right order matches the cost annotation.
-    { ch: 'z', count: 2, x: 420, color: removed ? C.red : C.yellow },
-    { ch: 'y', count: 3, x: 690, color: removed ? C.green : C.blue },
+    { ch: 'z', count: 2, x: 420, color: removed ? C.red : C.blue },
+    { ch: 'y', count: 3, x: 690, color: removed ? C.blue : C.blue },
   ];
   return (
     <Stage>
@@ -180,8 +180,8 @@ export function KeepCommonLettersScene({ time }: ManimSceneProps) {
           </g>
         );
       })}
-      <text x={640} y={570} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={sorted ? C.yellow : C.grey} opacity={fadeIn(time, 4.8, 0.4)}>{sorted ? 'sorted costs: z = 2, y = 3  →  remove z' : 'count each letter as a whole group'}</text>
-      <text x={640} y={622} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.green} opacity={fadeIn(time, removeStart, 0.5)}>keep “yyy” · delete both z characters</text>
+      <text x={640} y={570} textAnchor="middle" fontSize={31} fontFamily={SERIF} fill={sorted ? C.blue : C.grey} opacity={fadeIn(time, 4.8, 0.4)}>{sorted ? 'sorted costs: z = 2, y = 3  →  remove z' : 'count each letter as a whole group'}</text>
+      <text x={640} y={622} textAnchor="middle" fontSize={30} fontFamily={SERIF} fill={C.blue} opacity={fadeIn(time, removeStart, 0.5)}>keep “yyy” · delete both z characters</text>
       <Caption time={time} showStart={2.4} hideStart={10.0}>To lose one distinct letter, remove all its copies.</Caption>
       <Caption time={time} showStart={10.0}>Delete the least frequent group first to minimize the cost.</Caption>
     </Stage>
