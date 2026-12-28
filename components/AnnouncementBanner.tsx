@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Megaphone } from 'lucide-react';
+import { useSession } from '@/components/auth/useSession';
 
 type PublicAnnouncements = {
   enabled: boolean;
@@ -17,8 +18,11 @@ const FADE_MS = 250;
 /**
  * Footer announcement banner (sitewide, in-flow above the footer).
  *
- * Content comes from /api/announcement-settings (admin-editable at
- * /admin): a welcome line first, then any announcements, rotating
+ * Signed-in users only: the config is not even fetched until the
+ * session resolves authenticated, so signed-out visitors never see
+ * (or flash) the banner. Content comes from
+ * /api/announcement-settings (admin-editable at /admin): a welcome
+ * line first, then any announcements, rotating
  * gently. Rotation pauses on hover/focus and is disabled entirely
  * under prefers-reduced-motion. The config is re-fetched every minute,
  * on window focus and when the tab becomes visible again, so an admin
@@ -34,6 +38,8 @@ export default function AnnouncementBanner() {
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  const session = useSession();
+  const signedIn = session.status === 'authenticated' && session.user !== null;
 
   const messages =
     data?.enabled === true
@@ -45,6 +51,7 @@ export default function AnnouncementBanner() {
   // Initial load + periodic/focus refresh so admin edits appear live.
   // (Same fetch-in-effect shape as CookieBanner.)
   useEffect(() => {
+    if (!signedIn) return;
     let cancelled = false;
     const fetchConfig = () => {
       fetch('/api/announcement-settings', { credentials: 'same-origin', cache: 'no-store' })
@@ -82,7 +89,7 @@ export default function AnnouncementBanner() {
       window.clearInterval(poll);
       mq.removeEventListener?.('change', applyMotion);
     };
-  }, []);
+  }, [signedIn]);
 
   const swapTo = useCallback(
     (next: number) => {
@@ -118,7 +125,7 @@ export default function AnnouncementBanner() {
     };
   }, [paused, reducedMotion, messageCount]);
 
-  if (!data?.enabled || messageCount === 0) return null;
+  if (!signedIn || !data?.enabled || messageCount === 0) return null;
 
   const pause = () => setPaused(true);
   const resume = () => setPaused(false);
