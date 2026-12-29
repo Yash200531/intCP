@@ -69,7 +69,6 @@ export default async function YoursPage() {
         walkthroughTotal={walkthroughs.length}
         collections={collections}
         walkthroughs={walkthroughs}
-        syncScope={session.user.id}
       />
     </div>
   );

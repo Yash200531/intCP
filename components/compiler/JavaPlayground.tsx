@@ -32,17 +32,6 @@ import {
   type JavaProgress,
   type JavaRunResult,
 } from '@/lib/javaRunner';
-import { useSession } from '@/components/auth/useSession';
-import {
-  parseYoursOpen,
-  publishYoursOpen,
-  readPlaygroundDraft,
-  savePlaygroundDraft,
-  savePlaygroundResult,
-  yoursOpenKey,
-  yoursSyncChannel,
-  type YoursSyncMessage,
-} from '@/lib/yoursPlaygroundSync';
 
 const STARTER_CODE = `import java.util.*;
 
@@ -523,24 +512,9 @@ function kindLabel(kind: PlaygroundTemplate['kind']): string {
 
 export default function JavaPlayground({
   templates = [],
-  syncedSlug: initialSyncedSlug,
-  syncScope,
 }: {
   templates?: PlaygroundTemplate[];
-  /** Problem slug from /yours (?problem=…): imports that walkthrough and
-   *  keeps this tab synced with the /yours tab (see lib/yoursPlaygroundSync). */
-  syncedSlug?: string;
-  /** Server-session user id. Sync runs only while the live client session
-   *  is authenticated as this same user; otherwise the playground still
-   *  works, just unsynced (no drafts/results read, saved or broadcast). */
-  syncScope?: string;
 }) {
-  const { status: sessionStatus, user: sessionUser } = useSession();
-  const effectiveSyncScope =
-    syncScope && sessionStatus === 'authenticated' && sessionUser.id === syncScope
-      ? syncScope
-      : null;
-  const effectiveSyncScopeRef = useRef<string | null>(null);
   const [code, setCode] = useState(STARTER_CODE);
   const [input, setInput] = useState(STARTER_INPUT);
   const [engineReady, setEngineReady] = useState(false);
@@ -591,9 +565,6 @@ export default function JavaPlayground({
   const [templateQuery, setTemplateQuery] = useState('');
   const [templateActiveIndex, setTemplateActiveIndex] = useState(0);
   const templateSearchRef = useRef<HTMLInputElement>(null);
-  const [syncedSlug, setSyncedSlug] = useState<string | null>(initialSyncedSlug ?? null);
-  const syncedSlugRef = useRef<string | null>(initialSyncedSlug ?? null);
-  const syncImportStartedRef = useRef(false);
 
   const theme = EDITOR_THEMES[editorTheme];
   const editorDark = editorTheme === 'dark';
@@ -704,97 +675,6 @@ export default function JavaPlayground({
     [allTemplates, templateQuery],
   );
 
-  // Synced-with-Yours import: template for the slug, resuming its saved
-  // draft when one exists in this browser.
-  function importSyncedTemplate(slug: string) {
-    const scope = effectiveSyncScopeRef.current;
-    if (!scope) return false;
-    const template = allTemplates.find((t) => t.kind !== 'starter' && t.sourceId === slug);
-    syncedSlugRef.current = template ? slug : null;
-    setSyncedSlug(template ? slug : null);
-    if (!template) return false;
-    const draft = readPlaygroundDraft(scope, slug);
-    setUndoStack((stack) => [...stack.slice(-19), code]);
-    setCode(draft?.code ?? template.code);
-    setInput(draft?.input ?? template.input);
-    setResult(null);
-    setResultStale(false);
-    setConfirm(null);
-    setActiveTab((draft?.input ?? template.input) ? 'input' : 'output');
-    showFlash('file', 'import', template.title, `Synced ${template.title} from Yours.`);
-    return true;
-  }
-  const importSyncedRef = useRef(importSyncedTemplate);
-  useEffect(() => {
-    importSyncedRef.current = importSyncedTemplate;
-  });
-  useEffect(() => {
-    effectiveSyncScopeRef.current = effectiveSyncScope;
-  });
-
-  useEffect(() => {
-    syncedSlugRef.current = syncedSlug;
-  }, [syncedSlug]);
-
-  // Initial import for /playground?problem=<slug> from /yours. Waits
-  // until the client session resolves to the server-passed scope, so a
-  // signed-out or different-account session never imports synced state.
-  useEffect(() => {
-    if (syncImportStartedRef.current || !initialSyncedSlug || !effectiveSyncScope) return;
-    syncImportStartedRef.current = true;
-    importSyncedRef.current(initialSyncedSlug);
-  }, [initialSyncedSlug, effectiveSyncScope]);
-
-  // Live sync: /yours switching problems switches this tab too, but only
-  // within this account's session scope (scoped key + channel + payload).
-  useEffect(() => {
-    if (!effectiveSyncScope) return;
-    const scope = effectiveSyncScope;
-    const openKey = yoursOpenKey(scope);
-    const channelName = yoursSyncChannel(scope);
-    function onStorage(event: StorageEvent) {
-      if (!openKey || event.key !== openKey) return;
-      const open = parseYoursOpen(event.newValue, scope);
-      if (open && open.slug !== syncedSlugRef.current) {
-        importSyncedRef.current(open.slug);
-      }
-    }
-    function onChannel(event: MessageEvent<YoursSyncMessage>) {
-      if (
-        event.data?.type === 'open' &&
-        event.data.scope === scope &&
-        event.data.slug !== syncedSlugRef.current
-      ) {
-        importSyncedRef.current(event.data.slug);
-      }
-    }
-    window.addEventListener('storage', onStorage);
-    let channel: BroadcastChannel | null = null;
-    try {
-      if (channelName) {
-        channel = new BroadcastChannel(channelName);
-        channel.onmessage = onChannel;
-      }
-    } catch {
-      channel = null;
-    }
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      channel?.close();
-    };
-  }, [effectiveSyncScope]);
-
-  // Draft sync (debounced): code/input follow the synced problem's draft
-  // key so reopening it here — or flipping back in /yours — resumes here.
-  useEffect(() => {
-    if (!syncedSlug || !effectiveSyncScope) return;
-    const scope = effectiveSyncScope;
-    const id = window.setTimeout(() => {
-      savePlaygroundDraft(scope, { slug: syncedSlug, code, input, at: Date.now() });
-    }, 400);
-    return () => window.clearTimeout(id);
-  }, [code, input, syncedSlug, effectiveSyncScope]);
-
   async function handleRun() {
     if (running) return;
     const startedAt = Date.now();
@@ -819,19 +699,6 @@ export default function JavaPlayground({
       });
       setResult(runResult);
       setActiveTab(succeeded ? 'output' : 'error');
-      const scope = effectiveSyncScopeRef.current;
-      if (succeeded && syncedSlugRef.current && scope) {
-        const slug = syncedSlugRef.current;
-        savePlaygroundResult(scope, {
-          slug,
-          output: runResult.stdout.slice(0, 20000),
-          input,
-          elapsedMs: Date.now() - startedAt,
-          runAt: Date.now(),
-        });
-        publishYoursOpen(scope, slug);
-        setNotice(`Run saved back to Yours for ${slug}.`);
-      }
       if (runResult.timedOut) {
         setEngineReady(false);
         initStarted.current = false;
@@ -982,9 +849,6 @@ export default function JavaPlayground({
           showFlash('file', 'import', template.title, `Imported ${template.title}.`);
         }
         setInput(template.input);
-        const nextSynced = template.kind === 'starter' ? null : template.sourceId;
-        syncedSlugRef.current = nextSynced;
-        setSyncedSlug(nextSynced);
         setTemplatesOpen(false);
         setTemplateQuery('');
         setActiveTab(template.input ? 'input' : 'output');
@@ -1266,11 +1130,6 @@ export default function JavaPlayground({
           Templates
           <kbd className="hidden rounded border border-hairline px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink-muted-48 sm:inline">/</kbd>
         </button>
-        {syncedSlug && effectiveSyncScope && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-[var(--surface-pearl)] px-3 py-1.5 text-xs font-medium text-ink-muted-80" title="Secure session sync: this playground tab follows the problem open in your /yours tab (same signed-in account), and successful runs save back there">
-            Synced with Yours · {syncedSlug}
-          </span>
-        )}
         {/* One reserved status slot: engine load / ready / failed lives here
             (and later import/tool flashes), never stacking extra rows. Its
             basis and min-height are fixed, so chip swaps cannot shift the
