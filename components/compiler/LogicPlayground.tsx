@@ -7,15 +7,15 @@ import {
   Copy,
   Download,
   Eraser,
-  Play,
   RotateCcw,
   Trash2,
   Undo2,
   Wrench,
 } from 'lucide-react';
 import LatticeLoader from '@/components/reactbits/LatticeLoader';
-import EditorSideTools, { type EditorTool } from '@/components/compiler/EditorSideTools';
+import type { EditorTool } from '@/components/compiler/EditorSideTools';
 import EngineLoading from '@/components/compiler/EngineLoading';
+import CallChip, { formatCallChipElapsed } from '@/components/reactbits/CallChip';
 import { runJava, truncateForDisplay, type JavaProgress, type JavaRunResult } from '@/lib/javaRunner';
 import { extractEditableSolution, fixJavaCode, formatJavaCode } from '@/lib/editorTools';
 import type { LogicTemplate } from '@/lib/logicMode';
@@ -76,6 +76,7 @@ export default function LogicPlayground({
   }, [effectiveSyncScope, template.slug, historyRefresh]);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const codeRef = useRef<HTMLTextAreaElement>(null);
+  const logicGutterRef = useRef<HTMLDivElement>(null);
 
   // Auto-grow the editor with the code (CSS max-height caps it; beyond the
   // cap the textarea scrolls internally instead of stretching the page).
@@ -303,146 +304,145 @@ export default function LogicPlayground({
     { id: 'copy', label: copied ? 'Copied' : 'Copy', title: 'Copy code', icon: copied ? Check : Copy, onClick: () => void handleCopy(), disabled: running || code.trim().length === 0 },
   ];
 
+  const runElapsedMs = result
+    ? (result.compileMs ?? 0) + (result.generateMs ?? 0) + (result.runMs ?? 0)
+    : undefined;
+  const lineCount = Math.max(1, code.split('\n').length);
+
   return (
-    <section id="logic-playground" aria-label={template.title} className="docs-card p-4 sm:p-6">
-      <h3 className="m-0 text-lg font-semibold text-ink">{template.title}</h3>
-      <p className="m-0 mt-2 text-sm leading-relaxed text-ink-muted-80">{template.instructions}</p>
-      <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
-        You edit only the Solution class below. Imports and the test harness are fixed by intCP and
-        shown read-only. First run downloads the Java engine (about 7.9 MB) in your browser; after
-        that, runs are smooth. Practice only: the harness tests are visible on this page.
-      </p>
-      <section aria-label="Test cases" className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
-        <h4 className="m-0 text-sm font-semibold text-ink">Test cases · {template.expectedLines.length}</h4>
-        <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+    <section id="logic-playground" aria-label={template.title}>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-[var(--surface-pearl)] px-4 py-2 text-sm font-medium text-ink">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-white" aria-hidden="true">Ja</span>
+          Logic editor
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-[var(--surface-pearl)] px-3 py-1.5 text-xs font-medium text-ink-muted-80" title="Your code runs in a browser worker; only passing practice results are saved for the signed-in account.">
+          Synced with Yours · {template.slug}
+        </span>
+        <div className="ml-auto flex items-center gap-2">
+          <CallChip
+            key={`${status}-${runElapsedMs ?? 0}`}
+            icon="terminal"
+            name="run"
+            argument="Solution.java"
+            status={running ? 'running' : status === 'error' ? 'error' : status === 'passed' || status === 'failed' ? 'done' : 'idle'}
+            expectedMs={2500}
+            timerMs={runElapsedMs}
+            size={40}
+            disabled={running}
+            ariaLabel={running ? 'Running…' : status === 'error' ? 'Retry run' : status === 'passed' || status === 'failed' ? `Run again. Last run finished in ${formatCallChipElapsed(runElapsedMs) ?? ''}` : 'Run'}
+            onClick={() => void handleRun()}
+            onRetry={status === 'error' ? () => void handleRun() : undefined}
+            className="shadow-sm"
+            style={{ minWidth: '10.5rem', justifyContent: 'center' }}
+          />
+        </div>
+      </div>
+
+      <div className="mb-3 rounded-2xl border border-hairline bg-[var(--surface-pearl)] p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="m-0 text-base font-semibold text-ink">{template.title}</h2>
+            <p className="m-0 mt-1 text-sm leading-relaxed text-ink-muted-80">{template.instructions}</p>
+          </div>
+          <span className="shrink-0 rounded-full border border-hairline px-2.5 py-1 text-xs font-medium text-ink-muted-80">{template.expectedLines.length} practice tests</span>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {template.expectedLines.map((expected, index) => {
             const testCase = template.testCases?.[index];
             return (
-              <li key={`${index}-${expected}`} className="rounded-lg border border-hairline bg-canvas p-2 text-xs text-ink-muted-80">
+              <div key={`${index}-${expected}`} className="min-w-0 rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink-muted-80">
                 <span className="font-semibold text-ink">{testCase?.label ?? `Case ${index + 1}`}</span>
-                {testCase && <code className="mt-1 block break-all font-mono">input: {testCase.input}</code>}
-                <code className="mt-1 block break-all font-mono">expected: {testCase?.expected ?? expected}</code>
-              </li>
+                {testCase && <code className="mt-2 block break-all rounded-md border border-hairline bg-canvas-parchment/60 px-2 py-1.5 font-mono">input: {testCase.input}</code>}
+                <code className="mt-1 block break-all rounded-md border border-hairline bg-canvas-parchment/60 px-2 py-1.5 font-mono">expected: {testCase?.expected ?? expected}</code>
+              </div>
             );
           })}
-        </ol>
-      </section>
-
-      <details className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-ink">
-          Fixed imports (read-only)
-        </summary>
-        <pre className="mt-2 overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-muted-80">
-          {template.prefix}
-        </pre>
-      </details>
-
-      <label htmlFor={`logic-code-${template.slug}`} className="mb-2 mt-5 block text-sm font-semibold text-ink">
-        Your Solution logic
-      </label>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <EditorSideTools tools={tools} label="Solution editor tools" />
-        <textarea
-          ref={codeRef}
-          id={`logic-code-${template.slug}`}
-          value={code}
-          onChange={(event) => {
-            setCode(event.target.value);
-            setCopied(false);
-            setSaveNotice(null);
-            if (status === 'passed' || status === 'failed' || status === 'error') setStatus('idle');
-          }}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          className="min-h-[380px] max-h-[65vh] w-full min-w-0 flex-1 resize-y overflow-y-auto rounded-xl border border-hairline bg-[#101418] p-4 font-mono text-[13px] leading-relaxed text-[#e8eef4] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 sm:min-h-[460px] sm:max-h-[560px]"
-        />
+        </div>
       </div>
-      <p className="m-0 mt-2 text-xs leading-relaxed text-ink-muted-48">
-        Side tools: Format, Fix (imports and class name only - it cannot fix logic mistakes),{' '}
-        {importedSolution ? 'Import pulls the solution from the Code Solutions section above, ' : ''}Reset, Clean,
-        Erase, Undo and Copy. Erase and Import never touch the fixed harness.
-      </p>
 
+      {running && <div className="mb-3"><EngineLoading progress={progress} compact /></div>}
       {confirm && (
-        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-3">
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-canvas-parchment/70 p-3">
           <p className="m-0 text-sm leading-relaxed text-ink">{confirm.message}</p>
           <span className="inline-flex gap-2">
-            <button
-              type="button"
-              onClick={confirm.run}
-              className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-            >
-              {confirm.confirmLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirm(null)}
-              className="rounded-full border border-hairline px-4 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-primary/50 hover:text-primary"
-            >
-              Cancel
-            </button>
+            <button type="button" onClick={confirm.run} className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-semibold text-white">{confirm.confirmLabel}</button>
+            <button type="button" onClick={() => setConfirm(null)} className="rounded-full border border-hairline px-4 py-1.5 text-[13px] font-medium text-ink">Cancel</button>
           </span>
         </div>
       )}
+      {notice && !confirm && <p aria-live="polite" className="m-0 mb-3 text-[13px] leading-relaxed text-ink-muted-80">{notice}</p>}
 
-      {notice && !confirm && (
-        <p aria-live="polite" className="m-0 mt-3 text-[13px] leading-relaxed text-ink-muted-80">
-          {notice}
-        </p>
-      )}
+      <div className="overflow-hidden rounded-2xl border border-hairline shadow-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline bg-[#f7f7f5] px-3 py-2 sm:px-4 dark:bg-[#151a21]">
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-white" aria-hidden="true">Ja</span>
+            Solution.java
+            <span className="hidden text-xs font-normal text-ink-muted-48 sm:inline">browser-only · edit the method logic</span>
+          </span>
+          <div className="ml-auto flex flex-wrap items-center gap-1" role="toolbar" aria-label="Logic editor tools">
+            {tools.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  title={tool.title}
+                  aria-label={tool.title}
+                  disabled={tool.disabled}
+                  onClick={tool.onClick}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-ink transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden md:inline">{tool.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-      <details className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-ink">
-          Fixed test harness (read-only)
-        </summary>
-        <pre className="mt-2 max-h-[300px] overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-muted-80">
-          {template.suffix.trim()}
-        </pre>
-      </details>
-
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void handleRun()}
-          disabled={running}
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {running ? (
-            <LatticeLoader status="working" size={18} />
-          ) : (
-            <Play className="h-4 w-4" aria-hidden="true" />
-          )}
-          {running ? 'Running...' : 'Run my logic'}
-        </button>
-        {status === 'passed' && (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-            <LatticeLoader status="done" size={18} />
-            Passed the harness tests
-          </span>
-        )}
-        {status === 'failed' && (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300">
-            <LatticeLoader status="error" size={18} />
-            Not yet — compare actual vs expected below
-          </span>
-        )}
-        {status === 'error' && (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 dark:text-red-300">
-            <LatticeLoader status="error" size={18} />
-            Could not run — see the error below
-          </span>
-        )}
+        <div className="flex h-[400px] sm:h-[460px] bg-[#fff] dark:bg-[#0d1117]">
+          <div ref={logicGutterRef} className="w-11 shrink-0 overflow-hidden bg-[#f7f7f5] py-4 pr-2 text-right font-mono text-base leading-[1.6] text-[#a39e93] select-none dark:bg-[#151a21] dark:text-[#6e7681] sm:w-12 sm:text-[14px]" aria-hidden="true">
+            {Array.from({ length: lineCount }, (_, idx) => <div key={idx}>{idx + 1}</div>)}
+          </div>
+          <label htmlFor={`logic-code-${template.slug}`} className="sr-only">Your Solution logic</label>
+          <textarea
+            ref={codeRef}
+            id={`logic-code-${template.slug}`}
+            value={code}
+            onChange={(event) => {
+              setCode(event.target.value);
+              setCopied(false);
+              setSaveNotice(null);
+              if (status === 'passed' || status === 'failed' || status === 'error') setStatus('idle');
+            }}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-label="Your Solution logic"
+            onScroll={(event) => { if (logicGutterRef.current) logicGutterRef.current.scrollTop = event.currentTarget.scrollTop; }}
+            className="h-full min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-transparent p-4 font-mono text-base leading-[1.6] text-[#24292f] caret-[#c2410c] outline-none dark:text-[#e6edf3] dark:caret-[#f59a6d] sm:text-[14px]"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 border-t border-hairline bg-[#f7f7f5] px-3 py-2 text-xs text-ink-muted-48 dark:bg-[#151a21] sm:px-4">
+          <span>You edit only the Solution method. Imports and harness stay fixed.</span>
+          {hasRunOnce && <span className="ml-auto">{runElapsedMs !== undefined ? `${Math.round(runElapsedMs)} ms` : ''}</span>}
+        </div>
       </div>
 
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {status === 'passed' && <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><LatticeLoader status="done" size={18} />Passed every test</span>}
+        {status === 'failed' && <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300"><LatticeLoader status="error" size={18} />Some tests still fail</span>}
+        {status === 'error' && <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 dark:text-red-300"><LatticeLoader status="error" size={18} />Could not run — see the error below</span>}
+      </div>
       {effectiveSyncScope && saveNotice && (
         <p aria-live="polite" className={`m-0 mt-3 text-sm font-medium ${saveNotice.startsWith('Saved') ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
           {saveNotice}
         </p>
       )}
       {effectiveSyncScope && savedHistory.length > 0 && (
-        <section aria-label="Saved passing logic history" className="mt-5 rounded-xl border border-hairline bg-canvas-parchment/60 p-4">
-          <h4 className="m-0 text-sm font-semibold text-ink">Last saved passing runs</h4>
+        <section aria-label="Saved passing logic history" className="docs-card mt-5 p-4">
+          <h3 className="m-0 text-sm font-semibold text-ink">Last saved passing runs</h3>
           <ol className="mt-2 space-y-2">
             {savedHistory.slice(0, 5).map((saved) => (
               <li key={`${saved.runAt}-${saved.elapsedMs}`} className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted-80">
@@ -455,38 +455,29 @@ export default function LogicPlayground({
         </section>
       )}
 
-      {running && (
-        <div className="mt-5">
-          <EngineLoading progress={progress} compact />
-        </div>
-      )}
+      <details className="mt-4 rounded-xl border border-hairline bg-[var(--surface-pearl)] p-3">
+        <summary className="cursor-pointer text-sm font-medium text-ink">Fixed imports (read-only)</summary>
+        <pre className="mt-2 overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-muted-80">{template.prefix}</pre>
+      </details>
+      <details className="mt-2 rounded-xl border border-hairline bg-[var(--surface-pearl)] p-3">
+        <summary className="cursor-pointer text-sm font-medium text-ink">Fixed test harness (read-only)</summary>
+        <pre className="mt-2 max-h-[300px] overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-muted-80">{template.suffix.trim()}</pre>
+      </details>
 
       {result && !running && (
-        <div className="mt-6 grid gap-5 md:grid-cols-2" aria-live="polite">
-          <div>
-            <h4 className="m-0 text-sm font-semibold text-ink">Actual output</h4>
-            {result.stdout ? (
-              <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-hairline bg-canvas-parchment/70 p-4 font-mono text-[13px] leading-relaxed text-ink">
-                {truncateForDisplay(result.stdout)}
-              </pre>
-            ) : (
-              <p className="m-0 mt-2 text-sm text-ink-muted-80">No output was printed.</p>
-            )}
+        <div className="mt-5 grid gap-4 md:grid-cols-2" aria-live="polite">
+          <div className="overflow-hidden rounded-2xl border border-hairline">
+            <h3 className="m-0 border-b border-hairline bg-[#f7f7f5] px-4 py-2 text-sm font-semibold text-ink dark:bg-[#151a21]">Actual output</h3>
+            {result.stdout ? <pre className="m-0 max-h-[240px] overflow-auto whitespace-pre-wrap break-words bg-[#fff] p-4 font-mono text-[13px] leading-relaxed text-[#24292f] dark:bg-[#0d1117] dark:text-[#e6edf3]">{truncateForDisplay(result.stdout)}</pre> : <p className="m-0 bg-canvas p-4 text-sm text-ink-muted-80">No output was printed.</p>}
           </div>
-          <div>
-            <h4 className="m-0 text-sm font-semibold text-ink">Expected output</h4>
-            <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-hairline bg-canvas-parchment/70 p-4 font-mono text-[13px] leading-relaxed text-ink">
-              {template.expectedLines.join('\n')}
-            </pre>
+          <div className="overflow-hidden rounded-2xl border border-hairline">
+            <h3 className="m-0 border-b border-hairline bg-[#f7f7f5] px-4 py-2 text-sm font-semibold text-ink dark:bg-[#151a21]">Expected output</h3>
+            <pre className="m-0 max-h-[240px] overflow-auto whitespace-pre-wrap break-words bg-[#fff] p-4 font-mono text-[13px] leading-relaxed text-[#24292f] dark:bg-[#0d1117] dark:text-[#e6edf3]">{template.expectedLines.join('\n')}</pre>
           </div>
           {(result.error || result.stderr) && (
-            <div className="md:col-span-2">
-              <h4 className="m-0 text-sm font-semibold text-ink">
-                {result.ok ? 'Program stderr' : 'Compile / run error'}
-              </h4>
-              <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-red-200 bg-red-50 p-4 font-mono text-[13px] leading-relaxed text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
-                {truncateForDisplay(result.error || result.stderr)}
-              </pre>
+            <div className="overflow-hidden rounded-2xl border border-red-200 md:col-span-2 dark:border-red-900/50">
+              <h3 className="m-0 border-b border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">{result.ok ? 'Program stderr' : 'Compile / run error'}</h3>
+              <pre className="m-0 max-h-[240px] overflow-auto whitespace-pre-wrap break-words bg-red-50 p-4 font-mono text-[13px] leading-relaxed text-red-800 dark:bg-red-950/30 dark:text-red-200">{truncateForDisplay(result.error || result.stderr)}</pre>
             </div>
           )}
         </div>

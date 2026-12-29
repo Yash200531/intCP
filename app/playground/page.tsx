@@ -58,15 +58,57 @@ export default async function PlaygroundPage({
     }
     return (
       <div className="mx-auto max-w-container px-6 py-12">
-        <header className="mb-8">
-          <Link href="/yours" className="text-sm font-medium text-primary hover:underline">← Back to Yours</Link>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-ink">{yoursProblem.title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">Yours logic session · only the method logic is editable. This runs in your browser, and only a complete test pass saves a result to your signed-in account’s local history.</p>
+        <header className="mb-10">
+          <h1 className="mt-2 text-[clamp(2.25rem,9vw,5rem)] font-semibold leading-[1.05] tracking-tight text-ink">
+            <span className="inline-flex items-baseline">
+              <span className="text-ink">int</span>
+              <span className="font-bold text-primary">CP</span>
+            </span>{' '}
+            playground
+          </h1>
+          <p className="mt-5 text-[clamp(1.625rem,4vw,2.125rem)] font-semibold leading-[1.2] text-ink">
+            <TextType
+              prefix="We build "
+              prefixColor="#8a8693"
+              cursorColor="#ff5a36"
+              typingSpeed={90}
+              deletingSpeed={40}
+              pauseDuration={1800}
+              texts={[
+                'full Java programs.',
+                'just the logic, inside walkthroughs.',
+                'entirely in your browser.',
+              ]}
+            />
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <Link href="/yours" className="inline-flex items-center rounded-full border border-hairline bg-[var(--surface-pearl)] px-3 py-1.5 text-xs font-medium text-ink-muted-80 transition-colors hover:border-primary/50 hover:text-primary">← Back to Yours</Link>
+            <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary">Logic only · {yoursProblem.title}</span>
+          </div>
         </header>
+
         <LogicPlayground template={yoursLogicTemplate} syncScope={session.user.id} />
-        <section aria-label="Browser execution safety" className="docs-card mt-8 p-5">
-          <h2 className="m-0 text-base font-semibold text-ink">Browser-only execution</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">Code runs in an isolated Web Worker with run-time and size limits. Your code and results stay in this browser; they are not submitted to the server. The examples are visible practice tests, not a tamper-proof online judge.</p>
+
+        <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
+          <div className="docs-card h-full p-5">
+            <h2 className="m-0 text-base font-semibold text-ink">How it stays safe</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
+              <li>Your code runs only inside a dedicated Web Worker, never on the main page thread.</li>
+              <li>Every run starts with a fresh in-memory file system. Nothing is saved between runs.</li>
+              <li>A hard timeout stops runaway code and terminates its worker.</li>
+              <li>Code and input sizes are capped, and output is always shown as plain text.</li>
+              <li>Nothing auto-runs from a link. Code runs only when you press Run.</li>
+            </ul>
+          </div>
+          <div className="docs-card h-full p-5">
+            <h2 className="m-0 text-base font-semibold text-ink">Honest limits</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
+              <li>The first engine download is heavy, especially on slow connections.</li>
+              <li>Each run still pays compile + generate time in your browser.</li>
+              <li>The runtime is a browser subset of Java, anchored to Java 21 APIs even though the compiler takes newer syntax.</li>
+              <li>Logic-mode harness tests are visible on the walkthrough page, so use them for practice, not as an exam judge.</li>
+            </ul>
+          </div>
         </section>
       </div>
     );
