@@ -61,7 +61,7 @@ interface NavProblem {
 }
 
 interface ProblemPageContentProps {
-  /** Isolated styling trial, enabled only for valid-palindrome (Dec 29). */
+  /** Approved problem-page style (valid-palindrome trial rolled out to all pages, Dec 29). */
   styleTrial?: boolean;
   problem: ProblemData;
   hasAnimation: boolean;
@@ -94,7 +94,7 @@ function ContributeCTA() {
   );
 }
 
-export default function ProblemPageContent({ styleTrial = false, problem, hasAnimation, tocItems, prevProblem, nextProblem, allProblems = [] }: ProblemPageContentProps) {
+export default function ProblemPageContent({ styleTrial = true, problem, hasAnimation, tocItems, prevProblem, nextProblem, allProblems = [] }: ProblemPageContentProps) {
   const [activeTab, setActiveTab] = useState('walkthrough');
   const models = MENTAL_MODELS[problem.slug] ?? [];
 
@@ -102,7 +102,7 @@ export default function ProblemPageContent({ styleTrial = false, problem, hasAni
     <>
       <ScrollProgress />
 
-      <div data-problem-trial={styleTrial ? 'valid-palindrome' : undefined} className={`mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8${styleTrial ? ' pp1-root' : ''}`}>
+      <div data-problem-trial={styleTrial ? problem.slug : undefined} className={`mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8${styleTrial ? ' pp1-root' : ''}`}>
         {/* Left rail — walkthrough index (xl screens, docs-style) */}
         <aside className="sticky top-[72px] hidden max-h-[calc(100vh-88px)] w-[200px] overflow-y-auto xl:block" aria-label="Walkthrough index">
           <nav aria-label="All walkthroughs">

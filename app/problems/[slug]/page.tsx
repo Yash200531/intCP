@@ -66,7 +66,6 @@ export default async function ProblemDetailPage({
 
   return (
     <ProblemPageContent
-      styleTrial={slug === 'valid-palindrome'}
       problem={problem}
       hasAnimation={hasAnimation}
       tocItems={tocItems}

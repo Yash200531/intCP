@@ -1,8 +1,9 @@
-/* Styling trial for ONE walkthrough page: valid-palindrome only.
-   Enabled by .pp1-root, which ProblemPageContent adds only when the
-   page passes styleTrial for slug === 'valid-palindrome'. Every rule
-   is scoped under .pp1-root, so no other walkthrough page, /playground,
-   /problem1, /test1, /manim1, /collection1 or /yours is affected.
+/* Approved problem-page style for ALL walkthrough pages.
+   Rolled out Dec 29 after Yash approved the valid-palindrome trial
+   ("apply to all! looks good"). Enabled by .pp1-root, which
+   ProblemPageContent now adds by default (styleTrial defaults true).
+   Every rule is scoped under .pp1-root, so /playground, /problem1,
+   /test1, /manim1, /collection1, /problems1 and /yours are unaffected.
    Language borrowed from the judged pilots: warm-neutral surfaces
    (#f7f6f3 / #e9e7e2), 24-28px radii, pill chips, 500-weight tight
    headings, soft large shadow, orange accent. Local token overrides
