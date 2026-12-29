@@ -126,27 +126,27 @@
 
 /* ---------- /test1-only black pill trial (scoped; other pilots keep the old a1-nav) ---------- */
 .a1-nav-shell--test1-pill { top: 12px; }
-.a1-nav--test1-pill { position: relative; padding: 6px 6px 6px 20px; max-width: 100%; }
+.a1-nav--test1-pill { position: relative; padding: 8px 8px 8px 26px; width: 100%; max-width: 1280px; min-height: 58px; background: #101010; }
 .a1-test1-pill-brand {
-  color: #fff; font-weight: 700; margin-right: 16px; min-height: 42px;
+  color: #fff; font-size: 18px; font-weight: 700; margin-right: 40px; min-height: 42px;
   text-decoration: none; align-items: center;
 }
 .a1-test1-pill-brand:hover { color: #fff; }
-.a1-test1-pill-links { gap: 4px; }
+.a1-test1-pill-links { gap: 44px; margin-right: auto; }
 .a1-test1-pill-link {
-  color: #fb7c3c; font-size: 15px; font-weight: 500; min-height: 42px;
+  color: #a3a3a3; font-size: 16px; font-weight: 400; min-height: 42px;
   display: inline-flex; align-items: center; text-decoration: none;
-  padding: 9px 13px;
+  padding: 9px 6px;
 }
 .a1-test1-pill-link:hover { color: #fff; }
 .a1-test1-pill-login {
-  color: #ece9e4; font-weight: 500; min-height: 42px;
+  color: #a3a3a3; font-size: 16px; font-weight: 400; min-height: 42px;
   display: inline-flex; align-items: center; padding: 9px 10px; margin-left: 8px;
   text-decoration: none;
 }
 .a1-test1-pill-login:hover { color: #fff; }
 .a1-test1-pill-cta {
-  min-height: 42px; display: inline-flex; align-items: center; font-weight: 600;
+  min-height: 42px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; padding-left: 22px; padding-right: 22px;
   text-decoration: none;
 }
 .a1-test1-pill-menuwrap { position: relative; display: inline-flex; align-items: center; }
@@ -191,8 +191,9 @@
 .a1-test1-pill-mobilelink { color: #fb7c3c; }
 .a1-test1-pill-mobilelink:hover { color: #fff; }
 @media (max-width: 1023px) {
-  .a1-test1-pill-link { font-size: 14px; padding: 9px 9px; }
-  .a1-test1-pill-brand { margin-right: 6px; font-size: 15px; }
+  .a1-test1-pill-link { font-size: 15px; padding: 9px 4px; }
+  .a1-test1-pill-links { gap: 24px; }
+  .a1-test1-pill-brand { margin-right: 20px; font-size: 17px; }
   .a1-test1-pill-profile-name { max-width: 92px; }
 }
 @media (max-width: 767px) {
@@ -212,12 +213,19 @@
    as the a1-nav-login fix below). Logo/home is the active white item. */
 .a1-root a.a1-test1-pill-brand { color: #fff !important; }
 .a1-root a.a1-test1-pill-brand:hover { color: #fff !important; }
-.a1-root a.a1-test1-pill-link { color: #f97a3f !important; }
+.a1-root a.a1-test1-pill-link { color: #a3a3a3 !important; }
 .a1-root a.a1-test1-pill-link:hover { color: #fff !important; }
 .a1-root a.a1-test1-pill-dropdown-item { color: #f7f6f3 !important; }
 .a1-root a.a1-test1-pill-dropdown-item:hover { color: #fff !important; }
-.a1-root a.a1-test1-pill-mobilelink { color: #f97a3f !important; }
+.a1-root a.a1-test1-pill-mobilelink { color: #d9d9d9 !important; }
 .a1-root a.a1-test1-pill-mobilelink:hover { color: #fff !important; }
+
+/* Arclight reference themes: Log in sits with the muted links, and the dark
+   pilot theme uses a softer charcoal bar with lighter grey links. */
+.a1-root a.a1-nav-login.a1-test1-pill-login { color: #a3a3a3 !important; }
+.a1-root[data-theme='dark'] .a1-nav--test1-pill { background: #222222; }
+.a1-root[data-theme='dark'] a.a1-test1-pill-link { color: #b0b0b0 !important; }
+.a1-root[data-theme='dark'] a.a1-nav-login.a1-test1-pill-login { color: #b0b0b0 !important; }
 
 /* ---------- hero field ---------- */
 .a1-hero-outer { padding: 10px 8px 0; }
