@@ -126,13 +126,13 @@
 
 /* ---------- /test1-only black pill trial (scoped; other pilots keep the old a1-nav) ---------- */
 .a1-nav-shell--test1-pill { top: 12px; }
-.a1-nav--test1-pill { position: relative; padding: 8px 8px 8px 26px; width: 100%; max-width: 1280px; min-height: 58px; background: #101010; }
+.a1-nav--test1-pill { position: relative; padding: 8px 8px 8px 26px; width: 100%; max-width: 1280px; min-height: 58px; background: #101010; justify-content: space-between; }
 .a1-test1-pill-brand {
   color: #fff; font-size: 18px; font-weight: 700; margin-right: 40px; min-height: 42px;
   text-decoration: none; align-items: center;
 }
 .a1-test1-pill-brand:hover { color: #fff; }
-.a1-test1-pill-links { gap: 44px; margin-right: auto; }
+.a1-test1-pill-links { flex: 1 1 auto; justify-content: space-evenly; gap: 12px; }
 .a1-test1-pill-link {
   color: #a3a3a3; font-size: 16px; font-weight: 400; min-height: 42px;
   display: inline-flex; align-items: center; text-decoration: none;
@@ -192,7 +192,7 @@
 .a1-test1-pill-mobilelink:hover { color: #fff; }
 @media (max-width: 1023px) {
   .a1-test1-pill-link { font-size: 15px; padding: 9px 4px; }
-  .a1-test1-pill-links { gap: 24px; }
+  .a1-test1-pill-links { gap: 8px; }
   .a1-test1-pill-brand { margin-right: 20px; font-size: 17px; }
   .a1-test1-pill-profile-name { max-width: 92px; }
 }
