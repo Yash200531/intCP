@@ -109,6 +109,34 @@ export default function ArclightPilot({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  /* Pill dropdowns close on Escape or a press outside their wrap. */
+  useEffect(() => {
+    if (!profileOpen && !mobileMenuOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (profileOpen && profileMenuRef.current && !profileMenuRef.current.contains(target)) {
+        setProfileOpen(false);
+      }
+      if (mobileMenuOpen && mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
+        setMobileMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setProfileOpen(false);
+        setMobileMenuOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileOpen, mobileMenuOpen]);
 
   /* Scroll reveals + animated counters */
   useEffect(() => {
@@ -213,7 +241,7 @@ export default function ArclightPilot({
               <Link href="/signup" className="a1-nav-cta a1-test1-pill-cta">Get started</Link>
             </>
           ) : isAuthenticated ? (
-            <div className="a1-test1-pill-menuwrap">
+            <div className="a1-test1-pill-menuwrap" ref={profileMenuRef}>
               <button
                 type="button"
                 className="a1-test1-pill-profile"
@@ -251,7 +279,7 @@ export default function ArclightPilot({
           ) : (
             <span aria-hidden="true" className="a1-test1-pill-auth-loading" />
           )}
-          <div className="a1-test1-pill-menuwrap a1-test1-pill-mobilewrap">
+          <div className="a1-test1-pill-menuwrap a1-test1-pill-mobilewrap" ref={mobileMenuRef}>
             <button
               type="button"
               className="a1-test1-pill-mobilebtn"
