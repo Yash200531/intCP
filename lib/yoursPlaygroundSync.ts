@@ -91,6 +91,25 @@ export interface PlaygroundSyncResult {
   input: string;
   elapsedMs?: number;
   runAt: number;
+  mode?: 'full' | 'logic';
+  passed?: boolean;
+  passedTests?: number;
+  totalTests?: number;
+}
+
+export interface YoursLogicSavedRun {
+  scope: string;
+  slug: string;
+  code: string;
+  output: string;
+  passedTests: number;
+  totalTests: number;
+  elapsedMs: number;
+  runAt: number;
+}
+
+function logicHistoryKey(scope: string, slug: string): string {
+  return `intcp:yours-logic-history:${scopePart(scope)}:${slug}`;
 }
 
 export type YoursSyncMessage =
@@ -143,9 +162,61 @@ export function readPlaygroundResult(
   const s = normalizeScope(scope);
   if (!s || !slug) return null;
   const value = readJson(playgroundResultKey(s, slug)) as PlaygroundSyncResult | null;
-  return value && value.scope === s && value.slug === slug && typeof value.output === 'string'
+  return value && value.scope === s && value.slug === slug && typeof value.output === 'string' &&
+    value.mode === 'logic' && value.passed === true &&
+    Number.isInteger(value.passedTests) && Number.isInteger(value.totalTests) && value.passedTests === value.totalTests
     ? value
     : null;
+}
+
+export function readYoursLogicHistory(
+  scope?: string | null,
+  slug?: string | null,
+): YoursLogicSavedRun[] {
+  const s = normalizeScope(scope);
+  if (!s || !slug) return [];
+  const raw = readJson(logicHistoryKey(s, slug));
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is YoursLogicSavedRun => Boolean(item) &&
+      item.scope === s && item.slug === slug && typeof item.code === 'string' && item.code.length <= 80000 &&
+      typeof item.output === 'string' && item.output.length <= 50000 &&
+      Number.isInteger(item.passedTests) && Number.isInteger(item.totalTests) &&
+      item.passedTests === item.totalTests && item.totalTests > 0 &&
+      Number.isFinite(item.runAt) && Number.isFinite(item.elapsedMs))
+    .slice(0, 10);
+}
+
+/** Store only a test-passing logic submission; full-code runs never enter this record. */
+export function saveYoursLogicRun(
+  scope?: string | null,
+  value?: Omit<YoursLogicSavedRun, 'scope'> | null,
+): boolean {
+  const s = normalizeScope(scope);
+  if (!s || !value || !value.slug || value.code.length > 80000 || value.output.length > 50000 ||
+      !Number.isInteger(value.passedTests) || value.passedTests < 1 ||
+      value.passedTests !== value.totalTests || !Number.isFinite(value.runAt) || !Number.isFinite(value.elapsedMs)) return false;
+  const entry: YoursLogicSavedRun = { ...value, scope: s };
+  const key = logicHistoryKey(s, entry.slug);
+  const previous = readYoursLogicHistory(s, entry.slug);
+  const next = [entry, ...previous].slice(0, 10);
+  try {
+    window.localStorage.setItem(key, JSON.stringify(next));
+  } catch {
+    return false;
+  }
+  savePlaygroundResult(s, {
+    slug: entry.slug,
+    output: entry.output,
+    input: '',
+    elapsedMs: entry.elapsedMs,
+    runAt: entry.runAt,
+    mode: 'logic',
+    passed: true,
+    passedTests: entry.passedTests,
+    totalTests: entry.totalTests,
+  });
+  return true;
 }
 
 export function broadcastYoursSync(
@@ -205,7 +276,9 @@ export function parsePlaygroundResult(
     return value &&
       value.scope === s &&
       typeof value.output === 'string' &&
-      typeof value.slug === 'string'
+      typeof value.slug === 'string' &&
+      value.mode === 'logic' && value.passed === true &&
+      Number.isInteger(value.passedTests) && Number.isInteger(value.totalTests) && value.passedTests === value.totalTests
       ? value
       : null;
   } catch {

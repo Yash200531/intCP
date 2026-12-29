@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft,
   Check,
@@ -19,6 +19,8 @@ import EngineLoading from '@/components/compiler/EngineLoading';
 import { runJava, truncateForDisplay, type JavaProgress, type JavaRunResult } from '@/lib/javaRunner';
 import { extractEditableSolution, fixJavaCode, formatJavaCode } from '@/lib/editorTools';
 import type { LogicTemplate } from '@/lib/logicMode';
+import { readYoursLogicHistory, saveYoursLogicRun } from '@/lib/yoursPlaygroundSync';
+import { useSession } from '@/components/auth/useSession';
 
 function normalizeLines(text: string): string[] {
   const lines = text
@@ -45,12 +47,17 @@ const ERASED_STUB = `class Solution {
 export default function LogicPlayground({
   template,
   solutionCode,
+  syncScope,
 }: {
   template: LogicTemplate;
   /** The walkthrough's Java solution from the Code Solutions section above,
    * for the "Import from above" tool. */
   solutionCode?: string;
+  /** Server-authenticated user ID; absent on public walkthrough practice. */
+  syncScope?: string;
 }) {
+  const { status: sessionStatus, user: sessionUser } = useSession();
+  const effectiveSyncScope = syncScope && sessionStatus === 'authenticated' && sessionUser.id === syncScope ? syncScope : null;
   const [code, setCode] = useState(template.starter);
   const [status, setStatus] = useState<LogicStatus>('idle');
   const [progress, setProgress] = useState<JavaProgress | null>(null);
@@ -60,6 +67,14 @@ export default function LogicPlayground({
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [copied, setCopied] = useState(false);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+  const savedHistory = useMemo(() => {
+    void historyRefresh;
+    return typeof window !== 'undefined' && effectiveSyncScope
+      ? readYoursLogicHistory(effectiveSyncScope, template.slug)
+      : [];
+  }, [effectiveSyncScope, template.slug, historyRefresh]);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const codeRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-grow the editor with the code (CSS max-height caps it; beyond the
@@ -71,7 +86,34 @@ export default function LogicPlayground({
     el.style.height = `${el.scrollHeight}px`;
   }, [code]);
 
+  // Keep the dedicated Yours-launched tab on the currently selected problem,
+  // but only when both pages still carry the same authenticated account scope.
+  useEffect(() => {
+    if (!effectiveSyncScope || typeof window === 'undefined') return;
+    const openSlug = (slug: unknown, scope: unknown) => {
+      if (scope !== effectiveSyncScope || typeof slug !== 'string' || !/^[a-z0-9-]{1,120}$/.test(slug) || slug === template.slug) return;
+      window.location.assign(`/playground?problem=${encodeURIComponent(slug)}&from=yours`);
+    };
+    const channelName = `intcp-yours-sync:${encodeURIComponent(effectiveSyncScope)}`;
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(channelName);
+      channel.onmessage = (event: MessageEvent<unknown>) => {
+        const data = event.data as { type?: unknown; scope?: unknown; slug?: unknown } | null;
+        if (data?.type === 'open') openSlug(data.slug, data.scope);
+      };
+    } catch { /* storage events remain available */ }
+    const key = `intcp:yours-open:${encodeURIComponent(effectiveSyncScope)}`;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== key || !event.newValue) return;
+      try { const value = JSON.parse(event.newValue) as { scope?: unknown; slug?: unknown }; openSlug(value.slug, value.scope); } catch { /* malformed browser-local value */ }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => { window.removeEventListener('storage', onStorage); channel?.close(); };
+  }, [effectiveSyncScope, template.slug]);
+
   const running = status === 'running';
+
   const modifiedFromStarter = code !== template.starter;
   const importedSolution = solutionCode ? extractEditableSolution(solutionCode) : null;
 
@@ -196,6 +238,7 @@ export default function LogicPlayground({
   async function handleRun() {
     if (status === 'running') return;
     setStatus('running');
+    setSaveNotice(null);
     setResult(null);
     setProgress({
       stage: 'init',
@@ -208,8 +251,9 @@ export default function LogicPlayground({
     setResult(runResult);
     setHasRunOnce(true);
 
-    if (!runResult.ok) {
+    if (!runResult.ok || runResult.timedOut) {
       setStatus('error');
+      if (effectiveSyncScope) setSaveNotice('Not saved — compile or run failed. Only a complete test pass is saved.');
       return;
     }
     const actual = normalizeLines(runResult.stdout);
@@ -217,6 +261,26 @@ export default function LogicPlayground({
     const passed =
       actual.length === expected.length && actual.every((line, index) => line === expected[index]);
     setStatus(passed ? 'passed' : 'failed');
+    if (passed && effectiveSyncScope) {
+      const testCount = expected.length;
+      const saved = saveYoursLogicRun(syncScope, {
+        slug: template.slug,
+        code,
+        output: runResult.stdout,
+        passedTests: testCount,
+        totalTests: testCount,
+        elapsedMs: (runResult.compileMs ?? 0) + (runResult.generateMs ?? 0) + (runResult.runMs ?? 0),
+        runAt: Date.now(),
+      });
+      if (saved) {
+        setHistoryRefresh((value) => value + 1);
+        setSaveNotice(`Saved — all ${testCount} test cases passed.`);
+      } else {
+        setSaveNotice('All tests passed, but this browser could not save the result.');
+      }
+    } else if (effectiveSyncScope) {
+      setSaveNotice('Not saved — every test case must pass first.');
+    }
   }
 
   const tools: EditorTool[] = [
@@ -248,6 +312,17 @@ export default function LogicPlayground({
         shown read-only. First run downloads the Java engine (about 7.9 MB) in your browser; after
         that, runs are smooth. Practice only: the harness tests are visible on this page.
       </p>
+      <section aria-label="Test cases" className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
+        <h4 className="m-0 text-sm font-semibold text-ink">Test cases · {template.expectedLines.length}</h4>
+        <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+          {template.expectedLines.map((expected, index) => (
+            <li key={`${index}-${expected}`} className="rounded-lg border border-hairline bg-canvas p-2 text-xs text-ink-muted-80">
+              <span className="font-semibold text-ink">Case {index + 1}</span>
+              <code className="ml-2 break-all font-mono">expected: {expected}</code>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <details className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
         <summary className="cursor-pointer text-sm font-medium text-ink">
@@ -270,6 +345,7 @@ export default function LogicPlayground({
           onChange={(event) => {
             setCode(event.target.value);
             setCopied(false);
+            setSaveNotice(null);
             if (status === 'passed' || status === 'failed' || status === 'error') setStatus('idle');
           }}
           spellCheck={false}
@@ -354,6 +430,26 @@ export default function LogicPlayground({
           </span>
         )}
       </div>
+
+      {effectiveSyncScope && saveNotice && (
+        <p aria-live="polite" className={`m-0 mt-3 text-sm font-medium ${saveNotice.startsWith('Saved') ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+          {saveNotice}
+        </p>
+      )}
+      {effectiveSyncScope && savedHistory.length > 0 && (
+        <section aria-label="Saved passing logic history" className="mt-5 rounded-xl border border-hairline bg-canvas-parchment/60 p-4">
+          <h4 className="m-0 text-sm font-semibold text-ink">Last saved passing runs</h4>
+          <ol className="mt-2 space-y-2">
+            {savedHistory.slice(0, 5).map((saved) => (
+              <li key={`${saved.runAt}-${saved.elapsedMs}`} className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted-80">
+                <span>{new Date(saved.runAt).toLocaleString()} · {saved.passedTests}/{saved.totalTests} tests passed</span>
+                <button type="button" onClick={() => applyCode(saved.code, 'Restored this saved passing version.')} className="rounded-full border border-hairline px-3 py-1 font-medium text-ink hover:border-primary/50">Restore</button>
+              </li>
+            ))}
+          </ol>
+          <p className="m-0 mt-2 text-[11px] text-ink-muted-48">Saved in this browser for your signed-in account; only passing runs are kept.</p>
+        </section>
+      )}
 
       {running && (
         <div className="mt-5">

@@ -300,7 +300,7 @@ function Inner({
     const resultPrefix = playgroundResultPrefix(scope);
     const channelName = yoursSyncChannel(scope);
     function applyResult(result: PlaygroundSyncResult | null) {
-      if (result && result.scope === scope && result.slug === selectedSlugRef.current) {
+      if (result && result.scope === scope && result.slug === selectedSlugRef.current && result.mode === 'logic' && result.passed === true && result.passedTests === result.totalTests) {
         setSavedRun(result);
       }
     }

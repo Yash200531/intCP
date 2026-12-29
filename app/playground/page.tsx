@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import JavaPlayground from '@/components/compiler/JavaPlayground';
+import LogicPlayground from '@/components/compiler/LogicPlayground';
+import { buildYoursLogicTemplate } from '@/lib/yoursLogicTemplates';
 import { getAllProblems } from '@/lib/problems';
 import { buildPlaygroundTemplates } from '@/lib/playgroundTemplates';
 import TextType from '@/components/reactbits/TextType';
@@ -24,19 +26,52 @@ export const metadata: Metadata = {
 export default async function PlaygroundPage({
   searchParams,
 }: {
-  searchParams: Promise<{ problem?: string }>;
+  searchParams: Promise<{ problem?: string; from?: string }>;
 }) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
 
-  const { problem } = await searchParams;
+  const { problem, from } = await searchParams;
   const syncedSlug = typeof problem === 'string' && problem.trim() ? problem.trim() : undefined;
 
   if (!session?.user) {
-    const next = syncedSlug ? `/playground?problem=${encodeURIComponent(syncedSlug)}` : '/playground';
+    const next = syncedSlug ? `/playground?problem=${encodeURIComponent(syncedSlug)}${from === 'yours' ? '&from=yours' : ''}` : '/playground';
     redirect(`/login?next=${encodeURIComponent(next)}`);
   }
+  const yoursProblem = from === 'yours' && syncedSlug
+    ? getAllProblems().find((item) => item.slug === syncedSlug)
+    : undefined;
+  const yoursLogicTemplate = yoursProblem ? buildYoursLogicTemplate(yoursProblem) : null;
+
+  if (from === 'yours') {
+    if (!yoursProblem || !yoursLogicTemplate) {
+      return (
+        <div className="mx-auto max-w-container px-6 py-12">
+          <section className="docs-card p-6">
+            <h1 className="m-0 text-2xl font-semibold text-ink">Logic practice unavailable</h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-muted-80">This problem does not yet have a verified method-only test harness. No full-code editor or untested run-save path was opened.</p>
+            <Link href="/yours" className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white">Back to Yours</Link>
+          </section>
+        </div>
+      );
+    }
+    return (
+      <div className="mx-auto max-w-container px-6 py-12">
+        <header className="mb-8">
+          <Link href="/yours" className="text-sm font-medium text-primary hover:underline">← Back to Yours</Link>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-ink">{yoursProblem.title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">Yours logic session · only the method logic is editable. This runs in your browser, and only a complete test pass saves a result to your signed-in account’s local history.</p>
+        </header>
+        <LogicPlayground template={yoursLogicTemplate} syncScope={session.user.id} />
+        <section aria-label="Browser execution safety" className="docs-card mt-8 p-5">
+          <h2 className="m-0 text-base font-semibold text-ink">Browser-only execution</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted-80">Code runs in an isolated Web Worker with run-time and size limits. Your code and results stay in this browser; they are not submitted to the server. The examples are visible practice tests, not a tamper-proof online judge.</p>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-container px-6 py-12">
       <header className="mb-10">
