@@ -62,6 +62,8 @@ jobs:
           # would otherwise survive tar-overwrite on the server and Next would
           # rebuild their routes, so clear those folders/files explicitly.
           sudo rm -rf /opt/intcp/app/collections/operating-system /opt/intcp/app/collections/computer-network /opt/intcp/app/collections/dbms /opt/intcp/app/collections/python /opt/intcp/components/subjects
+          # Cancelled /problems1 pilot: tar-overwrite would leave its folders on the server and Next would rebuild the route.
+          sudo rm -rf /opt/intcp/app/problems1 /opt/intcp/components/problems1
           sudo rm -f /opt/intcp/lib/subjects.ts
           # Preserve the server-only /opt/intcp/.env across the tar
           # overwrite. The tarball excludes env files, and this copy is
