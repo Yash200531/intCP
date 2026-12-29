@@ -16,7 +16,6 @@ import {
   Menu,
   Moon,
   Palette,
-  Plus,
   Sun,
 } from 'lucide-react';
 import { useSession } from '@/components/auth/useSession';
@@ -24,8 +23,6 @@ import { authClient } from '@/lib/auth-client';
 import {
   ACCENTS,
   Avatar,
-  COMPARE_GROUPS,
-  FAQS,
   LogoMark,
   MARQUEE_ROWS,
   QUOTE_LINES,
@@ -43,6 +40,7 @@ import {
   SearchDemo,
   WorkspaceMock,
 } from './widgets';
+import ScrollStack from './ScrollStack';
 
 type Props = {
   picks: PilotProblem[];
@@ -101,8 +99,6 @@ export default function ArclightPilot({
   const [accent, setAccent] = useState<AccentId>('ember');
   const [accentOpen, setAccentOpen] = useState(false);
   const [activePick, setActivePick] = useState(0);
-  const [accessView, setAccessView] = useState<'guest' | 'member'>('member');
-  const [faqOpen, setFaqOpen] = useState(0);
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -475,8 +471,20 @@ export default function ArclightPilot({
           </p>
         </div>
 
-        <div style={{ marginTop: 56 }}>
-          <article className="a1-step" data-reveal style={{ zIndex: 1 }}>
+        <ScrollStack
+          itemDistance={88}
+          itemStackDistance={24}
+          stackPosition="15%"
+          itemScale={0.05}
+          baseScale={0.82}
+          dimAmount={0.14}
+          holdDistance={224}
+          smoothScroll={false}
+          snap={false}
+          className="a1-workflow-stack"
+          itemClassName="a1-workflow-stack-item"
+        >
+          <article className="a1-step">
             <div>
               <span className="a1-step-num">01</span>
               <h3>Start with a problem</h3>
@@ -492,7 +500,7 @@ export default function ArclightPilot({
             </div>
           </article>
 
-          <article className="a1-step" data-reveal style={{ zIndex: 2 }}>
+          <article className="a1-step">
             <div>
               <span className="a1-step-num">02</span>
               <h3>Organize around the pattern</h3>
@@ -508,7 +516,7 @@ export default function ArclightPilot({
             </div>
           </article>
 
-          <article className="a1-step" data-reveal style={{ zIndex: 3 }}>
+          <article className="a1-step">
             <div>
               <span className="a1-step-num">03</span>
               <h3>Lock the pattern and move on</h3>
@@ -523,7 +531,7 @@ export default function ArclightPilot({
               <LockPatternWidget patternName={hashMaps.name} />
             </div>
           </article>
-        </div>
+        </ScrollStack>
       </section>
 
       {/* MARQUEE */}
@@ -629,148 +637,6 @@ export default function ArclightPilot({
               </div>
             </article>
           ))}
-        </div>
-      </section>
-
-      {/* ACCESS (pricing adapted) */}
-      <section id="access" className="a1-wrap" style={{ scrollMarginTop: 84 }}>
-        <div className="a1-center" data-reveal>
-          <h2 className="a1-h2">Access that grows with your practice</h2>
-          <p className="a1-sub" style={{ margin: '20px auto 0', maxWidth: 620 }}>
-            Start as a guest with everything open. Sign in only when you want saves, the playground and a place to ask questions.
-          </p>
-          <div style={{ marginTop: 30 }}>
-            <div className="a1-toggle" role="tablist" aria-label="Preview guest or member access">
-              <button type="button" role="tab" aria-selected={accessView === 'guest'} className={accessView === 'guest' ? 'a1-on' : ''} onClick={() => setAccessView('guest')}>
-                Guest view
-              </button>
-              <button type="button" role="tab" aria-selected={accessView === 'member'} className={accessView === 'member' ? 'a1-on' : ''} onClick={() => setAccessView('member')}>
-                Member view<span className="a1-save">Free account</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="a1-access-grid">
-          <article className={`a1-access-card${accessView === 'guest' ? ' a1-highlight' : ''}`} data-reveal>
-            <h3>Guest</h3>
-            <p className="a1-access-sub">For browsing and first attempts.</p>
-            <div className="a1-price-row">
-              <span className="a1-price">$0</span>
-              <span className="a1-price-note">free to browse, forever — no card</span>
-            </div>
-            <Link href="/problems" className="a1-access-cta a1-btn-dark">Start browsing <ArrowRight size={16} aria-hidden="true" /></Link>
-            <ul className="a1-access-list">
-              <li><Check size={16} aria-hidden="true" /> All walkthroughs &amp; solutions</li>
-              <li><Check size={16} aria-hidden="true" /> Every Manim scene</li>
-              <li><Check size={16} aria-hidden="true" /> Collections &amp; instant search</li>
-              <li><Check size={16} aria-hidden="true" /> No account needed</li>
-            </ul>
-          </article>
-
-          <article className={`a1-access-card a1-featured${accessView === 'member' ? ' a1-highlight' : ''}`} data-reveal style={{ transitionDelay: '80ms' }}>
-            <span className="a1-access-tag">Most practice</span>
-            <h3>Member</h3>
-            <p className="a1-access-sub">For saving, running and asking.</p>
-            <div className="a1-price-row">
-              <span className="a1-price">$0</span>
-              <span className="a1-price-note">free account · no card, ever</span>
-            </div>
-            <Link href="/signup" className="a1-access-cta">Create free account <ArrowRight size={16} aria-hidden="true" /></Link>
-            <ul className="a1-access-list">
-              <li><Check size={16} aria-hidden="true" /> Everything in Guest</li>
-              <li><Check size={16} aria-hidden="true" /> Save problems in Yours</li>
-              <li><Check size={16} aria-hidden="true" /> Playground in your browser</li>
-              <li><Check size={16} aria-hidden="true" /> Support inbox &amp; announcements</li>
-            </ul>
-          </article>
-
-          <article className="a1-access-card" data-reveal style={{ transitionDelay: '160ms' }}>
-            <h3>Stuck?</h3>
-            <p className="a1-access-sub">A person answers — included for every member.</p>
-            <div className="a1-price-row">
-              <span className="a1-price">$0</span>
-              <span className="a1-price-note">help@intcp.online, replies in the inbox</span>
-            </div>
-            <a href="mailto:help@intcp.online" className="a1-access-cta a1-btn-dark">Talk to us <ArrowRight size={16} aria-hidden="true" /></a>
-            <ul className="a1-access-list">
-              <li><Check size={16} aria-hidden="true" /> Everything in Member</li>
-              <li><Check size={16} aria-hidden="true" /> Playground reports attach code &amp; output</li>
-              <li><Check size={16} aria-hidden="true" /> Reply alerts when you opt in</li>
-              <li><Check size={16} aria-hidden="true" /> Resolved mail, always</li>
-            </ul>
-          </article>
-        </div>
-        <p className="a1-access-note" data-reveal>intCP has no paid plans — the toggle just previews what changes when you sign in.</p>
-
-        <div className={`a1-comp a1-col-${accessView}`} data-reveal>
-          <h3>Compare access</h3>
-          <div className="a1-comp-scroll">
-            <div className="a1-comp-inner">
-              <div className="a1-comp-head" aria-hidden="true">
-                <span>Feature</span><span>Guest</span><span>Member</span><span>Help</span>
-              </div>
-              {COMPARE_GROUPS.map((group) => (
-                <div key={group.label}>
-                  <div className="a1-comp-group">{group.label}</div>
-                  {group.rows.map((row, ri) => (
-                    <div key={row.feature} className={`a1-comp-row${ri % 2 === 0 ? ' a1-alt' : ''}`}>
-                      <span>{row.feature}</span>
-                      {[row.guest, row.member, row.support].map((cell, ci) => (
-                        <span key={ci} className="a1-cell">
-                          {cell === 'included' ? (
-                            <><Check size={16} aria-hidden="true" /><span className="sr-only">Included</span></>
-                          ) : cell === 'dash' ? (
-                            <span className="a1-dash" aria-label="Not included">—</span>
-                          ) : (
-                            cell
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section id="faq" className="a1-section a1-wrap" style={{ scrollMarginTop: 84 }}>
-        <div className="a1-faq-grid">
-          <div data-reveal>
-            <h2 className="a1-h2">Questions,<br />answered</h2>
-            <p className="a1-sub" style={{ marginTop: 18, maxWidth: 380 }}>
-              If yours is not here, write to us and a person will answer in the support inbox.
-            </p>
-            <a href="mailto:help@intcp.online" className="a1-text-link" style={{ marginTop: 22 }}>
-              help@intcp.online <ArrowUpRight size={15} aria-hidden="true" />
-            </a>
-          </div>
-          <div data-reveal style={{ transitionDelay: '80ms' }}>
-            {FAQS.map((faq, i) => {
-              const open = faqOpen === i;
-              return (
-                <div key={faq.q} className={`a1-faq-item${open ? ' a1-open' : ''}`}>
-                  <button
-                    type="button"
-                    className="a1-faq-q"
-                    aria-expanded={open}
-                    onClick={() => setFaqOpen(open ? -1 : i)}
-                  >
-                    {faq.q}
-                    <span className="a1-faq-icon" aria-hidden="true">
-                      {open ? <Plus size={15} /> : <Plus size={15} />}
-                    </span>
-                  </button>
-                  <div className="a1-faq-a">
-                    <div><p>{faq.a}</p></div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 

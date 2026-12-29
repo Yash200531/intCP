@@ -459,6 +459,35 @@
 .a1-check-item.a1-done .a1-check-text { color: var(--a1-muted); }
 .a1-widget-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--a1-line); font-size: 12.5px; color: var(--a1-muted); flex-wrap: wrap; }
 
+/* ---------- workflow ScrollStack (React Bits pattern, /test1 only) ----------
+   Cards pin and stack under the page scroll; the ScrollStack component
+   scales/dims buried cards from JS. Scoped to .a1-root via the wrapper
+   classes so the other pilots sharing this stylesheet are untouched. */
+.a1-scroll-stack { position: relative; perspective: 1400px; margin-top: 56px; }
+.a1-scroll-stack-item {
+  position: sticky;
+  top: calc(var(--a1-stack-base, 15vh) + var(--a1-stack-i, 0) * var(--a1-stack-step, 24px));
+  margin-bottom: var(--a1-stack-gap, 88px);
+  transform-origin: 50% 0;
+  will-change: transform, filter;
+}
+.a1-scroll-stack-item:last-child { margin-bottom: 0; }
+.a1-workflow-stack-item .a1-step {
+  border: 1px solid var(--a1-line);
+  box-shadow: 0 -14px 40px -18px rgba(28, 20, 12, 0.28), 0 24px 50px -28px rgba(28, 20, 12, 0.35);
+}
+.a1-root[data-theme='dark'] .a1-workflow-stack-item .a1-step {
+  box-shadow: 0 -14px 40px -18px rgba(0, 0, 0, 0.7), 0 24px 50px -28px rgba(0, 0, 0, 0.8);
+}
+@media (max-width: 639px) {
+  .a1-scroll-stack-item { --a1-stack-base: 84px; --a1-stack-step: 12px; margin-bottom: 56px; }
+  .a1-workflow-stack-item .a1-step { padding: 22px; }
+  .a1-workflow-stack-item .a1-step-widget-wrap { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a1-scroll-stack-item { position: static; margin-bottom: 24px; will-change: auto; }
+}
+
 /* ---------- marquee ---------- */
 .a1-marquee { overflow: hidden; margin-top: 52px; display: flex; flex-direction: column; gap: 12px;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
