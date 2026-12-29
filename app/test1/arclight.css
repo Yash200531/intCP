@@ -136,17 +136,17 @@
 .a1-test1-pill-link {
   color: #a3a3a3; font-size: 16px; font-weight: 400; min-height: 40px;
   display: inline-flex; align-items: center; text-decoration: none;
-  padding: 9px 14px;
+  padding: 8px 14px;
 }
 .a1-test1-pill-link:hover { color: #fff; }
 .a1-test1-pill-login {
   color: #a3a3a3; font-size: 16px; font-weight: 400; min-height: 40px;
-  display: inline-flex; align-items: center; padding: 9px 14px; margin-left: 28px;
+  display: inline-flex; align-items: center; padding: 8px 14px; margin-left: 28px;
   text-decoration: none;
 }
 .a1-test1-pill-login:hover { color: #fff; }
 .a1-test1-pill-cta {
-  min-height: 40px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; padding-left: 18px; padding-right: 18px;
+  min-height: 40px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; padding: 8px 18px;
   text-decoration: none;
 }
 .a1-test1-pill-menuwrap { position: relative; display: inline-flex; align-items: center; }
