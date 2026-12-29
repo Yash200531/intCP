@@ -552,11 +552,11 @@ function Inner({
                 savedProblems.length === 0 ? (
                   <>
                     {previewProblem && (
-                      <div className="y1-chan-row y1-on">
+                      <div className={`y1-chan-row${isPreview ? ' y1-on' : ''}`}>
                         <button
                           type="button"
                           className="y1-chan"
-                          aria-pressed="true"
+                          aria-pressed={isPreview}
                           onClick={() => selectProblem(previewProblem.slug)}
                         >
                           <Hash size={15} aria-hidden="true" />

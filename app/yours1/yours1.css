@@ -176,7 +176,13 @@
   cursor: pointer; text-align: left;
 }
 .a1-root .y1-coll-btn:hover { color: var(--a1-accent-ink); }
+.a1-root .y1-coll-btn > span:first-of-type {
+  flex: 1 1 auto; min-width: 0; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.a1-root .y1-coll-btn .y1-count { flex: none; }
 .a1-root .y1-side-list {
+  flex: none;
   display: flex; flex-direction: column; gap: 2px;
   margin: 2px 2px 10px 14px; max-height: 264px; overflow-y: auto;
   scrollbar-width: thin; scrollbar-color: var(--a1-line) transparent;
