@@ -14,8 +14,9 @@ import type { ReactNode } from "react";
  * pages never show two stacked footers. Live pages are unaffected.
  *
  * `hideOnPaths` skips the wrapped chrome on the listed exact routes only
- * (currently just /test1 for the Navigation, whose trial pill header
- * replaces the old upper header there). Other pilots keep the old header.
+ * (the pilot routes for the Navigation, whose shared black pill header
+ * replaces the old upper header there). Live /yours is deliberately not
+ * listed: it keeps the old header, only its /yours1 alias gets the pill.
  */
 const PILOT_PATHS = ["/test1", "/problem1", "/manim1", "/collection1", "/yours1", "/yours"];
 

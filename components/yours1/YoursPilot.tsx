@@ -49,6 +49,7 @@ import ManimPlayer from '@/components/manim/ManimPlayer';
 import MemberCard from '@/components/reactbits/MemberCard';
 import SupportInbox from '@/components/support/SupportInbox';
 import PilotFooter from '@/components/pilots/PilotFooter';
+import PilotPillNav from '@/components/pilots/PilotPillNav';
 
 export interface PilotProblemRow {
   slug: string;
@@ -152,11 +153,15 @@ function Inner({
   walkthroughTotal,
   collections,
   walkthroughs,
+  withPillNav = false,
 }: {
   user: AuthUser;
   walkthroughTotal: number;
   collections: PilotCollectionRow[];
   walkthroughs: PilotProblemRow[];
+  /** Pilot-only: /yours1 shows the shared black pill above the
+      workspace; live /yours (same component) keeps the old header. */
+  withPillNav?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -410,6 +415,7 @@ function Inner({
 
   return (
     <div className="a1-root" data-theme={dark ? 'dark' : 'light'}>
+      {withPillNav ? <PilotPillNav currentHref="/yours1" /> : null}
       <div className="y1-backdrop">
         <div className="y1-shell">
           {/* ------- left rail ------- */}
@@ -963,10 +969,12 @@ export default function YoursPilot({
   walkthroughTotal,
   collections,
   walkthroughs,
+  withPillNav = false,
 }: {
   walkthroughTotal: number;
   collections: PilotCollectionRow[];
   walkthroughs: PilotProblemRow[];
+  withPillNav?: boolean;
 }) {
   return (
     <AuthGuard>
@@ -976,6 +984,7 @@ export default function YoursPilot({
           walkthroughTotal={walkthroughTotal}
           collections={collections}
           walkthroughs={walkthroughs}
+          withPillNav={withPillNav}
         />
       )}
     </AuthGuard>

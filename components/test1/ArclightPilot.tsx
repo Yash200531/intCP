@@ -4,22 +4,17 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
   Clapperboard,
   Hash,
   Mail,
-  Menu,
   Moon,
   Palette,
   Sun,
 } from 'lucide-react';
-import { useSession } from '@/components/auth/useSession';
-import { authClient } from '@/lib/auth-client';
 import {
   ACCENTS,
   Avatar,
@@ -41,6 +36,7 @@ import {
   WorkspaceMock,
 } from './widgets';
 import ScrollStack from './ScrollStack';
+import PilotPillNav from '@/components/pilots/PilotPillNav';
 
 type Props = {
   picks: PilotProblem[];
@@ -51,24 +47,6 @@ type Props = {
   solvedCount: number;
   featuredManimTitle: string;
 };
-
-/* /test1-only pill trial: screenshot labels exactly. The intCP logo is
-   Home (/test1, active here); the other pilot links stay inactive/orange.
-   Yours (/yours1) is appended signed-in only below. */
-const PILOT_LINKS = [
-  { label: 'Scenes', href: '/manim1' },
-  { label: 'Problems pilot', href: '/problem1' },
-  { label: 'Collections pilot', href: '/collection1' },
-];
-
-function avatarInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 function Field({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
@@ -99,41 +77,6 @@ export default function ArclightPilot({
   const [accent, setAccent] = useState<AccentId>('ember');
   const [accentOpen, setAccentOpen] = useState(false);
   const [activePick, setActivePick] = useState(0);
-  const session = useSession();
-  const router = useRouter();
-  const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
-
-  /* Pill dropdowns close on Escape or a press outside their wrap. */
-  useEffect(() => {
-    if (!profileOpen && !mobileMenuOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      const target = event.target as Node;
-      if (profileOpen && profileMenuRef.current && !profileMenuRef.current.contains(target)) {
-        setProfileOpen(false);
-      }
-      if (mobileMenuOpen && mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
-        setMobileMenuOpen(false);
-      }
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setProfileOpen(false);
-        setMobileMenuOpen(false);
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [profileOpen, mobileMenuOpen]);
-
   /* Scroll reveals + animated counters */
   useEffect(() => {
     const root = rootRef.current;
@@ -178,141 +121,16 @@ export default function ArclightPilot({
     };
   }, []);
 
-  const isAuthenticated = session.status === 'authenticated' && session.user !== null;
-  const profileHandle = isAuthenticated
-    ? session.user.displayUsername || session.user.username
-    : '';
-  const profileHref = profileHandle ? `/@${encodeURIComponent(profileHandle)}` : '/profile';
-  const pillLinks = isAuthenticated
-    ? [...PILOT_LINKS, { label: 'Yours', href: '/yours1' }]
-    : PILOT_LINKS;
-
-  async function handleSignOut() {
-    if (signingOut) return;
-    setSigningOut(true);
-    setProfileOpen(false);
-    try {
-      const { error } = await authClient.signOut();
-      if (error) return;
-      if (
-        pathname?.startsWith('/profile') ||
-        pathname?.startsWith('/@') ||
-        pathname?.startsWith('/yours') ||
-        pathname?.startsWith('/playground')
-      ) {
-        router.replace('/test1');
-      }
-      router.refresh();
-    } catch {
-      // Leave the session state untouched if the request fails.
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
   const hashMaps = collections.find((c) => c.id === 'hash-maps-counting') ?? collections[0];
 
   return (
     <div ref={rootRef} className="a1-root" data-accent={accent} data-theme={dark ? 'dark' : 'light'}>
-      {/* FLOATING PILL NAV — /test1 trial only. The old upper header is
-          not rendered on /test1 (see app/layout + SiteChrome), so this
-          black pill is the only header here. Announcements stay out of
-          this trial pill to match the screenshot; the live announcement
-          component is untouched on live pages. */}
-      <div className="a1-nav-shell a1-nav-shell--test1-pill">
-        <header className="a1-nav a1-nav--test1-pill">
-          <Link href="/test1" className="a1-brand a1-test1-pill-brand" aria-label="intCP home" aria-current="page">
-            <LogoMark /> intCP
-          </Link>
-          <nav className="a1-nav-links a1-test1-pill-links" aria-label="Pilots">
-            {pillLinks.map((item) => (
-              <Link key={item.href} href={item.href} className="a1-nav-link a1-test1-pill-link">
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          {session.status === 'unauthenticated' ? (
-            <>
-              <Link href="/login" className="a1-nav-login a1-test1-pill-login">Log in</Link>
-              <Link href="/signup" className="a1-nav-cta a1-test1-pill-cta">Get started</Link>
-            </>
-          ) : isAuthenticated ? (
-            <div className="a1-test1-pill-menuwrap" ref={profileMenuRef}>
-              <button
-                type="button"
-                className="a1-test1-pill-profile"
-                aria-haspopup="menu"
-                aria-expanded={profileOpen}
-                aria-label="Your profile menu"
-                onClick={() => { setProfileOpen((v) => !v); setMobileMenuOpen(false); }}
-              >
-                <span aria-hidden="true" className="a1-test1-pill-avatar">
-                  {avatarInitials(session.user.name)}
-                </span>
-                <span className="a1-test1-pill-profile-name">{session.user.name}</span>
-                <ChevronDown size={15} aria-hidden="true" />
-              </button>
-              {profileOpen && (
-                <div className="a1-test1-pill-dropdown" role="menu" aria-label="Profile">
-                  <Link href={profileHref} role="menuitem" className="a1-test1-pill-dropdown-item" onClick={() => setProfileOpen(false)}>
-                    Profile
-                  </Link>
-                  <Link href="/yours1" role="menuitem" className="a1-test1-pill-dropdown-item" onClick={() => setProfileOpen(false)}>
-                    Yours
-                  </Link>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="a1-test1-pill-dropdown-item"
-                    disabled={signingOut}
-                    onClick={handleSignOut}
-                  >
-                    Sign out
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <span aria-hidden="true" className="a1-test1-pill-auth-loading" />
-          )}
-          <div className="a1-test1-pill-menuwrap a1-test1-pill-mobilewrap" ref={mobileMenuRef}>
-            <button
-              type="button"
-              className="a1-test1-pill-mobilebtn"
-              aria-haspopup="menu"
-              aria-expanded={mobileMenuOpen}
-              aria-label="Pilot menu"
-              onClick={() => { setMobileMenuOpen((v) => !v); setProfileOpen(false); }}
-            >
-              <Menu size={19} aria-hidden="true" />
-            </button>
-            {mobileMenuOpen && (
-              <nav className="a1-test1-pill-dropdown a1-test1-pill-mobilemenu" aria-label="Pilots menu">
-                {pillLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="a1-test1-pill-dropdown-item a1-test1-pill-mobilelink"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                {!isAuthenticated && session.status === 'unauthenticated' && (
-                  <>
-                    <Link href="/login" className="a1-test1-pill-dropdown-item a1-test1-pill-mobilelink" onClick={() => setMobileMenuOpen(false)}>
-                      Log in
-                    </Link>
-                    <Link href="/signup" className="a1-test1-pill-dropdown-item a1-test1-pill-mobilelink" onClick={() => setMobileMenuOpen(false)}>
-                      Get started
-                    </Link>
-                  </>
-                )}
-              </nav>
-            )}
-          </div>
-        </header>
-      </div>
+      {/* FLOATING PILL NAV — shared pilot pill. The old upper header is
+          not rendered on pilot routes (see app/layout + SiteChrome), so
+          this black pill is the only header here. Announcements stay out
+          to match the reference; the live announcement component is
+          untouched on live pages. */}
+      <PilotPillNav currentHref="/test1" />
 
       {/* HERO */}
       <div className="a1-hero-outer">

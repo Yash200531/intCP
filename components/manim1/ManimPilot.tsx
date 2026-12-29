@@ -12,8 +12,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Moon, Palette, Sun } from 'lucide-react';
 import ManimPlayer from '@/components/manim/ManimPlayer';
-import { ACCENTS, LogoMark, type AccentId } from '@/components/test1/pilotData';
+import { ACCENTS, type AccentId } from '@/components/test1/pilotData';
 import PilotFooter from '@/components/pilots/PilotFooter';
+import PilotPillNav from '@/components/pilots/PilotPillNav';
 
 export type PilotManimScene = {
   id: string;
@@ -98,28 +99,8 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
 
   return (
     <div ref={rootRef} className="a1-root" data-accent={accent} data-theme={dark ? 'dark' : 'light'}>
-      {/* FLOATING PILL NAV */}
-      <div className="a1-nav-shell">
-        <nav className="a1-nav" aria-label="Pilot page sections">
-          <button
-            type="button"
-            className="a1-brand"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label="intCP manim1 pilot — back to top"
-          >
-            <LogoMark /> intCP
-          </button>
-          <div className="a1-nav-links">
-            <button type="button" className="a1-nav-link a1-active" onClick={() => scrollToId('scenes')}>
-              Scenes
-            </button>
-            <Link href="/problem1" className="a1-nav-link">Problems pilot</Link>
-            <Link href="/collection1" className="a1-nav-link">Collections pilot</Link>
-          </div>
-          <Link href="/login" className="a1-nav-login">Log in</Link>
-          <Link href="/signup" className="a1-nav-cta">Get started</Link>
-        </nav>
-      </div>
+      {/* FLOATING PILL NAV — shared pilot pill; old upper header hidden on this pilot route. */}
+      <PilotPillNav currentHref="/manim1" />
 
       {/* HERO */}
       <div className="a1-hero-outer">

@@ -124,7 +124,7 @@
 .a1-nav-cta:hover { transform: scale(1.04); }
 .a1-nav-cta:active { transform: scale(0.97); }
 
-/* ---------- /test1-only black pill trial (scoped; other pilots keep the old a1-nav) ---------- */
+/* ---------- shared pilot black pill (used by /test1 + all pilots, scoped under .a1-root) ---------- */
 .a1-nav-shell--test1-pill { top: 12px; }
 .a1-nav--test1-pill { position: relative; padding: 6px 6px 6px 20px; width: auto; max-width: 100%; min-height: 52px; background: #101010; justify-content: flex-start; }
 .a1-test1-pill-brand {
@@ -226,6 +226,10 @@
 .a1-root[data-theme='dark'] .a1-nav--test1-pill { background: #222222; }
 .a1-root[data-theme='dark'] a.a1-test1-pill-link { color: #b0b0b0 !important; }
 .a1-root[data-theme='dark'] a.a1-nav-login.a1-test1-pill-login { color: #b0b0b0 !important; }
+/* Active pilot link: white + semibold, placed after the link-colour rules
+   above so it wins at equal specificity (both sides use !important). */
+.a1-root a.a1-test1-pill-link-active { color: #fff !important; font-weight: 600; }
+.a1-root[data-theme='dark'] a.a1-test1-pill-link-active { color: #fff !important; }
 
 /* ---------- hero field ---------- */
 .a1-hero-outer { padding: 10px 8px 0; }
@@ -256,7 +260,7 @@
   from { transform: translate(8%, 4%) scale(1.12); opacity: 0.9; }
   to { transform: translate(-8%, -3%) scale(0.96); opacity: 0.65; }
 }
-.a1-blob { position: absolute; border-radius: 9999px; filter: blur(46px); pointer-events: none; }
+.a1-blob { position: absolute; border-radius: 9999px; filter: blur(46px); pointer-events: none; will-change: transform; contain: paint; }
 .a1-blob-a { width: 520px; height: 340px; left: 12%; bottom: -140px; background: color-mix(in srgb, var(--a1-accent) 42%, transparent); animation: a1-drift-a 13s ease-in-out infinite alternate; }
 .a1-blob-b { width: 460px; height: 300px; right: 10%; bottom: -120px; background: color-mix(in srgb, var(--a1-field-mid) 70%, transparent); animation: a1-drift-b 16s ease-in-out infinite alternate; }
 .a1-hero-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-left: 20px; padding-right: 20px; }
@@ -470,6 +474,8 @@
   margin-bottom: var(--a1-stack-gap, 88px);
   transform-origin: 50% 0;
   will-change: transform, filter;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .a1-scroll-stack-spacer { width: 100%; }
 @media (max-width: 639px) { .a1-scroll-stack-spacer { height: 0 !important; } }

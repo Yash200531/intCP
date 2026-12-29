@@ -69,6 +69,7 @@ export default async function Yours1PilotPage() {
         walkthroughTotal={walkthroughs.length}
         collections={collections}
         walkthroughs={walkthroughs}
+        withPillNav
       />
     </div>
   );
