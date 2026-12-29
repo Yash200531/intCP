@@ -78,15 +78,6 @@ export default function LogicPlayground({
   const codeRef = useRef<HTMLTextAreaElement>(null);
   const logicGutterRef = useRef<HTMLDivElement>(null);
 
-  // Auto-grow the editor with the code (CSS max-height caps it; beyond the
-  // cap the textarea scrolls internally instead of stretching the page).
-  useEffect(() => {
-    const el = codeRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [code]);
-
   // Keep the dedicated Yours-launched tab on the currently selected problem,
   // but only when both pages still carry the same authenticated account scope.
   useEffect(() => {
