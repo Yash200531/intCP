@@ -9,7 +9,9 @@
    the rail — clicking a question under either opens it in the centre
    thread, in this same window. Centre: the selected problem as a message
    thread built from the same lib/problems.ts sections the live
-   walkthrough renders. Right: Details/About plus Pinned cards.
+   walkthrough renders. Right: Patterns plus Pinned cards. The
+   Playground pin opens the open problem in a new playground tab,
+   synced both ways in this browser; successful runs save back here.
    Below the shell: the live member card and the support inbox, so
    nothing live /yours does is dropped. Signed-out visitors never
    reach this component (server gate in app/yours1/page.tsx plus the
@@ -47,6 +49,15 @@ import ManimPlayer from '@/components/manim/ManimPlayer';
 import MemberCard from '@/components/reactbits/MemberCard';
 import SupportInbox from '@/components/support/SupportInbox';
 import PilotFooter from '@/components/pilots/PilotFooter';
+import {
+  parsePlaygroundResult,
+  publishYoursOpen,
+  readPlaygroundResult,
+  PLAYGROUND_RESULT_PREFIX,
+  YOURS_SYNC_CHANNEL,
+  type PlaygroundSyncResult,
+  type YoursSyncMessage,
+} from '@/lib/yoursPlaygroundSync';
 
 export interface PilotProblemRow {
   slug: string;
@@ -168,8 +179,10 @@ function Inner({
   const [openCollectionIds, setOpenCollectionIds] = useState<string[]>([]);
   const [openContext, setOpenContext] = useState<string | null>(null);
   const [unread, setUnread] = useState<number | null>(null);
+  const [savedRun, setSavedRun] = useState<PlaygroundSyncResult | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const threadScrollRef = useRef<HTMLDivElement>(null);
+  const selectedSlugRef = useRef<string | null>(null);
 
   const fetchEntries = useCallback(async (): Promise<SavedEntry[]> => {
     const res = await fetch('/api/saved', { credentials: 'same-origin' });
@@ -258,6 +271,45 @@ function Inner({
   useEffect(() => {
     threadScrollRef.current?.scrollTo({ top: 0 });
   }, [selectedProblem?.slug]);
+
+  /* Playground sync: publish whichever problem is open here, load that
+     problem's last saved playground result, and update live when a
+     playground tab in this browser saves a successful run for it. */
+  useEffect(() => {
+    selectedSlugRef.current = selectedProblem?.slug ?? null;
+    if (!selectedProblem) return;
+    publishYoursOpen(selectedProblem.slug);
+    const slug = selectedProblem.slug;
+    const raf = window.requestAnimationFrame(() => {
+      setSavedRun(readPlaygroundResult(slug));
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [selectedProblem]);
+
+  useEffect(() => {
+    function applyResult(result: PlaygroundSyncResult | null) {
+      if (result && result.slug === selectedSlugRef.current) setSavedRun(result);
+    }
+    function onStorage(event: StorageEvent) {
+      if (!event.key?.startsWith(PLAYGROUND_RESULT_PREFIX)) return;
+      applyResult(parsePlaygroundResult(event.newValue));
+    }
+    function onChannel(event: MessageEvent<YoursSyncMessage>) {
+      if (event.data?.type === 'result') applyResult(event.data.result);
+    }
+    window.addEventListener('storage', onStorage);
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(YOURS_SYNC_CHANNEL);
+      channel.onmessage = onChannel;
+    } catch {
+      channel = null;
+    }
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      channel?.close();
+    };
+  }, []);
 
   async function retry() {
     setState('loading');
@@ -400,6 +452,13 @@ function Inner({
     ? new Date(selectedSavedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
     : null;
 
+  const playgroundHref = selectedProblem
+    ? `/playground?problem=${encodeURIComponent(selectedProblem.slug)}&from=yours1`
+    : '/playground';
+  const savedRunLabel = savedRun && savedRun.slug === selectedProblem?.slug
+    ? `Saved ${new Date(savedRun.runAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${savedRun.elapsedMs ? ` · ${Math.round(savedRun.elapsedMs)} ms` : ''}`
+    : null;
+
   const dark = resolvedTheme === 'dark';
 
   return (
@@ -473,7 +532,11 @@ function Inner({
                   aria-hidden="true"
                 />
               </button>
-              <Link href="/playground" className="y1-navrow">
+              <Link
+                href={playgroundHref}
+                className="y1-navrow"
+                {...(selectedProblem ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
                 <Terminal size={17} aria-hidden="true" /> Playground
               </Link>
               <button type="button" className="y1-navrow" onClick={() => scrollToId('y1-inbox')}>
@@ -496,7 +559,11 @@ function Inner({
               >
                 <MessagesSquare size={15} aria-hidden="true" /> Walkthroughs <span className="y1-count">{walkthroughTotal}</span>
               </button>
-              <Link href="/playground" className="y1-nav-chip">
+              <Link
+                href={playgroundHref}
+                className="y1-nav-chip"
+                {...(selectedProblem ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
                 <Terminal size={15} aria-hidden="true" /> Playground
               </Link>
               <button type="button" className="y1-nav-chip" onClick={() => scrollToId('y1-inbox')}>
@@ -882,14 +949,32 @@ function Inner({
                 <p className="y1-d-about">Saved solutions and scenes pin here once a problem is selected.</p>
               )}
 
-              <Link href="/playground" className="y1-pin">
+              <Link
+                href={playgroundHref}
+                className="y1-pin"
+                {...(selectedProblem ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
                 <span className="y1-pin-ic"><Terminal size={18} aria-hidden="true" /></span>
                 <span>
                   <strong>Playground</strong>
-                  <small>Run Java with Scanner input, in your browser</small>
+                  <small>
+                    {selectedProblem
+                      ? `Opens ${channelLabel(selectedProblem)} in a new tab · synced with Yours`
+                      : 'Run Java with Scanner input, in your browser'}
+                  </small>
                 </span>
                 <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
               </Link>
+              {savedRunLabel && savedRun && (
+                <div className="y1-pin y1-saved-run" role="status">
+                  <span className="y1-pin-ic"><Play size={18} aria-hidden="true" /></span>
+                  <span className="y1-saved-run-main">
+                    <strong>Saved from Playground</strong>
+                    <small>{savedRunLabel}</small>
+                    <span className="y1-saved-output">{savedRun.output || '(blank output)'}</span>
+                  </span>
+                </div>
+              )}
               {selectedProblem && (
                 <a href={selectedProblem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="y1-pin">
                   <span className="y1-pin-ic"><ExternalLink size={18} aria-hidden="true" /></span>

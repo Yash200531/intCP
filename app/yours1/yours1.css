@@ -347,6 +347,14 @@ a.y1-pin:hover, button.y1-pin:hover { border-color: color-mix(in srgb, var(--a1-
 .a1-root .y1-pin strong { display: block; font-size: 14.5px; font-weight: 650; }
 .a1-root .y1-pin small { display: block; color: var(--a1-muted); font-size: 12.5px; margin-top: 1px; }
 .a1-root .y1-pin-arrow { margin-left: auto; color: var(--a1-muted); flex: none; }
+.a1-root .y1-saved-run { cursor: default; align-items: flex-start; }
+.a1-root .y1-saved-run-main { min-width: 0; flex: 1 1 auto; }
+.a1-root .y1-saved-output {
+  display: block; margin-top: 7px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+  max-height: 88px; overflow-y: auto; color: var(--a1-ink);
+  background: color-mix(in srgb, var(--a1-ink) 5%, transparent); border-radius: 10px; padding: 8px 10px;
+}
 .a1-root .y1-account-mini { margin-top: 4px; font-size: 14px; line-height: 1.6; }
 .a1-root .y1-account-mini .y1-handle { color: var(--a1-muted); font-size: 13px; }
 .a1-root .y1-account-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }

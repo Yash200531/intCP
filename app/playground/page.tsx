@@ -21,13 +21,21 @@ export const metadata: Metadata = {
  * and return here after signing in. (The just-logic editors inside
  * walkthroughs stay public — this gates only the full-code page.)
  */
-export default async function PlaygroundPage() {
+export default async function PlaygroundPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ problem?: string }>;
+}) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
 
+  const { problem } = await searchParams;
+  const syncedSlug = typeof problem === 'string' && problem.trim() ? problem.trim() : undefined;
+
   if (!session?.user) {
-    redirect('/login?next=%2Fplayground');
+    const next = syncedSlug ? `/playground?problem=${encodeURIComponent(syncedSlug)}` : '/playground';
+    redirect(`/login?next=${encodeURIComponent(next)}`);
   }
   return (
     <div className="mx-auto max-w-container px-6 py-12">
@@ -56,7 +64,7 @@ export default async function PlaygroundPage() {
         </p>
       </header>
 
-      <JavaPlayground templates={buildPlaygroundTemplates(getAllProblems())} />
+      <JavaPlayground templates={buildPlaygroundTemplates(getAllProblems())} syncedSlug={syncedSlug} />
 
       <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
         <div className="docs-card h-full p-5">

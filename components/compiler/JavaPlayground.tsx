@@ -32,6 +32,16 @@ import {
   type JavaProgress,
   type JavaRunResult,
 } from '@/lib/javaRunner';
+import {
+  parseYoursOpen,
+  publishYoursOpen,
+  readPlaygroundDraft,
+  savePlaygroundDraft,
+  savePlaygroundResult,
+  YOURS_OPEN_KEY,
+  YOURS_SYNC_CHANNEL,
+  type YoursSyncMessage,
+} from '@/lib/yoursPlaygroundSync';
 
 const STARTER_CODE = `import java.util.*;
 
@@ -512,8 +522,12 @@ function kindLabel(kind: PlaygroundTemplate['kind']): string {
 
 export default function JavaPlayground({
   templates = [],
+  syncedSlug: initialSyncedSlug,
 }: {
   templates?: PlaygroundTemplate[];
+  /** Problem slug from /yours1 (?problem=…): imports that walkthrough and
+   *  keeps this tab synced with the /yours1 tab (see lib/yoursPlaygroundSync). */
+  syncedSlug?: string;
 }) {
   const [code, setCode] = useState(STARTER_CODE);
   const [input, setInput] = useState(STARTER_INPUT);
@@ -565,6 +579,9 @@ export default function JavaPlayground({
   const [templateQuery, setTemplateQuery] = useState('');
   const [templateActiveIndex, setTemplateActiveIndex] = useState(0);
   const templateSearchRef = useRef<HTMLInputElement>(null);
+  const [syncedSlug, setSyncedSlug] = useState<string | null>(initialSyncedSlug ?? null);
+  const syncedSlugRef = useRef<string | null>(initialSyncedSlug ?? null);
+  const syncImportStartedRef = useRef(false);
 
   const theme = EDITOR_THEMES[editorTheme];
   const editorDark = editorTheme === 'dark';
@@ -675,6 +692,78 @@ export default function JavaPlayground({
     [allTemplates, templateQuery],
   );
 
+  // Synced-with-Yours import: template for the slug, resuming its saved
+  // draft when one exists in this browser.
+  function importSyncedTemplate(slug: string) {
+    const template = allTemplates.find((t) => t.kind !== 'starter' && t.sourceId === slug);
+    syncedSlugRef.current = template ? slug : null;
+    setSyncedSlug(template ? slug : null);
+    if (!template) return false;
+    const draft = readPlaygroundDraft(slug);
+    setUndoStack((stack) => [...stack.slice(-19), code]);
+    setCode(draft?.code ?? template.code);
+    setInput(draft?.input ?? template.input);
+    setResult(null);
+    setResultStale(false);
+    setConfirm(null);
+    setActiveTab((draft?.input ?? template.input) ? 'input' : 'output');
+    showFlash('file', 'import', template.title, `Synced ${template.title} from Yours.`);
+    return true;
+  }
+  const importSyncedRef = useRef(importSyncedTemplate);
+  useEffect(() => {
+    importSyncedRef.current = importSyncedTemplate;
+  });
+
+  useEffect(() => {
+    syncedSlugRef.current = syncedSlug;
+  }, [syncedSlug]);
+
+  // Initial import for /playground?problem=<slug> from /yours1.
+  useEffect(() => {
+    if (syncImportStartedRef.current || !initialSyncedSlug) return;
+    syncImportStartedRef.current = true;
+    importSyncedRef.current(initialSyncedSlug);
+  }, [initialSyncedSlug]);
+
+  // Live sync: /yours1 switching problems switches this tab too.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== YOURS_OPEN_KEY) return;
+      const open = parseYoursOpen(event.newValue);
+      if (open && open.slug !== syncedSlugRef.current) {
+        importSyncedRef.current(open.slug);
+      }
+    }
+    function onChannel(event: MessageEvent<YoursSyncMessage>) {
+      if (event.data?.type === 'open' && event.data.slug !== syncedSlugRef.current) {
+        importSyncedRef.current(event.data.slug);
+      }
+    }
+    window.addEventListener('storage', onStorage);
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(YOURS_SYNC_CHANNEL);
+      channel.onmessage = onChannel;
+    } catch {
+      channel = null;
+    }
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      channel?.close();
+    };
+  }, []);
+
+  // Draft sync (debounced): code/input follow the synced problem's draft
+  // key so reopening it here — or flipping back in /yours1 — resumes here.
+  useEffect(() => {
+    if (!syncedSlug) return;
+    const id = window.setTimeout(() => {
+      savePlaygroundDraft({ slug: syncedSlug, code, input, at: Date.now() });
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [code, input, syncedSlug]);
+
   async function handleRun() {
     if (running) return;
     const startedAt = Date.now();
@@ -699,6 +788,18 @@ export default function JavaPlayground({
       });
       setResult(runResult);
       setActiveTab(succeeded ? 'output' : 'error');
+      if (succeeded && syncedSlugRef.current) {
+        const slug = syncedSlugRef.current;
+        savePlaygroundResult({
+          slug,
+          output: runResult.stdout.slice(0, 20000),
+          input,
+          elapsedMs: Date.now() - startedAt,
+          runAt: Date.now(),
+        });
+        publishYoursOpen(slug);
+        setNotice(`Run saved back to Yours for ${slug}.`);
+      }
       if (runResult.timedOut) {
         setEngineReady(false);
         initStarted.current = false;
@@ -849,6 +950,9 @@ export default function JavaPlayground({
           showFlash('file', 'import', template.title, `Imported ${template.title}.`);
         }
         setInput(template.input);
+        const nextSynced = template.kind === 'starter' ? null : template.sourceId;
+        syncedSlugRef.current = nextSynced;
+        setSyncedSlug(nextSynced);
         setTemplatesOpen(false);
         setTemplateQuery('');
         setActiveTab(template.input ? 'input' : 'output');
@@ -1130,6 +1234,11 @@ export default function JavaPlayground({
           Templates
           <kbd className="hidden rounded border border-hairline px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink-muted-48 sm:inline">/</kbd>
         </button>
+        {syncedSlug && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-[var(--surface-pearl)] px-3 py-1.5 text-xs font-medium text-ink-muted-80" title="This playground tab follows the problem open in your /yours1 tab, and successful runs save back there">
+            Synced with Yours · {syncedSlug}
+          </span>
+        )}
         {/* One reserved status slot: engine load / ready / failed lives here
             (and later import/tool flashes), never stacking extra rows. Its
             basis and min-height are fixed, so chip swaps cannot shift the
