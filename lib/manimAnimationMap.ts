@@ -58,6 +58,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'tallest-triangle-you-can-build': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.TallestTriangleScene })),
   'snake-through-the-matrix': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.SnakeThroughMatrixScene })),
   'multiply-the-smallest-k-times': () => import('@/components/manim/scenes/Dec28AcceptedPoolScenes').then((m) => ({ default: m.MultiplySmallestScene })),
+  'smallest-digits-key': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.SmallestDigitsKeyScene })),
+  'date-turned-to-binary': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.DateTurnedToBinaryScene })),
+  'smallest-bitwise-predecessor': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.SmallestBitwisePredecessorScene })),
+  'even-odd-digit-balance': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.EvenOddDigitBalanceScene })),
+  'lights-to-cover-the-road': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.LightsToCoverTheRoadScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

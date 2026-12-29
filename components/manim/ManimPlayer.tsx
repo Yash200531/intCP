@@ -83,6 +83,11 @@ const POSTER_TIMES: Record<string, number> = {
   'four-buttons-how-many-lights': 8.0,
   'cyclic-shift-cipher': 13.2,
   'cyclic-shift-cipher-blend': 13.2,
+  'smallest-digits-key': 8.0,
+  'date-turned-to-binary': 8.0,
+  'smallest-bitwise-predecessor': 8.0,
+  'even-odd-digit-balance': 8.0,
+  'lights-to-cover-the-road': 8.0,
 };
 
 interface ManimPlayerProps {

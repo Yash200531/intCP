@@ -82,6 +82,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'tallest-triangle-you-can-build': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
   'snake-through-the-matrix': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
   'multiply-the-smallest-k-times': () => import('@/components/animations/Dec28AcceptedPoolAnimation'),
+  'smallest-digits-key': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
+  'date-turned-to-binary': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
+  'smallest-bitwise-predecessor': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
+  'even-odd-digit-balance': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
+  'lights-to-cover-the-road': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
 };
 
 /**
