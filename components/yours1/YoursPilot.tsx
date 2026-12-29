@@ -39,7 +39,6 @@ import {
   X,
 } from 'lucide-react';
 import { getManimByProblemSlug, formatManimDuration } from '@/lib/manim';
-import { getLogicTemplate } from '@/lib/logicMode';
 import { getProblemBySlug, type ProblemData, type ProblemSection } from '@/lib/problems';
 import AuthGuard from '@/components/auth/AuthGuard';
 import type { AuthUser } from '@/components/auth/useSession';
@@ -409,7 +408,6 @@ function Inner({
     : [];
   const manim = selectedProblem ? getManimByProblemSlug(selectedProblem.slug) : undefined;
   const manimDuration = manim ? formatManimDuration(manim.durationSeconds) : null;
-  const hasLogic = selectedProblem ? Boolean(getLogicTemplate(selectedProblem.slug)) : false;
   const aboutRaw = selectedProblem
     ? stripHtml(intuitionSection?.content ?? selectedProblem.description)
     : '';
@@ -821,15 +819,6 @@ function Inner({
                       </MessageBlock>
                     )}
 
-                    {hasLogic && (
-                      <MessageBlock avatar={<Terminal size={16} aria-hidden="true" />} color="#525252" name="Try your logic" time={threadTime(selectedSavedAt, 7 + extraSections.length)} id="y1-try">
-                        <p className="y1-msg-text">This walkthrough has a just-logic editor with the template ready — open it on the full page.</p>
-                        <Link href={`/problems/${selectedProblem.slug}#try-logic`} className="y1-msg-link">
-                          Open the logic editor <ArrowUpRight size={15} aria-hidden="true" />
-                        </Link>
-                      </MessageBlock>
-                    )}
-
                     <div className="y1-thread-end">
                       <Link href={`/problems/${selectedProblem.slug}`} className="y1-btn y1-btn-primary">
                         Open full walkthrough
@@ -913,16 +902,6 @@ function Inner({
                     </span>
                     <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
                   </Link>
-                  {hasLogic && (
-                    <Link href={`/problems/${selectedProblem.slug}#try-logic`} className="y1-pin">
-                      <span className="y1-pin-ic"><Terminal size={18} aria-hidden="true" /></span>
-                      <span>
-                        <strong>Try your logic</strong>
-                        <small>Just-logic editor on the walkthrough</small>
-                      </span>
-                      <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
-                    </Link>
-                  )}
                 </>
               ) : (
                 <p className="y1-d-about">Saved solutions and scenes pin here once a problem is selected.</p>
