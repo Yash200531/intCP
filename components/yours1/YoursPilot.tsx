@@ -328,9 +328,13 @@ function Inner({
   const manim = selectedProblem ? getManimByProblemSlug(selectedProblem.slug) : undefined;
   const manimDuration = manim ? formatManimDuration(manim.durationSeconds) : null;
   const hasLogic = selectedProblem ? Boolean(getLogicTemplate(selectedProblem.slug)) : false;
-  const aboutText = selectedProblem
-    ? stripHtml(intuitionSection?.content ?? selectedProblem.description).slice(0, 280)
+  const aboutRaw = selectedProblem
+    ? stripHtml(intuitionSection?.content ?? selectedProblem.description)
     : '';
+  const aboutText =
+    aboutRaw.length > 280
+      ? `${aboutRaw.slice(0, 280).replace(/\s+\S*$/, '').trim()}…`
+      : aboutRaw;
   const approachTitle = approachSection?.title ?? 'Approach';
   const savedDateLabel = selectedSavedAt
     ? new Date(selectedSavedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })

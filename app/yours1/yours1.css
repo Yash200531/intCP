@@ -382,3 +382,12 @@ a.y1-pin:hover, button.y1-pin:hover { border-color: color-mix(in srgb, var(--a1-
   }
   .a1-root .y1-nav-chip .y1-count { color: var(--a1-muted); font-weight: 500; }
 }
+
+/* Reference UI keeps rail/pinned/tag text in ink, accent only on
+   hover — the arclight link colour would otherwise win. */
+.a1-root .y1-shell a.y1-navrow,
+.a1-root .y1-shell a.y1-coll,
+.a1-root .y1-shell a.y1-pin,
+.a1-root .y1-shell a.y1-tag { color: var(--a1-ink); }
+.a1-root .y1-shell a.y1-navrow:hover,
+.a1-root .y1-shell a.y1-coll:hover { color: var(--a1-accent-ink); }
