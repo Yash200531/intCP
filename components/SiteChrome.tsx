@@ -12,15 +12,22 @@ import type { ReactNode } from "react";
  * (promoted from the pilot, same component), which bring their
  * own dynamic pilot footer — used for the global Footer only, so pilot
  * pages never show two stacked footers. Live pages are unaffected.
+ *
+ * `hideOnPaths` skips the wrapped chrome on the listed exact routes only
+ * (currently just /test1 for the Navigation, whose trial pill header
+ * replaces the old upper header there). Other pilots keep the old header.
  */
 const PILOT_PATHS = ["/test1", "/problem1", "/manim1", "/collection1", "/yours1", "/yours"];
 
 export default function SiteChrome({
   children,
   hideOnPilots = false,
+  hideOnPaths,
 }: {
   children: ReactNode;
   hideOnPilots?: boolean;
+  /** Exact pilot-trial routes where this chrome is skipped (e.g. /test1 only). */
+  hideOnPaths?: readonly string[];
 }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/projects")) return null;
@@ -28,6 +35,12 @@ export default function SiteChrome({
     hideOnPilots &&
     pathname &&
     PILOT_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  )
+    return null;
+  if (
+    hideOnPaths &&
+    pathname &&
+    hideOnPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
   )
     return null;
   return <>{children}</>;

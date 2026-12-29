@@ -124,6 +124,89 @@
 .a1-nav-cta:hover { transform: scale(1.04); }
 .a1-nav-cta:active { transform: scale(0.97); }
 
+/* ---------- /test1-only black pill trial (scoped; other pilots keep the old a1-nav) ---------- */
+.a1-nav-shell--test1-pill { top: 12px; }
+.a1-nav--test1-pill { position: relative; padding: 6px 6px 6px 20px; max-width: 100%; }
+.a1-test1-pill-brand {
+  color: #fff; font-weight: 700; margin-right: 16px; min-height: 42px;
+  text-decoration: none; align-items: center;
+}
+.a1-test1-pill-brand:hover { color: #fff; }
+.a1-test1-pill-links { gap: 4px; }
+.a1-test1-pill-link {
+  color: #fb7c3c; font-size: 15px; font-weight: 500; min-height: 42px;
+  display: inline-flex; align-items: center; text-decoration: none;
+  padding: 9px 13px;
+}
+.a1-test1-pill-link:hover { color: #fff; }
+.a1-test1-pill-login {
+  color: #ece9e4; font-weight: 500; min-height: 42px;
+  display: inline-flex; align-items: center; padding: 9px 10px; margin-left: 8px;
+  text-decoration: none;
+}
+.a1-test1-pill-login:hover { color: #fff; }
+.a1-test1-pill-cta {
+  min-height: 42px; display: inline-flex; align-items: center; font-weight: 600;
+  text-decoration: none;
+}
+.a1-test1-pill-menuwrap { position: relative; display: inline-flex; align-items: center; }
+.a1-test1-pill-profile {
+  border: 1px solid rgba(255, 255, 255, 0.16); background: transparent; color: #fff;
+  min-height: 42px; border-radius: 999px; padding: 4px 12px 4px 4px; margin-left: 8px;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14.5px; font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+.a1-test1-pill-profile:hover { background: rgba(255, 255, 255, 0.1); }
+.a1-test1-pill-avatar {
+  width: 32px; height: 32px; border-radius: 999px; background: var(--a1-accent); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em; flex-shrink: 0;
+}
+.a1-test1-pill-profile-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a1-test1-pill-auth-loading {
+  width: 168px; height: 42px; border-radius: 999px; margin-left: 8px;
+  background: rgba(255, 255, 255, 0.08); flex-shrink: 0;
+}
+.a1-test1-pill-dropdown {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 50;
+  min-width: 192px; display: flex; flex-direction: column;
+  background: #1b1b1a; color: #f7f6f3; border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px; padding: 6px; box-shadow: 0 22px 48px -16px rgba(12, 12, 13, 0.55);
+}
+.a1-test1-pill-dropdown-item {
+  display: flex; align-items: center; min-height: 44px; width: 100%;
+  padding: 10px 12px; border-radius: 10px; border: 0; background: transparent;
+  color: #f7f6f3; font-size: 15px; font-weight: 500; text-align: left;
+  text-decoration: none; cursor: pointer; box-sizing: border-box;
+}
+.a1-test1-pill-dropdown-item:hover { background: rgba(255, 255, 255, 0.09); color: #fff; text-decoration: none; }
+.a1-test1-pill-dropdown-item:disabled { opacity: 0.55; cursor: default; }
+.a1-test1-pill-mobilewrap { display: none; margin-left: 2px; }
+.a1-test1-pill-mobilebtn {
+  width: 42px; height: 42px; border-radius: 999px; border: 0; background: transparent;
+  color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.a1-test1-pill-mobilebtn:hover { background: rgba(255, 255, 255, 0.1); }
+.a1-test1-pill-mobilemenu { min-width: 214px; }
+.a1-test1-pill-mobilelink { color: #fb7c3c; }
+.a1-test1-pill-mobilelink:hover { color: #fff; }
+@media (max-width: 1023px) {
+  .a1-test1-pill-link { font-size: 14px; padding: 9px 9px; }
+  .a1-test1-pill-brand { margin-right: 6px; font-size: 15px; }
+  .a1-test1-pill-profile-name { max-width: 92px; }
+}
+@media (max-width: 767px) {
+  .a1-nav--test1-pill { width: 100%; padding-left: 16px; }
+  .a1-test1-pill-brand { margin-right: auto; }
+  .a1-test1-pill-mobilewrap { display: inline-flex; }
+  .a1-test1-pill-profile-name { display: none; }
+  .a1-test1-pill-profile { padding-right: 8px; }
+}
+@media (max-width: 479px) {
+  .a1-test1-pill-login { display: none; }
+  .a1-test1-pill-auth-loading { width: 118px; }
+}
+
 /* ---------- hero field ---------- */
 .a1-hero-outer { padding: 10px 8px 0; }
 @media (min-width: 640px) { .a1-hero-outer { padding: 12px 12px 0; } }

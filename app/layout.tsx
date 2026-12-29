@@ -56,7 +56,7 @@ export default function RootLayout({
                 Skip to content
               </a>
             </SiteChrome>
-            <SiteChrome>
+            <SiteChrome hideOnPaths={["/test1"]}>
               <Navigation />
             </SiteChrome>
             <RouteScrollManager />
