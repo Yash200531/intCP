@@ -8,11 +8,11 @@ import type { ReactNode } from "react";
  * own Oak & Loom sidebar/topbar and must not carry the intCP header.
  *
  * With `hideOnPilots`, the wrapped chrome is also skipped on the /test1-theme
- * pilot pages (/test1, /problem1, /manim1, /collection1), which bring their
+ * pilot pages (/test1, /problem1, /manim1, /collection1, /yours1), which bring their
  * own dynamic pilot footer — used for the global Footer only, so pilot
  * pages never show two stacked footers. Live pages are unaffected.
  */
-const PILOT_PATHS = ["/test1", "/problem1", "/manim1", "/collection1"];
+const PILOT_PATHS = ["/test1", "/problem1", "/manim1", "/collection1", "/yours1"];
 
 export default function SiteChrome({
   children,
