@@ -352,7 +352,7 @@ function buildGenericTemplate(problem: ProblemData): LogicTemplate | null {
   const testCases = collectExamples(problem);
   if (testCases.length === 0 || testCases.length > 8) return null;
 
-  const usableCases: { source: string; expected: Literal; label: string }[] = [];
+  const usableCases: { source: string; expected: Literal; label: string; input: Record<string, Literal> }[] = [];
   for (const test of testCases) {
     if (method.params.length > 1 && method.params.filter((p) => p.type === 'ListNode').length > 1) continue;
     const args = method.params.map((param) => inputJavaValue(param, test.input));
@@ -376,6 +376,7 @@ function buildGenericTemplate(problem: ProblemData): LogicTemplate | null {
       source: `${actualExpr}\n            Object expected = ${expected};\n            boolean passed = same(actual, expected);\n            System.out.println(passed ? "PASS" : "FAIL ${test.label}: expected " + format(expected) + " but got " + format(actual));`,
       expected: test.expected,
       label: test.label,
+      input: test.input,
     });
   }
   if (usableCases.length === 0) return null;
@@ -395,6 +396,11 @@ function buildGenericTemplate(problem: ProblemData): LogicTemplate | null {
     starter: solution,
     suffix: harness,
     expectedLines: usableCases.map(() => 'PASS'),
+    testCases: usableCases.map((test) => ({
+      label: test.label,
+      input: JSON.stringify(test.input),
+      expected: JSON.stringify(test.expected),
+    })),
   };
 }
 

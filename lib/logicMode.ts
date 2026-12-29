@@ -19,6 +19,7 @@ export interface LogicTemplate {
   starter: string;
   suffix: string;
   expectedLines: string[];
+  testCases?: { label: string; input: string; expected: string }[];
 }
 
 const IMPORTS = 'import java.util.*;\n\n';
@@ -54,6 +55,11 @@ class Main {
     }
 }`,
     expectedLines: ['[0, 1]', '[1, 2]', '[0, 1]'],
+    testCases: [
+      { label: 'Case 1', input: 'nums = [2, 7, 11, 15], target = 9', expected: '[0, 1]' },
+      { label: 'Case 2', input: 'nums = [3, 2, 4], target = 6', expected: '[1, 2]' },
+      { label: 'Case 3', input: 'nums = [3, 3], target = 6', expected: '[0, 1]' },
+    ],
   },
 
   'bracket-balance': {
@@ -93,6 +99,12 @@ class Main {
     }
 }`,
     expectedLines: ['true', 'false', 'false', 'false'],
+    testCases: [
+      { label: 'Case 1', input: 's = ()[]{}', expected: 'true' },
+      { label: 'Case 2', input: 's = (]', expected: 'false' },
+      { label: 'Case 3', input: 's = ([)]', expected: 'false' },
+      { label: 'Case 4', input: 's = {', expected: 'false' },
+    ],
   },
 
   'tree-height-measure': {
@@ -148,6 +160,11 @@ class TreeNode {
     }
 }`,
     expectedLines: ['3', '1', '0'],
+    testCases: [
+      { label: 'Case 1', input: 'root = [1, 2, 3, 4, 5]', expected: '3' },
+      { label: 'Case 2', input: 'root = [9]', expected: '1' },
+      { label: 'Case 3', input: 'root = null', expected: '0' },
+    ],
   },
 
   'nth-from-tail-node-removal': {
@@ -219,6 +236,11 @@ class ListNode {
     }
 }`,
     expectedLines: ['1 2 3 5', '1', '2 3'],
+    testCases: [
+      { label: 'Case 1', input: 'head = [1, 2, 3, 4, 5], n = 2', expected: '[1, 2, 3, 5]' },
+      { label: 'Case 2', input: 'head = [1, 2], n = 1', expected: '[1]' },
+      { label: 'Case 3', input: 'head = [1, 2, 3], n = 3', expected: '[2, 3]' },
+    ],
   },
 };
 

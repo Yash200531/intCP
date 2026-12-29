@@ -315,12 +315,16 @@ export default function LogicPlayground({
       <section aria-label="Test cases" className="mt-4 rounded-xl border border-hairline bg-canvas-parchment/60 p-3">
         <h4 className="m-0 text-sm font-semibold text-ink">Test cases · {template.expectedLines.length}</h4>
         <ol className="mt-2 grid gap-2 sm:grid-cols-2">
-          {template.expectedLines.map((expected, index) => (
-            <li key={`${index}-${expected}`} className="rounded-lg border border-hairline bg-canvas p-2 text-xs text-ink-muted-80">
-              <span className="font-semibold text-ink">Case {index + 1}</span>
-              <code className="ml-2 break-all font-mono">expected: {expected}</code>
-            </li>
-          ))}
+          {template.expectedLines.map((expected, index) => {
+            const testCase = template.testCases?.[index];
+            return (
+              <li key={`${index}-${expected}`} className="rounded-lg border border-hairline bg-canvas p-2 text-xs text-ink-muted-80">
+                <span className="font-semibold text-ink">{testCase?.label ?? `Case ${index + 1}`}</span>
+                {testCase && <code className="mt-1 block break-all font-mono">input: {testCase.input}</code>}
+                <code className="mt-1 block break-all font-mono">expected: {testCase?.expected ?? expected}</code>
+              </li>
+            );
+          })}
         </ol>
       </section>
 
