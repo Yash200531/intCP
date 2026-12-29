@@ -61,6 +61,8 @@ interface NavProblem {
 }
 
 interface ProblemPageContentProps {
+  /** Isolated styling trial, enabled only for valid-palindrome (Dec 29). */
+  styleTrial?: boolean;
   problem: ProblemData;
   hasAnimation: boolean;
   tocItems: { id: string; title: string }[];
@@ -92,7 +94,7 @@ function ContributeCTA() {
   );
 }
 
-export default function ProblemPageContent({ problem, hasAnimation, tocItems, prevProblem, nextProblem, allProblems = [] }: ProblemPageContentProps) {
+export default function ProblemPageContent({ styleTrial = false, problem, hasAnimation, tocItems, prevProblem, nextProblem, allProblems = [] }: ProblemPageContentProps) {
   const [activeTab, setActiveTab] = useState('walkthrough');
   const models = MENTAL_MODELS[problem.slug] ?? [];
 
@@ -100,7 +102,7 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
     <>
       <ScrollProgress />
 
-      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8">
+      <div data-problem-trial={styleTrial ? 'valid-palindrome' : undefined} className={`mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8${styleTrial ? ' pp1-root' : ''}`}>
         {/* Left rail — walkthrough index (xl screens, docs-style) */}
         <aside className="sticky top-[72px] hidden max-h-[calc(100vh-88px)] w-[200px] overflow-y-auto xl:block" aria-label="Walkthrough index">
           <nav aria-label="All walkthroughs">
@@ -150,7 +152,7 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
         </aside>
 
         {/* Main content — readable docs column (~760px) */}
-        <article className="mx-auto w-full min-w-0 max-w-[760px]">
+        <article className={`mx-auto w-full min-w-0 max-w-[760px]${styleTrial ? ' pp1-article' : ''}`}>
           {/* Breadcrumb */}
           <nav className="mb-6 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-muted-80" aria-label="breadcrumb">
             <Link href="/" className="rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">Home</Link>
@@ -212,7 +214,7 @@ export default function ProblemPageContent({ problem, hasAnimation, tocItems, pr
 
           {/* Controlled Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="mb-10 inline-flex h-auto flex-wrap items-center gap-0.5 rounded-full border border-hairline bg-canvas-parchment p-1">
+            <TabsList className={`mb-10 inline-flex h-auto flex-wrap items-center gap-0.5 rounded-full border border-hairline bg-canvas-parchment p-1${styleTrial ? ' pp1-tabs' : ''}`}>
               <TabsTrigger value="walkthrough" className="rounded-full px-4 py-1.5 text-[13px] font-medium transition-all data-[state=active]:bg-surface-pearl data-[state=active]:text-ink data-[state=active]:shadow-sm data-[state=inactive]:text-ink-muted-48">
                 Official Walkthrough
               </TabsTrigger>

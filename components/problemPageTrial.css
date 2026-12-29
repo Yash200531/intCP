@@ -1,0 +1,197 @@
+/* Styling trial for ONE walkthrough page: valid-palindrome only.
+   Enabled by .pp1-root, which ProblemPageContent adds only when the
+   page passes styleTrial for slug === 'valid-palindrome'. Every rule
+   is scoped under .pp1-root, so no other walkthrough page, /playground,
+   /problem1, /test1, /manim1, /collection1 or /yours is affected.
+   Language borrowed from the judged pilots: warm-neutral surfaces
+   (#f7f6f3 / #e9e7e2), 24-28px radii, pill chips, 500-weight tight
+   headings, soft large shadow, orange accent. Local token overrides
+   (--ink / --hairline / --primary ...) restyle descendants that use
+   the site utilities without touching their source components. */
+
+.pp1-root.pp1-root {
+  --pp-bg: #ffffff;
+  --pp-surface: #f7f6f3;
+  --pp-surface-2: #f5f4f1;
+  --pp-line: #e9e7e2;
+  --pp-accent-soft: #fdeee3;
+  --pp-shadow: 0 24px 60px -24px rgba(28, 20, 12, 0.28);
+
+  --ink: #0c0c0d;
+  --ink-muted-80: #3f3d3a;
+  --ink-muted-48: #6d6c68;
+  --hairline: #e9e7e2;
+  --canvas-parchment: #f7f6f3;
+  --surface-pearl: #ffffff;
+  --primary: #f1601f;
+  --primary-focus: #b23f0a;
+}
+.dark .pp1-root.pp1-root {
+  --pp-bg: #161615;
+  --pp-surface: #1d1d1b;
+  --pp-surface-2: #171716;
+  --pp-line: #2b2b29;
+  --pp-accent-soft: #2a1a12;
+  --pp-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+
+  --ink: #f5f4f1;
+  --ink-muted-80: #d6d4d0;
+  --ink-muted-48: #a3a19c;
+  --hairline: #2b2b29;
+  --canvas-parchment: #1d1d1b;
+  --surface-pearl: #161615;
+  --primary: #ff8a50;
+  --primary-focus: #fb923c;
+}
+
+/* Wider reading column for the panelled layout on xl screens. */
+@media (min-width: 1280px) {
+  .pp1-root.pp1-root {
+    grid-template-columns: 210px minmax(0, 840px) 210px;
+    max-width: 1340px;
+  }
+}
+
+/* The main column becomes one large rounded test1-style panel. */
+.pp1-root.pp1-root .pp1-article {
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-line);
+  border-radius: 28px;
+  box-shadow: var(--pp-shadow);
+  max-width: 840px;
+  padding: clamp(18px, 3.2vw, 38px);
+  color: var(--ink);
+}
+
+/* Header: larger, tighter title in the pilot voice. */
+.pp1-root .pp1-article h1 {
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.pp1-root .pp1-article header span[class*='rounded-full'] {
+  border-radius: 999px;
+}
+
+/* Walkthrough / Community Models switch: pilot pill treatment. */
+.pp1-root .pp1-tabs {
+  background: var(--pp-surface);
+  border-color: var(--pp-line);
+  border-radius: 999px;
+  padding: 5px;
+}
+.pp1-root .pp1-tabs [data-state='active'] {
+  background: var(--ink);
+  color: var(--pp-bg);
+  box-shadow: none;
+  border-radius: 999px;
+}
+
+/* Section panels: problem steps, code, logic, visualization, Manim
+   and Further Reading each sit in a soft surface card. */
+.pp1-root .pp1-article .problem-section,
+.pp1-root .pp1-article #code,
+.pp1-root .pp1-article #try-logic,
+.pp1-root .pp1-article #visualization,
+.pp1-root .pp1-article #manim-video,
+.pp1-root .pp1-article #further-reading {
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-line);
+  border-radius: 24px;
+  padding: clamp(16px, 2.8vw, 26px);
+  margin-bottom: 22px;
+}
+.pp1-root .pp1-article .problem-section > h2,
+.pp1-root .pp1-article #code > h2,
+.pp1-root .pp1-article #try-logic > h2,
+.pp1-root .pp1-article #visualization > h2,
+.pp1-root .pp1-article #manim-video > h2,
+.pp1-root .pp1-article #further-reading > h2 {
+  font-size: clamp(21px, 2.6vw, 26px);
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  margin-bottom: 14px;
+}
+.pp1-root .pp1-article .problem-section > hr,
+.pp1-root .pp1-article #code > hr,
+.pp1-root .pp1-article #try-logic > hr,
+.pp1-root .pp1-article #visualization > hr,
+.pp1-root .pp1-article #manim-video > hr,
+.pp1-root .pp1-article #further-reading > hr {
+  display: none;
+}
+
+/* Inline code + example boxes inside the steps read as pilot chips. */
+.pp1-root .pp1-article .problem-section code {
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-line);
+  border-radius: 8px;
+}
+
+/* Code solutions: rounded wrapper inside its panel; inner editor
+   colours (light/dark code backgrounds) stay exactly as they were. */
+.pp1-root .pp1-article #code .code-block-wrapper {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* Manim player card keeps its black stage; only its corners soften
+   to the panel radius. */
+.pp1-root .pp1-article #manim-video .docs-card {
+  border-radius: 18px;
+}
+
+/* Cards (visualization inner, community models, prev/next, Further
+   Reading stack): pilot 20px radius on the page surface. */
+.pp1-root .pp1-article .docs-card {
+  border-radius: 20px;
+  border-color: var(--pp-line);
+}
+.pp1-root .pp1-article #visualization .docs-card,
+.pp1-root .pp1-article #further-reading .docs-card {
+  background: var(--pp-bg);
+}
+
+/* Left rail: current walkthrough becomes a soft pill card. */
+.pp1-root aside li a[aria-current='page'] {
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 5px rgba(12, 12, 13, 0.08);
+}
+.dark .pp1-root aside li a[aria-current='page'] {
+  background: var(--pp-surface);
+}
+
+/* Prev / next cards lift gently, matching pilot card hovers. */
+.pp1-root .pp1-article nav[aria-label='More walkthroughs'] .docs-card {
+  background: var(--pp-surface);
+  border-radius: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pp1-root .pp1-article nav[aria-label='More walkthroughs'] .docs-card {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.2s ease;
+  }
+  .pp1-root .pp1-article nav[aria-label='More walkthroughs'] .docs-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--pp-shadow);
+  }
+}
+
+/* Phone: panel padding and radii step down, nothing overflows. */
+@media (max-width: 639px) {
+  .pp1-root.pp1-root .pp1-article {
+    border-radius: 22px;
+    padding: 16px 14px 20px;
+  }
+  .pp1-root .pp1-article .problem-section,
+  .pp1-root .pp1-article #code,
+  .pp1-root .pp1-article #try-logic,
+  .pp1-root .pp1-article #visualization,
+  .pp1-root .pp1-article #manim-video,
+  .pp1-root .pp1-article #further-reading {
+    border-radius: 20px;
+    padding: 16px 14px;
+  }
+}

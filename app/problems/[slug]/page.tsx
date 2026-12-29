@@ -4,6 +4,7 @@ import { getProblemBySlug, getAllProblems } from '@/lib/problems';
 import { hasAnimationComponent } from '@/lib/animationMap';
 import { getManimByProblemSlug } from '@/lib/manim';
 import ProblemPageContent from '@/components/ProblemPageContent';
+import '@/components/problemPageTrial.css';
 
 // Generate static params for all 9 problem pages (SSG)
 export async function generateStaticParams() {
@@ -65,6 +66,7 @@ export default async function ProblemDetailPage({
 
   return (
     <ProblemPageContent
+      styleTrial={slug === 'valid-palindrome'}
       problem={problem}
       hasAnimation={hasAnimation}
       tocItems={tocItems}
