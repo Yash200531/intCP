@@ -1,6 +1,6 @@
 'use client';
 
-/* /yours1 pilot — live Yours redrawn in Yash's warm three-pane
+/* /yours (live, also served at the /yours1 alias) — Yours in Yash's warm three-pane
    workspace UI (reference A2520835), desktop-first.
    Left rail: workspace switcher, saved-problem search (filters the
    rail; Enter opens the full problems search), Yours navigation with
@@ -14,12 +14,12 @@
    synced both ways in this browser; successful runs save back here.
    Below the shell: the live member card and the support inbox, so
    nothing live /yours does is dropped. Signed-out visitors never
-   reach this component (server gate in app/yours1/page.tsx plus the
-   AuthGuard pair below, exactly like /yours). */
+   reach this component (server gate in app/yours/page.tsx, plus the
+   AuthGuard pair below). */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
   ArrowUpRight,
@@ -51,10 +51,10 @@ import SupportInbox from '@/components/support/SupportInbox';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import {
   parsePlaygroundResult,
+  playgroundResultPrefix,
   publishYoursOpen,
   readPlaygroundResult,
-  PLAYGROUND_RESULT_PREFIX,
-  YOURS_SYNC_CHANNEL,
+  yoursSyncChannel,
   type PlaygroundSyncResult,
   type YoursSyncMessage,
 } from '@/lib/yoursPlaygroundSync';
@@ -161,13 +161,20 @@ function Inner({
   walkthroughTotal,
   collections,
   walkthroughs,
+  syncScope,
 }: {
   user: AuthUser;
   walkthroughTotal: number;
   collections: PilotCollectionRow[];
   walkthroughs: PilotProblemRow[];
+  /** Server-session user id; sync only runs when it matches the client session user. */
+  syncScope?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isPilotRoute = pathname?.startsWith('/yours1') ?? false;
+  const effectiveSyncScope =
+    syncScope && syncScope === user.id ? syncScope : null;
   const { resolvedTheme } = useTheme();
   const [state, setState] = useState<LoadState>('loading');
   const [entries, setEntries] = useState<SavedEntry[]>([]);
@@ -277,22 +284,29 @@ function Inner({
      playground tab in this browser saves a successful run for it. */
   useEffect(() => {
     selectedSlugRef.current = selectedProblem?.slug ?? null;
-    if (!selectedProblem) return;
-    publishYoursOpen(selectedProblem.slug);
+    if (!selectedProblem || !effectiveSyncScope) return;
+    publishYoursOpen(effectiveSyncScope, selectedProblem.slug);
     const slug = selectedProblem.slug;
+    const scope = effectiveSyncScope;
     const raf = window.requestAnimationFrame(() => {
-      setSavedRun(readPlaygroundResult(slug));
+      setSavedRun(readPlaygroundResult(scope, slug));
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [selectedProblem]);
+  }, [selectedProblem, effectiveSyncScope]);
 
   useEffect(() => {
+    if (!effectiveSyncScope) return;
+    const scope = effectiveSyncScope;
+    const resultPrefix = playgroundResultPrefix(scope);
+    const channelName = yoursSyncChannel(scope);
     function applyResult(result: PlaygroundSyncResult | null) {
-      if (result && result.slug === selectedSlugRef.current) setSavedRun(result);
+      if (result && result.scope === scope && result.slug === selectedSlugRef.current) {
+        setSavedRun(result);
+      }
     }
     function onStorage(event: StorageEvent) {
-      if (!event.key?.startsWith(PLAYGROUND_RESULT_PREFIX)) return;
-      applyResult(parsePlaygroundResult(event.newValue));
+      if (!resultPrefix || !event.key?.startsWith(resultPrefix)) return;
+      applyResult(parsePlaygroundResult(event.newValue, scope));
     }
     function onChannel(event: MessageEvent<YoursSyncMessage>) {
       if (event.data?.type === 'result') applyResult(event.data.result);
@@ -300,8 +314,10 @@ function Inner({
     window.addEventListener('storage', onStorage);
     let channel: BroadcastChannel | null = null;
     try {
-      channel = new BroadcastChannel(YOURS_SYNC_CHANNEL);
-      channel.onmessage = onChannel;
+      if (channelName) {
+        channel = new BroadcastChannel(channelName);
+        channel.onmessage = onChannel;
+      }
     } catch {
       channel = null;
     }
@@ -309,7 +325,7 @@ function Inner({
       window.removeEventListener('storage', onStorage);
       channel?.close();
     };
-  }, []);
+  }, [effectiveSyncScope]);
 
   async function retry() {
     setState('loading');
@@ -453,7 +469,7 @@ function Inner({
     : null;
 
   const playgroundHref = selectedProblem
-    ? `/playground?problem=${encodeURIComponent(selectedProblem.slug)}&from=yours1`
+    ? `/playground?problem=${encodeURIComponent(selectedProblem.slug)}&from=yours`
     : '/playground';
   const savedRunLabel = savedRun && savedRun.slug === selectedProblem?.slug
     ? `Saved ${new Date(savedRun.runAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${savedRun.elapsedMs ? ` · ${Math.round(savedRun.elapsedMs)} ms` : ''}`
@@ -484,8 +500,8 @@ function Inner({
                   <Link href="/" role="menuitem" onClick={() => setWsOpen(false)}>Home <small>intCP</small></Link>
                   <Link href="/problems" role="menuitem" onClick={() => setWsOpen(false)}>Problems <small>{walkthroughTotal} walkthroughs</small></Link>
                   <Link href="/collections" role="menuitem" onClick={() => setWsOpen(false)}>Collections <small>patterns</small></Link>
-                  <Link href="/yours" role="menuitem" onClick={() => setWsOpen(false)}>Yours <small>live page</small></Link>
-                  <Link href="/yours1" role="menuitem" onClick={() => setWsOpen(false)}>Yours pilot <small>this page</small></Link>
+                  <Link href="/yours" role="menuitem" onClick={() => setWsOpen(false)}>Yours <small>{isPilotRoute ? 'live page' : 'this page'}</small></Link>
+                  <Link href="/yours1" role="menuitem" onClick={() => setWsOpen(false)}>Yours pilot <small>{isPilotRoute ? 'this page' : 'pilot twin'}</small></Link>
                 </div>
               )}
             </div>
@@ -992,7 +1008,7 @@ function Inner({
                 <div className="y1-handle">{handle ? `@${handle}` : user.email}</div>
                 <div className="y1-account-links">
                   <Link href={profileHref}>Profile</Link>
-                  <Link href="/yours">Open live Yours</Link>
+                  {isPilotRoute ? <Link href="/yours">Open live Yours</Link> : <Link href="/yours1">Open /yours1 pilot</Link>}
                 </div>
               </div>
               <p className="y1-d-label" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -1030,10 +1046,13 @@ export default function YoursPilot({
   walkthroughTotal,
   collections,
   walkthroughs,
+  syncScope,
 }: {
   walkthroughTotal: number;
   collections: PilotCollectionRow[];
   walkthroughs: PilotProblemRow[];
+  /** Server-session user id scoping the playground sync to this account's session. */
+  syncScope?: string;
 }) {
   return (
     <AuthGuard>
@@ -1043,6 +1062,7 @@ export default function YoursPilot({
           walkthroughTotal={walkthroughTotal}
           collections={collections}
           walkthroughs={walkthroughs}
+          syncScope={syncScope}
         />
       )}
     </AuthGuard>

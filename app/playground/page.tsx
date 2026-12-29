@@ -64,7 +64,7 @@ export default async function PlaygroundPage({
         </p>
       </header>
 
-      <JavaPlayground templates={buildPlaygroundTemplates(getAllProblems())} syncedSlug={syncedSlug} />
+      <JavaPlayground templates={buildPlaygroundTemplates(getAllProblems())} syncedSlug={syncedSlug} syncScope={session.user.id} />
 
       <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
         <div className="docs-card h-full p-5">

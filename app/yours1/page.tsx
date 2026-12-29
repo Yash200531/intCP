@@ -26,10 +26,10 @@ const geist = Geist({
 });
 
 /**
- * Pilot twin of /yours: same server-side session gate (guests go to
- * /login?next=/yours1 and return here after signing in), same
- * /api/saved data — only the presentation differs. Live /yours is
- * untouched; nothing here is promoted without Yash's phone judgement.
+ * Alias twin of live /yours: same server-side session gate (guests go
+ * to /login?next=/yours1 and return here after signing in), same
+ * /api/saved data, same component. The pilot UI was promoted to
+ * /yours on 29 Dec 2026; this route keeps working as the same page.
  */
 export default async function Yours1PilotPage() {
   const session = await auth.api.getSession({
@@ -69,6 +69,7 @@ export default async function Yours1PilotPage() {
         walkthroughTotal={walkthroughs.length}
         collections={collections}
         walkthroughs={walkthroughs}
+        syncScope={session.user.id}
       />
     </div>
   );
