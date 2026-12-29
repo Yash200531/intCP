@@ -14,6 +14,11 @@
    frame by frame so each notch becomes continuous motion; touch,
    keyboard, scrollbar and anchor scrolling stay native and resync the
    glide instantly. snap stays off, as in the library default.
+   Smooth refresh: card scale/dim progress is eased toward its scroll
+   target with a frame-rate-independent exponential (dt-based, so a
+   120Hz display gets twice as many, half-size steps as a 60Hz one and
+   lands in the same time), and transforms carry translateZ(0) so the
+   GPU composites them instead of repainting on the CPU thread.
    Reduced-motion visitors get a plain static flow: the effect below
    skips transforms and the glide entirely and the CSS un-stickies
    the cards. */
@@ -97,8 +102,17 @@ export default function ScrollStack({
     let docTops: number[] = [];
     let heights: number[] = [];
     let pinTops: number[] = [];
+    // Eased progress actually painted, per card. Frame-rate independent:
+    // each rAF moves it toward the scroll target by 1-exp(-dt/60), so
+    // the motion takes the same wall-clock time at 60Hz and 120Hz while
+    // the 120Hz screen shows twice as many smaller steps (no judder).
+    let displayProgress: number[] = [];
+    let lastUpdateTime = 0;
+    let lastSeenScrollY = -1;
 
     const measure = () => {
+      displayProgress = [];
+      lastSeenScrollY = -1;
       const els = itemRefs.current.filter((el): el is HTMLDivElement => el !== null);
       if (!els.length) return;
       const containerDocTop = container.getBoundingClientRect().top + window.scrollY;
@@ -117,11 +131,13 @@ export default function ScrollStack({
       });
     };
 
-    const update = () => {
+    const update = (now: number = performance.now()) => {
       scheduled = false;
       // Phone widths keep a plain flowing layout (see CSS): the cards are
       // taller than a phone viewport, so pinning would hide their footers.
       if (window.innerWidth < 640) {
+        displayProgress = [];
+        lastSeenScrollY = -1;
         itemRefs.current.forEach((el) => {
           if (el) {
             el.style.transform = '';
@@ -142,12 +158,39 @@ export default function ScrollStack({
       // progress[j]: how far card j has travelled onto the stack (0..1).
       // It starts covering card j-1 when its top reaches that card's
       // bottom edge, and is fully stacked when it reaches its pin top.
-      const progress = els.map((_, j) => {
+      const targetProgress = els.map((_, j) => {
         if (j === 0) return 0;
         const naturalTop = docTops[j] - scrollY;
         const coverBottom = tops[j - 1] + heights[j - 1];
         return clamp01((coverBottom - naturalTop) / (heights[j] || 1));
       });
+      // Ease the painted progress toward the target (see state note).
+      // A large jump (anchor, scrollbar drag, programmatic scroll) snaps
+      // straight to the target so the deck never lags a teleport.
+      const jumped =
+        lastSeenScrollY >= 0 && Math.abs(scrollY - lastSeenScrollY) > window.innerHeight * 0.75;
+      lastSeenScrollY = scrollY;
+      if (displayProgress.length !== els.length) {
+        displayProgress = targetProgress.slice();
+      } else if (jumped) {
+        displayProgress = targetProgress.slice();
+      } else {
+        const dt = lastUpdateTime ? Math.min(Math.max(now - lastUpdateTime, 0), 100) : 16;
+        const factor = 1 - Math.exp(-dt / 60);
+        let settling = false;
+        displayProgress = displayProgress.map((value, j) => {
+          const target = targetProgress[j];
+          const next = value + (target - value) * factor;
+          if (Math.abs(target - next) < 0.0005) return target;
+          settling = true;
+          return next;
+        });
+        // Keep painting until the eased values land, even if the scroll
+        // position itself stops changing (e.g. end of a wheel glide).
+        if (settling) schedule();
+      }
+      lastUpdateTime = now;
+      const progress = displayProgress;
       els.forEach((el, i) => {
         let buried = 0;
         for (let j = i + 1; j < els.length; j += 1) buried += progress[j];
@@ -161,7 +204,7 @@ export default function ScrollStack({
         const blur = blurAmount * buried;
         const tilt = tiltAmount * buried;
         const rotation = rotationAmount * buried * (i % 2 === 0 ? -1 : 1);
-        el.style.transform = `scale(${scale}) rotateX(${tilt}deg) rotate(${rotation}deg)`;
+        el.style.transform = `translateZ(0) scale(${scale}) rotateX(${tilt}deg) rotate(${rotation}deg)`;
         el.style.filter = `brightness(${brightness})${blur > 0 ? ` blur(${blur}px)` : ''}`;
       });
     };
@@ -169,7 +212,7 @@ export default function ScrollStack({
     const schedule = () => {
       if (scheduled) return;
       scheduled = true;
-      raf = requestAnimationFrame(update);
+      raf = requestAnimationFrame((time) => update(time));
     };
 
     /* Wheel glide: turn each wheel notch into continuous motion toward
@@ -190,13 +233,13 @@ export default function ScrollStack({
       const dt = lastGlideTime ? Math.min(now - lastGlideTime, 100) : 16;
       lastGlideTime = now;
       const remaining = targetY - currentY;
-      if (Math.abs(remaining) < 0.6) {
+      if (Math.abs(remaining) < 0.4) {
         currentY = targetY;
         window.scrollTo({ top: currentY, behavior: 'instant' });
         gliding = false;
         return;
       }
-      const factor = 1 - Math.exp(-dt / 85);
+      const factor = 1 - Math.exp(-dt / 70);
       currentY += remaining * factor;
       window.scrollTo({ top: currentY, behavior: 'instant' });
       glideRaf = requestAnimationFrame(glideStep);
