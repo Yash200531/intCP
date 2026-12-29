@@ -5,7 +5,9 @@
    Left rail: workspace switcher, saved-problem search (filters the
    rail; Enter opens the full problems search), Yours navigation with
    real counts, collections, and the signed-in user's saved problems
-   as channel rows. Centre: the selected saved problem as a message
+   as channel rows. Walkthroughs and each collection expand right in
+   the rail — clicking a question under either opens it in the centre
+   thread, in this same window. Centre: the selected problem as a message
    thread built from the same lib/problems.ts sections the live
    walkthrough renders. Right: Details/About plus Pinned cards.
    Below the shell: the live member card and the support inbox, so
@@ -47,11 +49,20 @@ import MemberCard from '@/components/reactbits/MemberCard';
 import SupportInbox from '@/components/support/SupportInbox';
 import PilotFooter from '@/components/pilots/PilotFooter';
 
+export interface PilotProblemRow {
+  slug: string;
+  title: string;
+  number: number;
+  difficulty: ProblemData['difficulty'];
+  tags: string[];
+}
+
 export interface PilotCollectionRow {
   id: string;
   name: string;
   tags: string[];
   count: number;
+  problems: PilotProblemRow[];
 }
 
 interface SavedEntry {
@@ -65,7 +76,7 @@ const PREVIEW_SLUG = 'target-pair-match';
 const AVATAR_COLORS = ['#0f766e', '#65a30d', '#b45309', '#0369a1', '#7c3aed', '#be123c', '#a16207'];
 
 /** "# target-pair" style channel label: trim generic trailing words. */
-function channelLabel(problem: ProblemData): string {
+function channelLabel(problem: { slug: string }): string {
   const generic = new Set(['match', 'problem', 'check', 'solution']);
   const parts = problem.slug.split('-');
   while (parts.length > 1 && generic.has(parts[parts.length - 1])) parts.pop();
@@ -152,10 +163,12 @@ function Inner({
   user,
   walkthroughTotal,
   collections,
+  walkthroughs,
 }: {
   user: AuthUser;
   walkthroughTotal: number;
   collections: PilotCollectionRow[];
+  walkthroughs: PilotProblemRow[];
 }) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -165,6 +178,9 @@ function Inner({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [wsOpen, setWsOpen] = useState(false);
+  const [walkOpen, setWalkOpen] = useState(false);
+  const [openCollectionIds, setOpenCollectionIds] = useState<string[]>([]);
+  const [openContext, setOpenContext] = useState<string | null>(null);
   const [unread, setUnread] = useState<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const threadScrollRef = useRef<HTMLDivElement>(null);
@@ -234,13 +250,24 @@ function Inner({
   );
 
   const previewProblem = useMemo(() => getProblemBySlug(PREVIEW_SLUG), []);
-  const selectedItem =
-    savedProblems.find((item) => item.problem.slug === selectedSlug) ?? savedProblems[0] ?? null;
+  const openedProblem = useMemo(
+    () => (selectedSlug ? getProblemBySlug(selectedSlug) : undefined),
+    [selectedSlug],
+  );
+  const selectedItem = selectedSlug
+    ? (savedProblems.find((item) => item.problem.slug === selectedSlug) ?? null)
+    : (savedProblems[0] ?? null);
+  const fallbackPreview =
+    !selectedItem && !openedProblem && state === 'ready' && savedProblems.length === 0
+      ? previewProblem
+      : undefined;
   const selectedProblem: ProblemData | undefined =
-    selectedItem?.problem ??
-    (state === 'ready' && savedProblems.length === 0 ? previewProblem : undefined);
-  const isPreview = Boolean(selectedProblem) && !selectedItem;
-  const selectedSavedAt = selectedItem?.entry.savedAt ?? null;
+    selectedItem?.problem ?? openedProblem ?? fallbackPreview;
+  const isPreview = Boolean(fallbackPreview && selectedProblem);
+  const isSavedOpen = Boolean(
+    selectedItem && selectedProblem?.slug === selectedItem.problem.slug,
+  );
+  const selectedSavedAt = isSavedOpen ? (selectedItem?.entry.savedAt ?? null) : null;
 
   useEffect(() => {
     threadScrollRef.current?.scrollTo({ top: 0 });
@@ -264,6 +291,7 @@ function Inner({
     setEntries((current) => current.filter((entry) => entry.slug !== slug));
     if (selectedSlug === slug) {
       setSelectedSlug(remaining[0]?.problem.slug ?? null);
+      setOpenContext(null);
     }
     try {
       const res = await fetch('/api/saved', {
@@ -284,10 +312,25 @@ function Inner({
   }
 
   function selectProblem(slug: string) {
+    setOpenContext(null);
     setSelectedSlug(slug);
     if (window.innerWidth < 720) {
       document.getElementById('y1-thread-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }
+
+  function openProblem(slug: string, context: string) {
+    setOpenContext(context);
+    setSelectedSlug(slug);
+    if (window.innerWidth < 720) {
+      document.getElementById('y1-thread-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function toggleCollection(id: string) {
+    setOpenCollectionIds((current) =>
+      current.includes(id) ? current.filter((c) => c !== id) : [...current, id],
+    );
   }
 
   function selectFirstSaved() {
@@ -309,6 +352,45 @@ function Inner({
         .includes(q),
     );
   }, [savedProblems, query]);
+
+  const searching = query.trim().length > 0;
+
+  const filteredWalkthroughs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return walkthroughs;
+    return walkthroughs.filter((problem) =>
+      [problem.slug, problem.title, String(problem.number), problem.difficulty, ...problem.tags]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [walkthroughs, query]);
+
+  const walkListOpen = walkOpen || searching;
+
+  function problemRow(problem: PilotProblemRow, context: string) {
+    const active = selectedProblem?.slug === problem.slug;
+    const saved = savedProblems.some((item) => item.problem.slug === problem.slug);
+    return (
+      <button
+        key={problem.slug}
+        type="button"
+        className={`y1-side-row${active ? ' y1-on' : ''}`}
+        aria-pressed={active}
+        aria-label={`Open ${problem.title} in the thread`}
+        onClick={() => openProblem(problem.slug, context)}
+      >
+        <Hash size={14} aria-hidden="true" />
+        <span className="y1-side-row-main">
+          <span className="y1-side-row-title">{channelLabel(problem)}</span>
+          <small>
+            #{problem.number} · {problem.difficulty}
+            {saved ? ' · Saved' : ''}
+          </small>
+        </span>
+      </button>
+    );
+  }
 
   const problemSection = selectedProblem ? sectionByPrefix(selectedProblem, ['problem']) : undefined;
   const intuitionSection = selectedProblem ? sectionByPrefix(selectedProblem, ['intuition']) : undefined;
@@ -399,10 +481,20 @@ function Inner({
                 <Inbox size={17} aria-hidden="true" /> Revision queue
                 <span className="y1-count">{savedProblems.length}</span>
               </button>
-              <Link href="/problems" className="y1-navrow">
+              <button
+                type="button"
+                className="y1-navrow"
+                aria-expanded={walkListOpen}
+                onClick={() => setWalkOpen((v) => !v)}
+              >
                 <MessagesSquare size={17} aria-hidden="true" /> Walkthroughs
                 <span className="y1-count">{walkthroughTotal}</span>
-              </Link>
+                <ChevronDown
+                  size={15}
+                  className={`y1-chev${walkListOpen ? ' y1-chev-open' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
               <Link href="/playground" className="y1-navrow">
                 <Terminal size={17} aria-hidden="true" /> Playground
               </Link>
@@ -418,9 +510,14 @@ function Inner({
               <button type="button" className="y1-nav-chip" onClick={selectFirstSaved}>
                 <Inbox size={15} aria-hidden="true" /> Revision queue <span className="y1-count">{savedProblems.length}</span>
               </button>
-              <Link href="/problems" className="y1-nav-chip">
+              <button
+                type="button"
+                className="y1-nav-chip"
+                aria-expanded={walkListOpen}
+                onClick={() => setWalkOpen((v) => !v)}
+              >
                 <MessagesSquare size={15} aria-hidden="true" /> Walkthroughs <span className="y1-count">{walkthroughTotal}</span>
-              </Link>
+              </button>
               <Link href="/playground" className="y1-nav-chip">
                 <Terminal size={15} aria-hidden="true" /> Playground
               </Link>
@@ -428,6 +525,19 @@ function Inner({
                 <LifeBuoy size={15} aria-hidden="true" /> Support inbox
               </button>
             </div>
+
+            {walkListOpen && (
+              <div className="y1-side-list" role="list" aria-label="All walkthroughs">
+                {filteredWalkthroughs.length === 0 ? (
+                  <p className="y1-rail-empty">No walkthroughs match “{query.trim()}”.</p>
+                ) : (
+                  filteredWalkthroughs.map((problem) => problemRow(problem, 'Walkthroughs'))
+                )}
+                <Link href="/problems" className="y1-side-all">
+                  Open all walkthroughs <ArrowUpRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
+            )}
 
             <div className="y1-label" style={{ paddingTop: 16 }}>
               <span>Saved problems</span>
@@ -447,7 +557,7 @@ function Inner({
                           type="button"
                           className="y1-chan"
                           aria-pressed="true"
-                          onClick={() => setSelectedSlug(previewProblem.slug)}
+                          onClick={() => selectProblem(previewProblem.slug)}
                         >
                           <Hash size={15} aria-hidden="true" />
                           <span>{channelLabel(previewProblem)}</span>
@@ -501,20 +611,55 @@ function Inner({
             </div>
             <div className="y1-coll-list">
               {collections.map((collection) => {
+                const q = query.trim().toLowerCase();
+                const visibleProblems = searching
+                  ? collection.problems.filter((problem) =>
+                      [problem.slug, problem.title, String(problem.number), problem.difficulty, ...problem.tags]
+                        .join(' ')
+                        .toLowerCase()
+                        .includes(q),
+                    )
+                  : collection.problems;
+                if (searching && visibleProblems.length === 0) return null;
+                const expanded = searching || openCollectionIds.includes(collection.id);
                 const active = Boolean(
                   selectedProblem && collection.tags.some((t) => selectedProblem.tags.includes(t)),
                 );
+                const containsOpen = Boolean(
+                  selectedProblem &&
+                    visibleProblems.some((problem) => problem.slug === selectedProblem.slug),
+                );
                 return (
-                  <Link
-                    key={collection.id}
-                    href={`/collections#${collection.id}`}
-                    className={`y1-coll${active ? ' y1-on' : ''}`}
-                    aria-current={active ? 'true' : undefined}
-                  >
-                    <FolderOpen size={16} aria-hidden="true" />
-                    <span>{collection.name}</span>
-                    <span className="y1-count">{collection.count}</span>
-                  </Link>
+                  <div key={collection.id} className="y1-coll-group">
+                    <button
+                      type="button"
+                      className={`y1-coll y1-coll-btn${active || containsOpen ? ' y1-on' : ''}`}
+                      aria-expanded={expanded}
+                      aria-label={`${expanded ? 'Close' : 'Open'} ${collection.name} questions`}
+                      onClick={() => toggleCollection(collection.id)}
+                    >
+                      <FolderOpen size={16} aria-hidden="true" />
+                      <span>{collection.name}</span>
+                      <span className="y1-count">{collection.count}</span>
+                      <ChevronDown
+                        size={15}
+                        className={`y1-chev${expanded ? ' y1-chev-open' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {expanded && (
+                      <div
+                        className="y1-side-list y1-side-list-nested"
+                        role="list"
+                        aria-label={`${collection.name} questions`}
+                      >
+                        {visibleProblems.map((problem) => problemRow(problem, collection.name))}
+                        <Link href={`/collections#${collection.id}`} className="y1-side-all">
+                          Open collection page <ArrowUpRight size={13} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -530,7 +675,7 @@ function Inner({
           </aside>
 
           {/* ------- centre thread ------- */}
-          <section className="y1-thread" id="y1-thread-pane" aria-label={selectedProblem ? `Saved problem thread: ${selectedProblem.title}` : 'Saved problem thread'}>
+          <section className="y1-thread" id="y1-thread-pane" aria-label={selectedProblem ? `Problem thread: ${selectedProblem.title}` : 'Problem thread'}>
             <header className="y1-thread-head">
               <Hash size={20} aria-hidden="true" />
               <div style={{ minWidth: 0 }}>
@@ -542,8 +687,10 @@ function Inner({
                     #{selectedProblem.number} · {selectedProblem.title} · {selectedProblem.difficulty}
                     {isPreview ? (
                       <span className="y1-chip">Preview — not saved yet</span>
-                    ) : savedDateLabel ? (
+                    ) : isSavedOpen && savedDateLabel ? (
                       <span className="y1-chip">Saved {savedDateLabel}</span>
+                    ) : openContext ? (
+                      <span className="y1-chip">{openContext}</span>
                     ) : null}
                   </div>
                 )}
@@ -690,7 +837,7 @@ function Inner({
                       <a href={selectedProblem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="y1-btn">
                         View on LeetCode <ExternalLink size={14} aria-hidden="true" />
                       </a>
-                      {!isPreview && (
+                      {isSavedOpen && (
                         <button
                           type="button"
                           className="y1-btn y1-btn-danger"
@@ -843,13 +990,22 @@ function Inner({
 export default function YoursPilot({
   walkthroughTotal,
   collections,
+  walkthroughs,
 }: {
   walkthroughTotal: number;
   collections: PilotCollectionRow[];
+  walkthroughs: PilotProblemRow[];
 }) {
   return (
     <AuthGuard>
-      {(user) => <Inner user={user} walkthroughTotal={walkthroughTotal} collections={collections} />}
+      {(user) => (
+        <Inner
+          user={user}
+          walkthroughTotal={walkthroughTotal}
+          collections={collections}
+          walkthroughs={walkthroughs}
+        />
+      )}
     </AuthGuard>
   );
 }

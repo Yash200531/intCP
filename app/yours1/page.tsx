@@ -3,9 +3,12 @@ import { Geist } from 'next/font/google';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
-import { getAllProblems } from '@/lib/problems';
+import { getAllProblems, type ProblemData } from '@/lib/problems';
 import { COLLECTIONS, getCollectionProblems } from '@/lib/collections';
-import YoursPilot, { type PilotCollectionRow } from '@/components/yours1/YoursPilot';
+import YoursPilot, {
+  type PilotCollectionRow,
+  type PilotProblemRow,
+} from '@/components/yours1/YoursPilot';
 import '../test1/arclight.css';
 import './yours1.css';
 
@@ -37,16 +40,36 @@ export default async function Yours1PilotPage() {
     redirect('/login?next=%2Fyours1');
   }
 
-  const collections: PilotCollectionRow[] = COLLECTIONS.map((collection) => ({
-    id: collection.id,
-    name: collection.name,
-    tags: collection.tags,
-    count: getCollectionProblems(collection).length,
-  })).filter((collection) => collection.count > 0);
+  const toProblemRow = (problem: ProblemData): PilotProblemRow => ({
+    slug: problem.slug,
+    title: problem.title,
+    number: problem.number,
+    difficulty: problem.difficulty,
+    tags: problem.tags,
+  });
+
+  const collections: PilotCollectionRow[] = COLLECTIONS.map((collection) => {
+    const problems = getCollectionProblems(collection).map(toProblemRow);
+    return {
+      id: collection.id,
+      name: collection.name,
+      tags: collection.tags,
+      count: problems.length,
+      problems,
+    };
+  }).filter((collection) => collection.count > 0);
+
+  const walkthroughs: PilotProblemRow[] = getAllProblems()
+    .map(toProblemRow)
+    .sort((a, b) => a.number - b.number);
 
   return (
     <div className={geist.variable}>
-      <YoursPilot walkthroughTotal={getAllProblems().length} collections={collections} />
+      <YoursPilot
+        walkthroughTotal={walkthroughs.length}
+        collections={collections}
+        walkthroughs={walkthroughs}
+      />
     </div>
   );
 }
