@@ -480,9 +480,9 @@
   box-shadow: 0 -14px 40px -18px rgba(0, 0, 0, 0.7), 0 24px 50px -28px rgba(0, 0, 0, 0.8);
 }
 @media (max-width: 639px) {
-  .a1-scroll-stack-item { --a1-stack-base: 84px; --a1-stack-step: 12px; margin-bottom: 56px; }
-  .a1-workflow-stack-item .a1-step { padding: 22px; }
-  .a1-workflow-stack-item .a1-step-widget-wrap { min-height: 0; }
+  /* Cards are taller than a phone viewport here, so they flow plainly
+     (the pre-effect layout) instead of pinning and hiding their footers. */
+  .a1-scroll-stack-item { position: static; margin-bottom: 20px; will-change: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .a1-scroll-stack-item { position: static; margin-bottom: 24px; will-change: auto; }

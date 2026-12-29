@@ -50,7 +50,7 @@ function clamp01(value: number): number {
 function stackBaseValue(stackPosition: number | string): string {
   if (typeof stackPosition === 'number') return `${stackPosition}px`;
   const trimmed = stackPosition.trim();
-  if (trimmed.endsWith('%')) return `${trimmed}vh`;
+  if (trimmed.endsWith('%')) return `${parseFloat(trimmed)}vh`;
   return trimmed;
 }
 
@@ -104,6 +104,17 @@ export default function ScrollStack({
 
     const update = () => {
       scheduled = false;
+      // Phone widths keep a plain flowing layout (see CSS): the cards are
+      // taller than a phone viewport, so pinning would hide their footers.
+      if (window.innerWidth < 640) {
+        itemRefs.current.forEach((el) => {
+          if (el) {
+            el.style.transform = '';
+            el.style.filter = '';
+          }
+        });
+        return;
+      }
       const els = itemRefs.current.filter((el): el is HTMLDivElement => el !== null);
       if (!els.length || docTops.length !== els.length) return;
       const scrollY = window.scrollY;

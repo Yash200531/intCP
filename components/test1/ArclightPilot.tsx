@@ -478,7 +478,7 @@ export default function ArclightPilot({
           itemScale={0.05}
           baseScale={0.82}
           dimAmount={0.14}
-          holdDistance={224}
+          holdDistance={180}
           smoothScroll={false}
           snap={false}
           className="a1-workflow-stack"
