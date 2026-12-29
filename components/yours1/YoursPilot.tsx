@@ -82,19 +82,6 @@ function channelLabel(problem: { slug: string }): string {
   return parts.join('-');
 }
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 function sectionByPrefix(problem: ProblemData, prefixes: string[]): ProblemSection | undefined {
   return (
     problem.sections.find((s) => prefixes.includes(s.id)) ??
@@ -408,13 +395,6 @@ function Inner({
     : [];
   const manim = selectedProblem ? getManimByProblemSlug(selectedProblem.slug) : undefined;
   const manimDuration = manim ? formatManimDuration(manim.durationSeconds) : null;
-  const aboutRaw = selectedProblem
-    ? stripHtml(intuitionSection?.content ?? selectedProblem.description)
-    : '';
-  const aboutText =
-    aboutRaw.length > 280
-      ? `${aboutRaw.slice(0, 280).replace(/\s+\S*$/, '').trim()}…`
-      : aboutRaw;
   const approachTitle = approachSection?.title ?? 'Approach';
   const savedDateLabel = selectedSavedAt
     ? new Date(selectedSavedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
@@ -843,14 +823,9 @@ function Inner({
             </div>
           </section>
 
-          {/* ------- right Details pane ------- */}
-          <aside className="y1-details" aria-label="Problem details">
+          {/* ------- right pane: Patterns, Pinned, Account ------- */}
+          <aside className="y1-details" aria-label="Problem patterns and pinned links">
             <div>
-              <h2>Details</h2>
-              <p className="y1-d-label">About</p>
-              <p className="y1-d-about">
-                {selectedProblem ? aboutText : 'Pick a saved problem on the left and its details land here.'}
-              </p>
               {selectedProblem && selectedProblem.tags.length > 0 && (
                 <>
                   <p className="y1-d-label">Patterns</p>

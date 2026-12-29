@@ -184,11 +184,11 @@
 .a1-root .y1-side-list {
   flex: none;
   display: flex; flex-direction: column; gap: 2px;
-  margin: 2px 2px 10px 14px; max-height: 264px; overflow-y: auto;
+  margin: 2px 2px 10px 14px; max-height: calc(7 * 38px + 6 * 2px); overflow-y: auto;
   scrollbar-width: thin; scrollbar-color: var(--a1-line) transparent;
   padding-right: 4px;
 }
-.a1-root .y1-side-list-nested { margin-left: 22px; max-height: 224px; }
+.a1-root .y1-side-list-nested { margin-left: 22px; max-height: calc(6 * 38px + 5 * 2px); }
 .a1-root .y1-side-list::-webkit-scrollbar { width: 8px; }
 .a1-root .y1-side-list::-webkit-scrollbar-thumb { background: var(--a1-line); border-radius: 999px; }
 .a1-root .y1-side-row {
@@ -326,8 +326,8 @@ a.y1-attach:hover { border-color: color-mix(in srgb, var(--a1-accent) 45%, trans
   padding: 22px 20px 24px;
   min-width: 0;
 }
-.a1-root .y1-details h2 { margin: 0; font-size: 17px; font-weight: 650; }
 .a1-root .y1-d-label { color: var(--a1-muted); font-size: 12.5px; font-weight: 600; margin: 20px 0 8px; }
+.a1-root .y1-details > div:first-child > .y1-d-label:first-child { margin-top: 0; }
 .a1-root .y1-d-about { margin: 0; font-size: 14.5px; line-height: 1.62; color: color-mix(in srgb, var(--a1-ink) 88%, transparent); overflow-wrap: anywhere; }
 .a1-root .y1-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
 .a1-root .y1-tag {
@@ -402,8 +402,8 @@ a.y1-pin:hover, button.y1-pin:hover { border-color: color-mix(in srgb, var(--a1-
   .a1-root .y1-chan-row { flex: none; border: 1px solid var(--a1-line); background: var(--y1-shell); }
   .a1-root .y1-chan { min-height: 44px; }
   .a1-root .y1-coll-list { display: block; }
-  .a1-root .y1-side-list { margin-left: 2px; max-height: 232px; }
-  .a1-root .y1-side-list-nested { margin-left: 10px; }
+  .a1-root .y1-side-list { margin-left: 2px; max-height: calc(5 * 44px + 4 * 2px); }
+  .a1-root .y1-side-list-nested { margin-left: 10px; max-height: calc(5 * 44px + 4 * 2px); }
   .a1-root .y1-side-row { min-height: 44px; }
   .a1-root .y1-user { margin-top: 6px; }
   .a1-root .y1-thread-head { padding: 16px 18px 12px; }
