@@ -471,7 +471,9 @@
   transform-origin: 50% 0;
   will-change: transform, filter;
 }
-.a1-scroll-stack-item:last-child { margin-bottom: 0; }
+.a1-scroll-stack-spacer { width: 100%; }
+@media (max-width: 639px) { .a1-scroll-stack-spacer { height: 0 !important; } }
+@media (prefers-reduced-motion: reduce) { .a1-scroll-stack-spacer { height: 0 !important; } }
 .a1-workflow-stack-item .a1-step {
   border: 1px solid var(--a1-line);
   box-shadow: 0 -14px 40px -18px rgba(28, 20, 12, 0.28), 0 24px 50px -28px rgba(28, 20, 12, 0.35);

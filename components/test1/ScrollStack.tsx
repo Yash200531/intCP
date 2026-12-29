@@ -3,13 +3,20 @@
 /* /test1 pilot — ScrollStack adaptation (React Bits component pattern).
    Cards pin to a stack position as the page scrolls (window scroll),
    shrink and dim as later cards bury them, then the finished deck holds
-   for holdDistance px of scrolling before it scrolls away.
-   Page-wide wheel smoothing and snap are deliberately not hijacked on
-   this pilot: touch, keyboard and native wheel scrolling stay native
-   (smoothScroll/snap default false here, unlike the library defaults),
-   so anchor jumps and focus scrolling keep working exactly as before.
+   for holdDistance px of scrolling before it scrolls away as one deck.
+   The trailing spacer inside the container (rather than padding) is
+   what gives the last card a sticky range to pin into: a sticky card
+   can never travel past its containing block's content bottom, so
+   without in-flow room after it the last card never settles and the
+   buried cards start sliding away while the incoming card is still
+   travelling — the overlap reads as a snap instead of a stack.
+   smoothScroll (library default true) glides mouse-wheel scrolling
+   frame by frame so each notch becomes continuous motion; touch,
+   keyboard, scrollbar and anchor scrolling stay native and resync the
+   glide instantly. snap stays off, as in the library default.
    Reduced-motion visitors get a plain static flow: the effect below
-   skips transforms entirely and the CSS un-stickies the cards. */
+   skips transforms and the glide entirely and the CSS un-stickies
+   the cards. */
 
 import { Children, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
@@ -35,7 +42,8 @@ type ScrollStackProps = {
   rotationAmount?: number;
   /** How long the finished stack stays pinned before scrolling away, in px. */
   holdDistance?: number;
-  /** Accepted for API parity; intentionally unused — see header note. */
+  /** Glide mouse-wheel scrolling smoothly (library default true).
+      Touch, keyboard and scrollbar scrolling stay native. */
   smoothScroll?: boolean;
   /** Accepted for API parity; intentionally unused — see header note. */
   snap?: boolean;
@@ -66,6 +74,7 @@ export default function ScrollStack({
   tiltAmount = 0,
   rotationAmount = 0,
   holdDistance = 200,
+  smoothScroll = true,
   className = '',
   itemClassName = '',
 }: ScrollStackProps) {
@@ -82,10 +91,12 @@ export default function ScrollStack({
 
     let raf = 0;
     let scheduled = false;
-    // Natural (un-stuck) document tops and layout heights per card,
-    // measured from layout boxes so transforms/sticky never pollute them.
+    // Natural (un-stuck) document tops, layout heights and sticky pin
+    // tops per card, measured from layout boxes so transforms/sticky
+    // never pollute them.
     let docTops: number[] = [];
     let heights: number[] = [];
+    let pinTops: number[] = [];
 
     const measure = () => {
       const els = itemRefs.current.filter((el): el is HTMLDivElement => el !== null);
@@ -94,6 +105,10 @@ export default function ScrollStack({
       const computed = els.map((el) => getComputedStyle(el));
       docTops = [];
       heights = els.map((el) => el.offsetHeight);
+      pinTops = computed.map((cs) => {
+        const parsed = parseFloat(cs.top);
+        return Number.isFinite(parsed) ? parsed : 0;
+      });
       let cursor = containerDocTop;
       els.forEach((_, i) => {
         cursor += parseFloat(computed[i].marginTop || '0') || 0;
@@ -118,10 +133,12 @@ export default function ScrollStack({
       const els = itemRefs.current.filter((el): el is HTMLDivElement => el !== null);
       if (!els.length || docTops.length !== els.length) return;
       const scrollY = window.scrollY;
-      const tops = els.map((el) => {
-        const parsed = parseFloat(getComputedStyle(el).top);
-        return Number.isFinite(parsed) ? parsed : 0;
-      });
+      const tops = pinTops.length === els.length
+        ? pinTops
+        : els.map((el) => {
+            const parsed = parseFloat(getComputedStyle(el).top);
+            return Number.isFinite(parsed) ? parsed : 0;
+          });
       // progress[j]: how far card j has travelled onto the stack (0..1).
       // It starts covering card j-1 when its top reaches that card's
       // bottom edge, and is fully stacked when it reaches its pin top.
@@ -155,13 +172,93 @@ export default function ScrollStack({
       raf = requestAnimationFrame(update);
     };
 
+    /* Wheel glide: turn each wheel notch into continuous motion toward
+       an accumulated target (the reference component's smoothScroll).
+       Only mouse wheel is intercepted; every other scroll source stays
+       native and simply resyncs the target via onExternalScroll. */
+    let glideRaf = 0;
+    let gliding = false;
+    let targetY = window.scrollY;
+    let currentY = window.scrollY;
+    let lastGlideTime = 0;
+
+    const maxScrollY = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const glideStep = (now: number) => {
+      if (!gliding) return;
+      const dt = lastGlideTime ? Math.min(now - lastGlideTime, 100) : 16;
+      lastGlideTime = now;
+      const remaining = targetY - currentY;
+      if (Math.abs(remaining) < 0.6) {
+        currentY = targetY;
+        window.scrollTo({ top: currentY, behavior: 'instant' });
+        gliding = false;
+        return;
+      }
+      const factor = 1 - Math.exp(-dt / 85);
+      currentY += remaining * factor;
+      window.scrollTo({ top: currentY, behavior: 'instant' });
+      glideRaf = requestAnimationFrame(glideStep);
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (window.innerWidth < 640) return;
+      if (event.ctrlKey || event.metaKey) return;
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      // Leave the wheel to any inner region that can still scroll that
+      // way (textareas, code panes, dropdowns), like native scrolling.
+      let node: HTMLElement | null = event.target as HTMLElement | null;
+      while (node && node !== document.body) {
+        const overflowY = window.getComputedStyle(node).overflowY;
+        if (
+          (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
+          node.scrollHeight > node.clientHeight + 2
+        ) {
+          const atStart = node.scrollTop <= 0;
+          const atEnd = node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+          if ((event.deltaY > 0 && !atEnd) || (event.deltaY < 0 && !atStart)) return;
+        }
+        node = node.parentElement;
+      }
+      if (!gliding) {
+        targetY = window.scrollY;
+        currentY = window.scrollY;
+      }
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+      targetY = Math.min(maxScrollY(), Math.max(0, targetY + event.deltaY * unit));
+      event.preventDefault();
+      if (!gliding) {
+        gliding = true;
+        lastGlideTime = 0;
+        glideRaf = requestAnimationFrame(glideStep);
+      }
+    };
+
+    const onExternalScroll = () => {
+      // Scroll events arrive asynchronously, after our own scrollTo has
+      // already returned, so identity is checked by position: events
+      // landing where the glide put the page are ours; anything else
+      // (keyboard, scrollbar, touch, anchor) resyncs and stops the glide.
+      if (Math.abs(window.scrollY - currentY) <= 2) return;
+      gliding = false;
+      cancelAnimationFrame(glideRaf);
+      targetY = window.scrollY;
+      currentY = window.scrollY;
+    };
+
     measure();
     update();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', () => {
       measure();
+      targetY = Math.min(targetY, maxScrollY());
       schedule();
     });
+    if (smoothScroll) {
+      window.addEventListener('wheel', onWheel, { passive: false });
+      window.addEventListener('scroll', onExternalScroll, { passive: true });
+    }
     const observer = new ResizeObserver(() => {
       measure();
       schedule();
@@ -173,8 +270,11 @@ export default function ScrollStack({
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(glideRaf);
       observer.disconnect();
       window.removeEventListener('scroll', schedule);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('scroll', onExternalScroll);
       capturedItems.forEach((el) => {
         if (el) {
           el.style.transform = '';
@@ -182,7 +282,7 @@ export default function ScrollStack({
         }
       });
     };
-  }, [count, itemScale, baseScale, dimAmount, blurAmount, tiltAmount, rotationAmount]);
+  }, [count, itemScale, baseScale, dimAmount, blurAmount, tiltAmount, rotationAmount, smoothScroll]);
 
   return (
     <div
@@ -193,7 +293,6 @@ export default function ScrollStack({
           '--a1-stack-base': stackBaseValue(stackPosition),
           '--a1-stack-step': `${itemStackDistance}px`,
           '--a1-stack-gap': `${itemDistance}px`,
-          paddingBottom: holdDistance,
         } as CSSProperties
       }
     >
@@ -209,6 +308,10 @@ export default function ScrollStack({
           {child}
         </div>
       ))}
+      {/* In-flow hold room: extends the container content box so the
+          last card can pin and the deck holds before scrolling away.
+          Collapses to nothing in the phone / reduced-motion flows. */}
+      <div aria-hidden="true" className="a1-scroll-stack-spacer" style={{ height: holdDistance }} />
     </div>
   );
 }
