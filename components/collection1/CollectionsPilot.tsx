@@ -19,6 +19,7 @@ import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
 import { useThemeShift } from '@/components/pilots/useThemeShift';
+import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 
 export type PilotCollectionProblem = {
   slug: string;
@@ -51,8 +52,8 @@ function scrollToId(id: string) {
 
 export default function CollectionsPilot({ collections, patterns, walkthroughTotal }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [dark, setDark] = useState(false);
-  useThemeShift(rootRef, dark);
+  const { dark, ready, toggleTheme } = useSharedTheme();
+  useThemeShift(rootRef, ready ? dark : undefined);
   const [accent, setAccent] = useState<AccentId>('ember');
   const [accentOpen, setAccentOpen] = useState(false);
 
@@ -344,7 +345,7 @@ export default function CollectionsPilot({ collections, patterns, walkthroughTot
           className="a1-tool-btn"
           aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
           aria-pressed={dark}
-          onClick={() => setDark((v) => !v)}
+          onClick={toggleTheme}
         >
           {dark ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
         </button>

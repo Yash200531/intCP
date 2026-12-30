@@ -1,11 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useTheme } from 'next-themes';
+import { useRef, type ReactNode } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
 import { useThemeShift } from '@/components/pilots/useThemeShift';
+import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 
 /* Shared shell for screens outside the default pages that carry the
    new-UI chrome (error screens, auth pages): the exact default black
@@ -28,41 +28,13 @@ export default function PilotFrame({
   children: ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const { resolvedTheme, setTheme } = useTheme();
-  // Keep the first client render identical to the server (avoids a
-  // hydration mismatch when the stored theme is dark). The dark class
-  // selector below paints the correct palette before hydration; sync in
-  // a layout effect so the frame state matches it before the first paint.
-  const [dark, setDark] = useState(false);
+  // Shared html-class theme sync (see useSharedTheme): the first client
+  // render stays light to match the server, then the layout-effect sync
+  // settles data-theme to the class next-themes already applied. The
+  // ready gate keeps that initial sync from firing a theme transition.
+  const { dark, ready, toggleTheme } = useSharedTheme();
 
-  useLayoutEffect(() => {
-    const sync = () =>
-      setDark(
-        document.documentElement.classList.contains('dark') ||
-          resolvedTheme === 'dark',
-      );
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-    return () => observer.disconnect();
-  }, [resolvedTheme]);
-
-  useThemeShift(rootRef, dark);
-
-  function toggleTheme() {
-    const next = !dark;
-    setTheme(next ? 'dark' : 'light');
-    try {
-      localStorage.setItem('theme', next ? 'dark' : 'light');
-    } catch {
-      /* storage unavailable: the class sync below still applies */
-    }
-    document.documentElement.classList.toggle('dark', next);
-    document.documentElement.classList.toggle('light', !next);
-  }
+  useThemeShift(rootRef, ready ? dark : undefined);
 
   return (
     <div

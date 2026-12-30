@@ -20,7 +20,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import {
   ArrowUpRight,
   Bookmark,
@@ -52,6 +51,7 @@ import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
 import { useThemeShift } from '@/components/pilots/useThemeShift';
+import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 
 export interface PilotProblemRow {
   slug: string;
@@ -166,7 +166,7 @@ function Inner({
   withPillNav?: boolean;
 }) {
   const router = useRouter();
-  const { resolvedTheme } = useTheme();
+  const { dark, ready } = useSharedTheme();
   const [state, setState] = useState<LoadState>('loading');
   const [entries, setEntries] = useState<SavedEntry[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -412,10 +412,9 @@ function Inner({
 
   const playgroundHref = '/playground';
 
-  const dark = resolvedTheme === 'dark';
-  /* Smooth dark <-> white shift on the /yours1 pilot only (live /yours
-     shares this component and stays exactly as promoted). */
-  useThemeShift(rootRef, resolvedTheme ? resolvedTheme === 'dark' : undefined, withPillNav);
+  /* Smooth dark <-> white shift on /yours: shared next-themes class sync
+     (ready gate avoids a transition on the initial mount sync). */
+  useThemeShift(rootRef, ready ? dark : undefined, withPillNav);
 
   return (
     <div ref={rootRef} className="a1-root" data-theme={dark ? 'dark' : 'light'}>
