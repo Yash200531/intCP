@@ -74,7 +74,7 @@ export default async function ProblemDetailPage({
     p ? { slug: p.slug, title: p.title, number: p.number, tags: p.tags } : undefined;
 
   return (
-    <div className={geist.variable}>
+    <div className={`${geist.variable} intcp-problem-pill-page`}>
       <ProblemPillHeader />
     <ProblemPageContent
       problem={problem}

@@ -7,13 +7,19 @@ import { useThemeShift } from '@/components/pilots/useThemeShift';
 import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 
 /* Pill header for walkthrough pages (/problems/[slug]): the same shared
-   black pill as the default pages, in a thin .a1-root host so the pill
-   CSS (scoped under .a1-root in arclight.css) applies without restyling
-   the pp1 walkthrough content below. The host is transparent and only
-   carries the sticky pill shell plus the floating theme toggle. Theme
-   state comes from useSharedTheme (the html class next-themes sets), so
-   the pill shades, toggle icon and walkthrough panel always settle to
-   the same light/dark on toggle, navigation and reload. */
+   black pill as the default pages. Its .a1-root host is stretched over
+   the whole page wrapper (see .intcp-problem-pill-page and
+   .intcp-problem-pill-host in arclight.css) so the sticky pill shell
+   sticks for the full page height with its 12px floating gap, like the
+   defaults whose .a1-root wraps all content — a thin in-flow host
+   confined the sticky shell to 52px and the pill scrolled away. The
+   host is transparent and click-through (pointer-events:none) and only
+   carries the sticky pill shell plus the floating theme toggle, so the
+   pill CSS applies without restyling the pp1 walkthrough content,
+   which stays outside the .a1-root. Theme state comes from
+   useSharedTheme (the html class next-themes sets), so the pill
+   shades, toggle icon and walkthrough panel always settle to the same
+   light/dark on toggle, navigation and reload. */
 
 export default function ProblemPillHeader() {
   const rootRef = useRef<HTMLDivElement>(null);

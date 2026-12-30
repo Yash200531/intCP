@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Cookie, X } from 'lucide-react';
 
 type PublicSettings = {
@@ -17,6 +17,26 @@ export const COOKIE_SETTINGS_EVENT = 'intcp:open-cookie-settings';
 export default function CookieBanner() {
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [visible, setVisible] = useState(false);
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  // While the banner is up, publish its measured height as
+  // --intcp-cookie-banner-h on <html> so the floating theme toggle
+  // (.a1-tools in arclight.css) lifts above the banner instead of
+  // sitting covered underneath it. Removed again on dismiss/unmount.
+  useEffect(() => {
+    if (!visible) return;
+    const el = bannerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const apply = () => root.style.setProperty('--intcp-cookie-banner-h', `${el.offsetHeight}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--intcp-cookie-banner-h');
+    };
+  }, [visible, settings]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +90,7 @@ export default function CookieBanner() {
   // button or mid-page stages/cards on first visit.
   return (
     <div
+      ref={bannerRef}
       role="dialog"
       aria-live="polite"
       aria-label={settings.title || 'Cookies'}

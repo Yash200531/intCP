@@ -663,7 +663,8 @@ html.dark .a1-root:not([data-theme='dark']) {
 .a1-pilot-note { text-align: center; color: var(--a1-muted); font-size: 13px; padding: 18px 0 30px; }
 
 /* ---------- floating tools ---------- */
-.a1-tools { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: flex; gap: 10px; }
+.a1-tools { position: fixed; right: 18px; bottom: calc(18px + var(--intcp-cookie-banner-h, 0px)); z-index: 60; display: flex; gap: 10px; }
+@media (prefers-reduced-motion: no-preference) { .a1-tools { transition: bottom 0.25s ease; } }
 .a1-tool-btn { position: relative; width: 46px; height: 46px; border-radius: 999px; border: 1px solid var(--a1-line); background: var(--a1-bg); color: var(--a1-ink); box-shadow: 0 10px 26px -12px rgba(12, 12, 13, 0.4); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .a1-tool-btn:hover { transform: scale(1.07); }
 .a1-tool-btn:active { transform: scale(0.95); }
@@ -817,15 +818,32 @@ html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) input:not([type='che
 html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-ink { color: #f5f4f1 !important; }
 html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-primary { color: #ff9a68 !important; }
 
-/* Walkthrough pill header host (/problems/[slug]): a thin .a1-root
-   wrapper so the shared pill CSS applies, kept transparent so the
-   walkthrough page background shows around the floating pill. The
-   sticky pill shell still reserves its in-flow height; the pp1 rails
-   (sticky top 72px) clear the pill bottom (12 + 52 = 64px). */
+/* Walkthrough pill header host (/problems/[slug]): the .a1-root pill
+   host is stretched over the whole page wrapper (absolute, inset 0)
+   instead of sitting in flow as a 52px strip, so the sticky pill shell
+   inside sticks for the full page height like the default pages (whose
+   .a1-root wraps all content) instead of being confined to a 52px
+   parent and scrolling away with the page. padding-top:12px puts the
+   shell at its 12px floating gap at rest (as on home); the sticky
+   top:12px (--test1-pill) then holds it there while scrolling. The
+   page wrapper (.intcp-problem-pill-page) is position:relative and
+   reserves the pill's 52px in-flow height so the pp1 content keeps its
+   exact position; the pp1 rails (sticky top 72px) clear the pill
+   bottom (12 + 52 = 64px). pointer-events:none lets clicks and text
+   selection pass through the full-page host to the walkthrough content
+   (the pill nav re-enables its own events; the floating tools below
+   re-enable theirs), keeping the .a1-root ancestor styles confined to
+   the pill and toggle so the pp1 content is not restyled. */
+.intcp-problem-pill-page { position: relative; padding-top: 52px; }
 .a1-root.intcp-problem-pill-host {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  padding-top: 12px;
   background: transparent;
-  overflow-x: visible;
+  overflow: visible;
+  pointer-events: none;
 }
+.a1-root.intcp-problem-pill-host .a1-tools { pointer-events: auto; }
 html.dark .a1-root.intcp-problem-pill-host:not([data-theme='dark']) {
   background-color: transparent;
 }
