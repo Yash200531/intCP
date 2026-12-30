@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import CoffeeAuthShell from '@/components/auth/CoffeeAuthShell';
+import AuthPageFrame from '@/components/pilots/AuthPageFrame';
 import { ForgotPasswordForm } from '@/components/auth/AuthForms';
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <CoffeeAuthShell
+    <AuthPageFrame><CoffeeAuthShell
       title="Reset your password"
       description="Enter your account email and we'll send a link to choose a new password."
       switchPrompt="Remembered it?"
@@ -18,6 +19,6 @@ export default function ForgotPasswordPage() {
       switchLabel="Log in"
     >
       <ForgotPasswordForm />
-    </CoffeeAuthShell>
+    </CoffeeAuthShell></AuthPageFrame>
   );
 }

@@ -745,3 +745,22 @@
    content wrapper stacks above it. Both are inert where unused. */
 .intcp-frame-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .intcp-frame-content { position: relative; z-index: 1; }
+
+
+/* Auth pages in the new UI (/login, /signup, /forgot-password,
+   /reset-password, /verify-email, wrapped by AuthPageFrame): pilot
+   sans instead of the serif display face, the near-black brand panel
+   from the pill family instead of the burnt-orange panel, and form
+   focus rings without a double outline (the a1-root focus outline
+   would stack on the inputs' own Tailwind rings). Scoped to
+   .intcp-auth-page so profile and all other routes are untouched;
+   form behaviour, validation and loaders are unchanged. */
+.a1-root.intcp-auth-page { position: relative; min-height: 100vh; }
+.intcp-auth-page .font-display {
+  font-family: var(--font-geist-a1), var(--font-text), Inter, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+.intcp-auth-page aside { background: #151413 !important; }
+.a1-root[data-theme='dark'].intcp-auth-page aside { background: #1b1b1a !important; }
+.intcp-auth-page input:focus-visible,
+.intcp-auth-page button:focus-visible { outline: none; }

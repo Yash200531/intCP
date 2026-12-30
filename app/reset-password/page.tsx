@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import AuthShell from '@/components/auth/AuthShell';
+import AuthPageFrame from '@/components/pilots/AuthPageFrame';
 import { FormSkeleton, ResetPasswordForm } from '@/components/auth/AuthForms';
 
 export const metadata: Metadata = {
@@ -11,13 +12,13 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <AuthShell
+    <AuthPageFrame><AuthShell
       title="Set a new password"
       description="Choose a new password for your account from the reset email link."
     >
       <Suspense fallback={<FormSkeleton />}>
         <ResetPasswordForm />
       </Suspense>
-    </AuthShell>
+    </AuthShell></AuthPageFrame>
   );
 }

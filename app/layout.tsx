@@ -57,12 +57,12 @@ export default function RootLayout({
                 Skip to content
               </a>
             </SiteChrome>
-            <SiteChrome hideWhenErrorPage hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
+            <SiteChrome hideWhenErrorPage hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"]}>
               <Navigation />
             </SiteChrome>
             <RouteScrollManager />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
-            <SiteChrome hideWhenErrorPage hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
+            <SiteChrome hideWhenErrorPage hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"]}>
               <Footer />
             </SiteChrome>
             <Toast />

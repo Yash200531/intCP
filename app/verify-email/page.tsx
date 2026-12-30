@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { BadgeCheck, Inbox } from 'lucide-react';
 import CoffeeAuthShell from '@/components/auth/CoffeeAuthShell';
+import AuthPageFrame from '@/components/pilots/AuthPageFrame';
 import {
   FormSkeleton,
   ResendVerificationForm,
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function VerifyEmailPage() {
   return (
-    <CoffeeAuthShell
+    <AuthPageFrame><CoffeeAuthShell
       title="Check your inbox"
       description="We sent a verification link to your email. Open it to confirm your address — the link can only be used once, so request a fresh one if it expires."
       switchPrompt="Already verified?"
@@ -59,6 +60,6 @@ export default function VerifyEmailPage() {
           <ResendVerificationForm />
         </Suspense>
       </div>
-    </CoffeeAuthShell>
+    </CoffeeAuthShell></AuthPageFrame>
   );
 }
