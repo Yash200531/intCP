@@ -1238,3 +1238,15 @@ a.docs-card:hover, .docs-card-link:hover {
     transform: translateY(-2px);
   }
 }
+
+
+/* Framework-rendered 404/403 screens own their pill header and have no footer.
+   The site-wide header/footer remain untouched on every other route. The
+   error marker is present only inside the not-found and forbidden screens. */
+body:has(.intcp-error-page) > header,
+body:has(.intcp-error-page) > footer {
+  display: none !important;
+}
+.intcp-error-page {
+  min-height: 100vh;
+}

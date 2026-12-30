@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
 import SiteChrome from '@/components/SiteChrome';
 import './globals.css';
+import './test1/arclight.css';
 import { cn } from "@/lib/utils";
 
 const playfairDisplayHeading = Playfair_Display({subsets:['latin'],variable:'--font-heading',preload:false,display:'swap'});
@@ -56,12 +57,12 @@ export default function RootLayout({
                 Skip to content
               </a>
             </SiteChrome>
-            <SiteChrome hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
+            <SiteChrome hideWhenErrorPage hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
               <Navigation />
             </SiteChrome>
             <RouteScrollManager />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
-            <SiteChrome hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
+            <SiteChrome hideWhenErrorPage hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
               <Footer />
             </SiteChrome>
             <Toast />

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getAllProblems } from '@/lib/problems';
 import { COLLECTIONS } from '@/lib/collections';
 import { MANIM_ANIMATIONS } from '@/lib/manim';
+import ErrorPageFrame from '@/components/pilots/ErrorPageFrame';
 
 export const metadata: Metadata = {
   title: 'Page not found — intCP',
@@ -78,6 +79,7 @@ export default function NotFound() {
   ];
 
   return (
+    <ErrorPageFrame>
     <div className="mx-auto w-full max-w-container px-6 py-16 sm:py-20 lg:py-24">
       <p className="text-4xl font-semibold tracking-tight text-ink-muted-48 sm:text-5xl">Oops!</p>
       <h1 className="mt-3 max-w-[16ch] text-[2.75rem] font-semibold leading-[1.05] tracking-tight text-ink sm:max-w-none sm:text-6xl lg:text-7xl">
@@ -127,5 +129,6 @@ export default function NotFound() {
         </div>
       </nav>
     </div>
+    </ErrorPageFrame>
   );
 }

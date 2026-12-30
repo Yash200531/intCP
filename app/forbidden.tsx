@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import ErrorPageFrame from '@/components/pilots/ErrorPageFrame';
 
 export const metadata: Metadata = {
   title: 'Access denied — intCP',
@@ -29,6 +30,7 @@ function RingVisual() {
 
 export default function Forbidden() {
   return (
+    <ErrorPageFrame>
     <div className="relative mx-auto w-full max-w-container overflow-hidden px-6 py-20 sm:py-28">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="absolute left-[1%] top-[14%] hidden w-40 text-ink-muted-48 opacity-50 md:block">
@@ -59,5 +61,6 @@ export default function Forbidden() {
         </Link>
       </div>
     </div>
+    </ErrorPageFrame>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 /**
  * Renders intCP site chrome (header/footer/cookie banner) everywhere except
@@ -18,13 +18,27 @@ export default function SiteChrome({
   children,
   hideOnPaths,
   hideOnExactPaths,
+  hideWhenErrorPage = false,
 }: {
   children: ReactNode;
   hideOnPaths?: readonly string[];
   /** Exact routes where this chrome is skipped (no subpath matching). */
   hideOnExactPaths?: readonly string[];
+  /** Remove layout chrome on framework 404/403 screens after hydration. */
+  hideWhenErrorPage?: boolean;
 }) {
   const pathname = usePathname();
+  const [isErrorPage, setIsErrorPage] = useState(false);
+
+  useEffect(() => {
+    if (!hideWhenErrorPage) return;
+    const sync = () => setIsErrorPage(Boolean(document.querySelector('.intcp-error-page')));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [hideWhenErrorPage]);
+  if (hideWhenErrorPage && isErrorPage) return null;
   if (pathname?.startsWith("/projects")) return null;
   if (
     hideOnPaths &&
