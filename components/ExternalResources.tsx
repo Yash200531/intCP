@@ -110,6 +110,11 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const panelId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  // Fetch starts only when the section nears the viewport: the section
+  // sits far below the fold on walkthroughs, so fetching on mount spent
+  // bandwidth/API quota competing with the page's own assets.
+  const [wanted, setWanted] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const markRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -120,9 +125,31 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
     setPrevSlug(slug);
     setOpen(false);
     setActiveIndex(0);
+    setWanted(false);
   }
 
   useEffect(() => {
+    if (wanted) return;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setWanted(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setWanted(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [slug, wanted]);
+
+  useEffect(() => {
+    if (!wanted) return;
     const controller = new AbortController();
 
     async function load() {
@@ -151,7 +178,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
 
     void load();
     return () => controller.abort();
-  }, [slug]);
+  }, [slug, wanted]);
 
   if (state.kind === 'hidden') return null;
 
@@ -204,7 +231,7 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
     'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted-48 transition-colors hover:bg-secondary hover:text-ink disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
   return (
-    <section id="further-reading" className="scroll-mt-24 mb-12" aria-label="Further reading">
+    <section ref={sectionRef} id="further-reading" className="scroll-mt-24 mb-12" aria-label="Further reading">
       <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-ink">Further Reading</h2>
       <hr className="mb-2 border-hairline" />
       <p className="mb-6 text-sm text-ink-muted-48">
@@ -212,7 +239,9 @@ export default function ExternalResources({ slug }: ExternalResourcesProps) {
       </p>
 
       {state.kind === 'loading' || !active ? (
-        <p className="text-sm text-ink-muted-48">Searching the web…</p>
+        wanted ? (
+          <p className="text-sm text-ink-muted-48">Searching the web…</p>
+        ) : null
       ) : (
         <div
           data-source-stack

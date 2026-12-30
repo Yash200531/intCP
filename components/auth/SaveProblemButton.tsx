@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useSession } from './useSession';
 
 interface SaveProblemButtonProps {
@@ -95,9 +96,11 @@ export default function SaveProblemButton({ slug, title }: SaveProblemButtonProp
           : 'border-hairline bg-canvas-parchment text-ink-muted-80 hover:border-primary hover:text-primary'
       }`}
     >
-      <span className="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">
-        {isSaved ? 'bookmark_added' : 'bookmark'}
-      </span>
+      {isSaved ? (
+        <BookmarkCheck size={18} aria-hidden="true" />
+      ) : (
+        <Bookmark size={18} aria-hidden="true" />
+      )}
       {isSaved ? 'Saved' : 'Save'}
     </button>
   );

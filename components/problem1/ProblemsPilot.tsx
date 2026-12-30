@@ -8,12 +8,11 @@
    app/problems/page.tsx so the pilot matches live exactly; only the
    presentation differs. Live /problems is untouched. */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Moon, Palette, Search, Sun, X } from 'lucide-react';
-import { getAllProblems, filterProblems, type ProblemData } from '@/lib/problems';
 import ComplexityReveal from '@/components/ComplexityReveal';
-import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complexityReveal';
+import type { ProblemComplexities } from '@/lib/complexityReveal';
 import { ACCENTS, type AccentId } from '@/components/test1/pilotData';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
@@ -23,19 +22,78 @@ import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 
 type DifficultyFilter = '' | 'Easy' | 'Medium' | 'Hard';
 
+/** Metadata-only catalog row passed from the server page. The listing
+ *  only filters/renders these fields; full sections and solutions stay
+ *  server-side in lib/problems and ship only on their own walkthrough
+ *  pages, not in this page's JavaScript. */
+export interface ProblemIndexEntry {
+  slug: string;
+  title: string;
+  number: number;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  tags: string[];
+  leetcodeUrl: string;
+}
+
 type Props = {
   totalProblems: number;
   patternCount: number;
   manimCount: number;
+  problems: ProblemIndexEntry[];
+  /** Precomputed server-side from each problem's Complexity section. */
+  complexities: Record<string, ProblemComplexities>;
 };
 
-const ALL_PATTERNS = Array.from(
-  new Set(getAllProblems().flatMap((p) => p.tags))
-).sort((a, b) => a.localeCompare(b));
+/* Same matching as lib/problems.ts filterProblems, over index rows. */
+function filterProblemIndex(
+  entries: ProblemIndexEntry[],
+  query: string,
+  difficulty?: string,
+  pattern?: string,
+): ProblemIndexEntry[] {
+  let results = entries;
+  const tokens = query
+    .toLowerCase()
+    .replace(/[-_/]+/g, ' ')
+    .split(/\s+/)
+    .map((token) => token.replace(/^#/, ''))
+    .filter(Boolean);
+  if (tokens.length > 0) {
+    results = results.filter((p) => {
+      let leetcodeSlug = '';
+      try {
+        const segments = new URL(p.leetcodeUrl).pathname.split('/').filter(Boolean);
+        leetcodeSlug = segments[segments.length - 1] ?? '';
+      } catch {
+        leetcodeSlug = '';
+      }
+      const haystack = [
+        p.title,
+        p.slug,
+        String(p.number),
+        `#${p.number}`,
+        p.difficulty,
+        leetcodeSlug,
+        leetcodeSlug.replace(/-/g, ' '),
+        ...(p.tags ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    });
+  }
+  if (difficulty) {
+    results = results.filter((p) => p.difficulty === difficulty);
+  }
+  if (pattern) {
+    results = results.filter((p) => (p.tags ?? []).includes(pattern));
+  }
+  return results;
+}
 
 const DIFFICULTY_VALUES: DifficultyFilter[] = ['Easy', 'Medium', 'Hard'];
 
-function readFiltersFromUrl() {
+function readFiltersFromUrl(allPatterns: string[]) {
   const params = new URLSearchParams(window.location.search);
   const rawDifficulty = params.get('difficulty');
   const rawPattern = params.get('pattern');
@@ -45,7 +103,7 @@ function readFiltersFromUrl() {
       ? rawDifficulty
       : '') as DifficultyFilter,
     pattern:
-      rawPattern && ALL_PATTERNS.includes(rawPattern) ? rawPattern : '',
+      rawPattern && allPatterns.includes(rawPattern) ? rawPattern : '',
   };
 }
 
@@ -76,7 +134,11 @@ function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-export default function ProblemsPilot({ totalProblems, patternCount, manimCount }: Props) {
+export default function ProblemsPilot({ totalProblems, patternCount, manimCount, problems, complexities }: Props) {
+  const allPatterns = useMemo(
+    () => Array.from(new Set(problems.flatMap((p) => p.tags))).sort((a, b) => a.localeCompare(b)),
+    [problems],
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const { dark, ready, toggleTheme } = useSharedTheme();
   useThemeShift(rootRef, ready ? dark : undefined);
@@ -152,7 +214,7 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
 
   useEffect(() => {
     const syncFromUrl = () => {
-      const filters = readFiltersFromUrl();
+      const filters = readFiltersFromUrl(allPatterns);
       setSearchQuery(filters.query);
       setDifficultyFilter(filters.difficulty);
       setPatternFilter(filters.pattern);
@@ -168,9 +230,10 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
       cancelAnimationFrame(raf);
       window.removeEventListener('popstate', syncFromUrl);
     };
-  }, []);
+  }, [allPatterns]);
 
-  const filteredProblems = filterProblems(
+  const filteredProblems = filterProblemIndex(
+    problems,
     searchQuery,
     difficultyFilter || undefined,
     patternFilter || undefined
@@ -183,14 +246,14 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
   }
 
   // Suggestions for the empty state — same scoring as live /problems.
-  const suggestedProblems: ProblemData[] = (() => {
+  const suggestedProblems: ProblemIndexEntry[] = (() => {
     const tokens = searchQuery
       .toLowerCase()
       .replace(/[-_/]+/g, ' ')
       .split(/\s+/)
       .map((token) => token.replace(/^#/, ''))
       .filter(Boolean);
-    const scored = getAllProblems()
+    const scored = problems
       .map((problem) => {
         let score = 0;
         if (patternFilter && problem.tags.includes(patternFilter)) score += 5;
@@ -216,9 +279,9 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
         .slice(0, 3)
         .map((entry) => entry.problem);
     }
-    const starters: ProblemData[] = [];
+    const starters: ProblemIndexEntry[] = [];
     for (const difficulty of ['Easy', 'Medium', 'Hard'] as const) {
-      const pick = getAllProblems().find(
+      const pick = problems.find(
         (problem) =>
           problem.difficulty === difficulty &&
           !starters.some((starter) => starter.slug === problem.slug)
@@ -340,7 +403,7 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
               >
                 All
               </button>
-              {ALL_PATTERNS.map((pattern) => (
+              {allPatterns.map((pattern) => (
                 <button
                   key={pattern}
                   type="button"
@@ -403,7 +466,7 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
                 <p className="p1-suggest-title">Start with one of these</p>
                 <div className="p1-grid p1-suggest-grid">
                   {suggestedProblems.map((problem) => (
-                    <Link key={problem.slug} href={`/problems/${problem.slug}`} className="p1-link">
+                    <Link key={problem.slug} href={`/problems/${problem.slug}`} className="p1-link" prefetch={false}>
                       <div className="p1-card">
                         <div className="p1-card-inner">
                           <PilotCardBody problem={problem} tagLimit={2} />
@@ -418,7 +481,7 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
         ) : (
           <div className="p1-grid">
             {filteredProblems.map((problem) => (
-              <ProblemCard key={problem.slug} problem={problem} />
+              <ProblemCard key={problem.slug} problem={problem} complexities={complexities[problem.slug]} />
             ))}
           </div>
         )}
@@ -474,7 +537,7 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
   );
 }
 
-function PilotCardBody({ problem, tagLimit }: { problem: ProblemData; tagLimit?: number }) {
+function PilotCardBody({ problem, tagLimit }: { problem: ProblemIndexEntry; tagLimit?: number }) {
   const tags = tagLimit ? problem.tags.slice(0, tagLimit) : problem.tags;
   return (
     <>
@@ -494,17 +557,22 @@ function PilotCardBody({ problem, tagLimit }: { problem: ProblemData; tagLimit?:
   );
 }
 
-function ProblemCard({ problem }: { problem: ProblemData }) {
+function ProblemCard({
+  problem,
+  complexities,
+}: {
+  problem: ProblemIndexEntry;
+  complexities?: ProblemComplexities;
+}) {
   const cardBody = <PilotCardBody problem={problem} />;
 
   // Same rollout as live /problems: inside-box complexity reveal where
-  // enabled, touch first-tap reveals, second tap follows the link.
-  const complexities = isComplexityRevealEnabled(problem.slug)
-    ? getProblemComplexities(problem)
-    : null;
-
+  // enabled (precomputed on the server from the problem's own Complexity
+  // section), touch first-tap reveals, second tap follows the link.
+  // prefetch={false}: this grid can show dozens of walkthrough links;
+  // viewport-prefetching every one flooded mobile data and the origin.
   return (
-    <Link href={`/problems/${problem.slug}`} className="p1-link group">
+    <Link href={`/problems/${problem.slug}`} className="p1-link group" prefetch={false}>
       <div className="p1-card">
         <div className="p1-card-inner">
           {complexities ? (

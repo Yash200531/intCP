@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScrollProgress from '@/components/ScrollProgress';
 import CodeTabs from '@/components/CodeTabs';
@@ -183,9 +184,9 @@ export default function ProblemPageContent({ styleTrial = true, problem, hasAnim
           {/* Breadcrumb */}
           <nav className="mb-6 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-muted-80" aria-label="breadcrumb">
             <Link href="/" className="rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">Home</Link>
-            <span className="material-symbols-outlined text-base text-ink-muted-48" aria-hidden="true">chevron_right</span>
+            <ChevronRight size={16} className="shrink-0 text-ink-muted-48" aria-hidden="true" />
             <Link href="/problems" className="rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">Problems</Link>
-            <span className="material-symbols-outlined text-base text-ink-muted-48" aria-hidden="true">chevron_right</span>
+            <ChevronRight size={16} className="shrink-0 text-ink-muted-48" aria-hidden="true" />
             <span aria-current="page" className="min-w-0 truncate font-medium text-ink">{problem.title}</span>
           </nav>
 
@@ -327,7 +328,7 @@ export default function ProblemPageContent({ styleTrial = true, problem, hasAnim
           {/* LeetCode link */}
           <div className="mb-10 mt-4">
             <a href={problem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-primary transition-colors hover:text-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-              <span className="material-symbols-outlined text-base" aria-hidden="true">open_in_new</span>
+              <ExternalLink size={16} aria-hidden="true" />
               View original problem on LeetCode
             </a>
           </div>

@@ -3,6 +3,7 @@
 import { useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { ArrowRightLeft } from 'lucide-react';
 import type { AnimationComponentProps } from '@/lib/animationMap';
 
 gsap.registerPlugin(useGSAP);
@@ -179,7 +180,7 @@ export default function QueueViaStacksAnimation({ problemSlug }: AnimationCompon
         <div className="flex items-start justify-center gap-8">
           {renderStack(inStack, 'inStack (push here)', 'amber', pouring)}
           <div className="flex flex-col items-center gap-2 pt-10">
-            <span className="material-symbols-outlined text-[var(--primary)] text-3xl">sync_alt</span>
+            <ArrowRightLeft size={30} className="text-[var(--primary)]" aria-hidden="true" />
             <span className="text-[10px] font-mono text-[var(--ink-muted-48)] max-w-[90px] text-center">
               in → out only (reversal)
             </span>

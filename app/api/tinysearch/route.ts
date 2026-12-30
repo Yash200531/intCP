@@ -48,7 +48,7 @@ const UPSTREAM_TIMEOUT_MS = 15_000;
 // to buffer and parse so a broken/hostile upstream response cannot
 // balloon memory on the VM.
 const UPSTREAM_MAX_BYTES = 512 * 1024;
-const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 60 * 1000;
 // Generous per-IP cap on requests that actually reach the upstream API
 // (cache misses). Legit pages are served from the per-slug cache below
 // and never count against this; a busy shared NAT (college/school Wi-Fi:
