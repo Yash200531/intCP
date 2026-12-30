@@ -764,3 +764,13 @@
 .a1-root[data-theme='dark'].intcp-auth-page aside { background: #1b1b1a !important; }
 .intcp-auth-page input:focus-visible,
 .intcp-auth-page button:focus-visible { outline: none; }
+
+/* Auth links keep their site-token colors inside the a1 root: the
+   pilot-wide `.a1-root a { color: inherit }` rule would otherwise
+   win over the layered Tailwind text-ink/text-primary utilities and
+   flatten every auth link (Forgot password?, Sign up, Keep
+   exploring) to the inherited ink in both modes. */
+.intcp-auth-page a.text-ink { color: var(--a1-ink); }
+.intcp-auth-page a.text-ink:hover { color: var(--a1-accent-ink); }
+.intcp-auth-page a.text-primary { color: var(--a1-accent-ink); }
+.intcp-auth-page a.text-primary:hover { color: var(--a1-accent); }

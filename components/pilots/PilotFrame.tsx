@@ -29,7 +29,15 @@ export default function PilotFrame({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme, setTheme } = useTheme();
-  const [dark, setDark] = useState(false);
+  // Initialize from the html class the theme script already set, so a
+  // stored-dark visit paints dark on the first client render instead
+  // of crossfading up from light on load (the observer below still
+  // follows later toggles).
+  const [dark, setDark] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('dark'),
+  );
 
   useEffect(() => {
     const sync = () =>
