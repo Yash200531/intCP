@@ -150,7 +150,7 @@ export default function ArclightPilot({
           this black pill is the only header here. Announcements stay out
           to match the reference; the live announcement component is
           untouched on live pages. */}
-      <PilotPillNav currentHref="/test1" />
+      <PilotPillNav currentHref="/" />
 
       {/* HERO */}
       <div className="a1-hero-outer">
@@ -544,7 +544,6 @@ export default function ArclightPilot({
           </div>
         </div>
       </footer>
-      <p className="a1-pilot-note">Pilot page — /test1. The live homepage is unchanged while this layout is judged.</p>
 
       {/* FLOATING TOOLS */}
       <div className="a1-tools">

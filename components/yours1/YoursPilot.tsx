@@ -19,7 +19,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
   ArrowUpRight,
@@ -166,8 +166,6 @@ function Inner({
   withPillNav?: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const isPilotRoute = pathname?.startsWith('/yours1') ?? false;
   const { resolvedTheme } = useTheme();
   const [state, setState] = useState<LoadState>('loading');
   const [entries, setEntries] = useState<SavedEntry[]>([]);
@@ -421,7 +419,7 @@ function Inner({
 
   return (
     <div ref={rootRef} className="a1-root" data-theme={dark ? 'dark' : 'light'}>
-      {withPillNav ? <PilotPillNav currentHref="/yours1" /> : null}
+      {withPillNav ? <PilotPillNav currentHref="/yours" /> : null}
       <div className="y1-backdrop">
         {/* Holo Mosaic over the peach backdrop (pilot alias only; live
             /yours renders this same component without the pill flag and
@@ -447,8 +445,7 @@ function Inner({
                   <Link href="/" role="menuitem" onClick={() => setWsOpen(false)}>Home <small>intCP</small></Link>
                   <Link href="/problems" role="menuitem" onClick={() => setWsOpen(false)}>Problems <small>{walkthroughTotal} walkthroughs</small></Link>
                   <Link href="/collections" role="menuitem" onClick={() => setWsOpen(false)}>Collections <small>patterns</small></Link>
-                  <Link href="/yours" role="menuitem" onClick={() => setWsOpen(false)}>Yours <small>{isPilotRoute ? 'live page' : 'this page'}</small></Link>
-                  <Link href="/yours1" role="menuitem" onClick={() => setWsOpen(false)}>Yours pilot <small>{isPilotRoute ? 'this page' : 'pilot twin'}</small></Link>
+                  <Link href="/yours" role="menuitem" onClick={() => setWsOpen(false)}>Yours <small>this page</small></Link>
                 </div>
               )}
             </div>
@@ -941,7 +938,7 @@ function Inner({
                 <div className="y1-handle">{handle ? `@${handle}` : user.email}</div>
                 <div className="y1-account-links">
                   <Link href={profileHref}>Profile</Link>
-                  {isPilotRoute ? <Link href="/yours">Open live Yours</Link> : <Link href="/yours1">Open /yours1 pilot</Link>}
+                  <Link href="/yours">Open Yours</Link>
                 </div>
               </div>
               <p className="y1-d-label" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

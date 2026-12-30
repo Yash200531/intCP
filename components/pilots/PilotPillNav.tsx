@@ -1,16 +1,16 @@
 'use client';
 
-/* Shared black pill header for the /test1-theme pilots.
-   Extracted from the /test1 trial pill (Arclight reference colours:
-   light bar #101010 with rgb(163,163,163) links, dark bar #222 with
-   rgb(176,176,176) links — see app/test1/arclight.css, scoped under
-   .a1-root, which every pilot already imports).
-   The intCP logo is Home (/test1, active there); Scenes, Problems
-   pilot and Collections pilot link to the other pilots, and Yours
-   (/yours1) appears signed-in only. Announcements stay out to match
-   the reference; the live announcement component is untouched.
-   Rendered only on pilot routes — the caller decides (live /yours
-   does not pass the flag that shows this bar). */
+/* Shared black pill header for the default pages (/, /problems,
+   /manim, /collections, /yours — promoted from the /test1-theme
+   pilots). Arclight reference colours: light bar #101010 with
+   rgb(163,163,163) links, dark bar #222 with rgb(176,176,176) links
+   — see app/test1/arclight.css, scoped under .a1-root, which every
+   default page already imports.
+   The intCP logo is Home (/); Scenes, Problems and Collections link
+   to the default pages, and Yours appears signed-in only. The live
+   announcement entry (megaphone) sits in the pill for signed-in
+   users; its panel drops below the pill and follows the pilot theme
+   tokens via scoped CSS in arclight.css. */
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -19,11 +19,12 @@ import { ChevronDown, Menu } from 'lucide-react';
 import { useSession } from '@/components/auth/useSession';
 import { authClient } from '@/lib/auth-client';
 import { LogoMark } from '@/components/test1/pilotData';
+import HeaderAnnouncements from '@/components/HeaderAnnouncements';
 
 const PILOT_LINKS = [
-  { label: 'Scenes', href: '/manim1' },
-  { label: 'Problems pilot', href: '/problem1' },
-  { label: 'Collections pilot', href: '/collection1' },
+  { label: 'Scenes', href: '/manim' },
+  { label: 'Problems', href: '/problems' },
+  { label: 'Collections', href: '/collections' },
 ];
 
 function avatarInitials(name: string): string {
@@ -36,6 +37,7 @@ function avatarInitials(name: string): string {
 }
 
 export default function PilotPillNav({ currentHref }: { currentHref?: string }) {
+  const [announceOpen, setAnnounceOpen] = useState(false);
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -77,8 +79,17 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
     : '';
   const profileHref = profileHandle ? `/@${encodeURIComponent(profileHandle)}` : '/profile';
   const pillLinks = isAuthenticated
-    ? [...PILOT_LINKS, { label: 'Yours', href: '/yours1' }]
+    ? [...PILOT_LINKS, { label: 'Yours', href: '/yours' }]
     : PILOT_LINKS;
+
+  // Close the announcement box (and menus) whenever the route changes.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setAnnounceOpen(false);
+    setProfileOpen(false);
+    setMobileMenuOpen(false);
+  }
   const activeHref = currentHref ?? pathname ?? '';
 
   async function handleSignOut() {
@@ -94,7 +105,7 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
         pathname?.startsWith('/yours') ||
         pathname?.startsWith('/playground')
       ) {
-        router.replace('/test1');
+        router.replace('/');
       }
       router.refresh();
     } catch {
@@ -108,14 +119,23 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
     <div className="a1-nav-shell a1-nav-shell--test1-pill">
       <header className="a1-nav a1-nav--test1-pill">
         <Link
-          href="/test1"
+          href="/"
           className="a1-brand a1-test1-pill-brand"
           aria-label="intCP home"
-          aria-current={activeHref === '/test1' ? 'page' : undefined}
+          aria-current={activeHref === '/' ? 'page' : undefined}
         >
           <LogoMark /> intCP
         </Link>
-        <nav className="a1-nav-links a1-test1-pill-links" aria-label="Pilots">
+        <span className="a1-pill-announce">
+          <HeaderAnnouncements
+            open={announceOpen}
+            onOpenChange={(open) => {
+              setAnnounceOpen(open);
+              if (open) { setProfileOpen(false); setMobileMenuOpen(false); }
+            }}
+          />
+        </span>
+        <nav className="a1-nav-links a1-test1-pill-links" aria-label="Primary">
           {pillLinks.map((item) => (
             <Link
               key={item.href}
@@ -157,7 +177,7 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
                 <Link href={profileHref} role="menuitem" className="a1-test1-pill-dropdown-item" onClick={() => setProfileOpen(false)}>
                   Profile
                 </Link>
-                <Link href="/yours1" role="menuitem" className="a1-test1-pill-dropdown-item" onClick={() => setProfileOpen(false)}>
+                <Link href="/yours" role="menuitem" className="a1-test1-pill-dropdown-item" onClick={() => setProfileOpen(false)}>
                   Yours
                 </Link>
                 <button
@@ -181,13 +201,13 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
             className="a1-test1-pill-mobilebtn"
             aria-haspopup="menu"
             aria-expanded={mobileMenuOpen}
-            aria-label="Pilot menu"
+            aria-label="Menu"
             onClick={() => { setMobileMenuOpen((v) => !v); setProfileOpen(false); }}
           >
             <Menu size={19} aria-hidden="true" />
           </button>
           {mobileMenuOpen && (
-            <nav className="a1-test1-pill-dropdown a1-test1-pill-mobilemenu" aria-label="Pilots menu">
+            <nav className="a1-test1-pill-dropdown a1-test1-pill-mobilemenu" aria-label="Main menu">
               {pillLinks.map((item) => (
                 <Link
                   key={item.href}

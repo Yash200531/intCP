@@ -237,7 +237,7 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
   return (
     <div ref={rootRef} className="a1-root" data-accent={accent} data-theme={dark ? 'dark' : 'light'}>
       {/* FLOATING PILL NAV — shared pilot pill; old upper header hidden on this pilot route. */}
-      <PilotPillNav currentHref="/problem1" />
+      <PilotPillNav currentHref="/problems" />
 
       {/* HERO */}
       <div className="a1-hero-outer">
@@ -246,18 +246,18 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
           <div className="a1-field-grid" aria-hidden="true" />
           <div className="a1-hero-inner">
             <span className="a1-eyebrow a1-appear">
-              <span className="a1-eyebrow-new">Pilot</span> /problems in the /test1 theme
+              <span className="a1-eyebrow-new">Catalog</span> All walkthroughs in one place
             </span>
             <h1 className="a1-h1 a1-appear">Every walkthrough, one calm place to browse</h1>
             <p className="a1-hero-sub a1-appear">
-              The same catalog, search and filters as the live problems page — rebuilt with the
-              /test1 fonts, rounded boxes and pill controls, tightened so more of the screen is problems.
+              Search by title, number, pattern or tag, filter by difficulty, and open any
+              walkthrough — the thought process first, then Java and C++ side by side.
             </p>
             <div style={{ marginTop: 30, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="a1-btn a1-btn-dark" onClick={() => scrollToId('catalog')}>
                 Browse the catalog <ArrowRight size={17} className="a1-btn-arrow" aria-hidden="true" />
               </button>
-              <Link href="/problems" className="a1-btn a1-btn-ghost">Open classic problems</Link>
+              <Link href="/manim" className="a1-btn a1-btn-ghost">See Manim scenes</Link>
             </div>
             <div className="p1-stats" data-reveal>
               <div>
@@ -425,9 +425,6 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
 
       <PilotFooter />
 
-      <p className="a1-pilot-note">
-        Pilot page — /problem1. The classic <Link href="/problems">/problems</Link> is unchanged and live.
-      </p>
 
       {/* FLOATING TOOLS */}
       <div className="a1-tools">

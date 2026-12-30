@@ -27,7 +27,7 @@ export default function PilotFooter() {
               <li><Link href="/collections">Collections</Link></li>
               <li><Link href="/manim">Manim</Link></li>
               <li><Link href="/playground">Playground</Link></li>
-              <li><Link href="/test1">How it works</Link></li>
+              <li><Link href="/">Home</Link></li>
             </ul>
           </nav>
           <nav className="a1-footer-col" aria-label="Company">

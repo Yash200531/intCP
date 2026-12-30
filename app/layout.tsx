@@ -56,12 +56,12 @@ export default function RootLayout({
                 Skip to content
               </a>
             </SiteChrome>
-            <SiteChrome hideOnPaths={["/test1", "/problem1", "/manim1", "/collection1", "/yours1"]}>
+            <SiteChrome hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
               <Navigation />
             </SiteChrome>
             <RouteScrollManager />
             <main id="main-content" className="relative z-10 flex-1">{children}</main>
-            <SiteChrome hideOnPilots>
+            <SiteChrome hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours"]}>
               <Footer />
             </SiteChrome>
             <Toast />

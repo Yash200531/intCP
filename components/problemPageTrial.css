@@ -196,3 +196,25 @@
     padding: 16px 14px;
   }
 }
+
+/* Smooth dark <-> white shift on walkthrough pages: ProblemPageContent
+   briefly adds .pp1-theme-shifting to this root when the global theme
+   class flips; colour properties crossfade over 300ms instead of
+   snapping. Colour properties only — no transform/layout/opacity — so
+   Manim playback, code tabs and Further Reading are unaffected, and
+   with the class gone (including on first load) every element keeps
+   its own normal transitions. */
+.pp1-root.pp1-theme-shifting,
+.pp1-root.pp1-theme-shifting *,
+.pp1-root.pp1-theme-shifting *::before,
+.pp1-root.pp1-theme-shifting *::after {
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, fill 300ms ease, stroke 300ms ease, stop-color 300ms ease, outline-color 300ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp1-root.pp1-theme-shifting,
+  .pp1-root.pp1-theme-shifting *,
+  .pp1-root.pp1-theme-shifting *::before,
+  .pp1-root.pp1-theme-shifting *::after {
+    transition: none !important;
+  }
+}

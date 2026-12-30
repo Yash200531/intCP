@@ -717,3 +717,24 @@
     transition: none !important;
   }
 }
+
+/* Live announcement entry inside the black pill (promoted defaults):
+   the megaphone button blends with the pill, and its panel follows the
+   pilot theme tokens (--a1-*) instead of the global site tokens, which
+   stay light on pilot pages because the pilot dark state is local. */
+.a1-pill-announce { display: inline-flex; margin-left: 2px; }
+.a1-pill-announce > div > button {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.a1-pill-announce > div > button:hover { border-color: rgba(255, 255, 255, 0.7) !important; color: #fff !important; }
+.a1-root [data-header-announcements] {
+  background: var(--a1-bg) !important;
+  color: var(--a1-ink) !important;
+  border-color: var(--a1-line) !important;
+}
+.a1-root [data-header-announcements] .text-ink { color: var(--a1-ink) !important; }
+.a1-root [data-header-announcements] .text-ink-muted-80 { color: var(--a1-muted) !important; }
+.a1-root [data-header-announcements] .border-hairline { border-color: var(--a1-line) !important; }

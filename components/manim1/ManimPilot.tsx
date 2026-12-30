@@ -103,7 +103,7 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
   return (
     <div ref={rootRef} className="a1-root" data-accent={accent} data-theme={dark ? 'dark' : 'light'}>
       {/* FLOATING PILL NAV — shared pilot pill; old upper header hidden on this pilot route. */}
-      <PilotPillNav currentHref="/manim1" />
+      <PilotPillNav currentHref="/manim" />
 
       {/* HERO */}
       <div className="a1-hero-outer">
@@ -112,19 +112,19 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
           <div className="a1-field-grid" aria-hidden="true" />
           <div className="a1-hero-inner">
             <span className="a1-eyebrow a1-appear">
-              <span className="a1-eyebrow-new">Pilot</span> /manim in the /test1 theme
+              <span className="a1-eyebrow-new">Scenes</span> /manim — drawn live in your browser
             </span>
             <h1 className="a1-h1 a1-appear">Every animation, drawn live in your browser</h1>
             <p className="a1-hero-sub a1-appear">
-              The same Manim showcase as the live page — rebuilt with the /test1 fonts, rounded
-              boxes and pill controls, tightened so more of the screen is scenes. No video files:
+              Every Manim animation for the walkthroughs, grouped by topic in rounded boxes
+              with pill controls. No video files:
               each animation renders client-side and links to its full walkthrough.
             </p>
             <div style={{ marginTop: 30, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="a1-btn a1-btn-dark" onClick={() => scrollToId('scenes')}>
                 Browse the scenes <ArrowRight size={17} className="a1-btn-arrow" aria-hidden="true" />
               </button>
-              <Link href="/manim" className="a1-btn a1-btn-ghost">Open classic manim</Link>
+              <Link href="/problems" className="a1-btn a1-btn-ghost">Browse problems</Link>
             </div>
             <div className="m1-stats" data-reveal>
               <div>
@@ -148,7 +148,7 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
       <section id="scenes" className="a1-wrap m1-section">
         <h2 className="m1-h2" data-reveal>Watch the intuition move</h2>
         <p className="a1-sub m1-sub" data-reveal>
-          Short Manim animations for the idea behind classic problems — grouped by topic, each one
+          Short Manim animations for the idea behind coding problems — grouped by topic, each one
           opening its full walkthrough with steps, dry run and code.
         </p>
 
@@ -223,9 +223,6 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
 
       <PilotFooter />
 
-      <p className="a1-pilot-note">
-        Pilot page — /manim1. The classic <Link href="/manim">/manim</Link> is unchanged and live.
-      </p>
 
       {/* FLOATING TOOLS */}
       <div className="a1-tools">

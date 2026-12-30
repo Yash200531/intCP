@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScrollProgress from '@/components/ScrollProgress';
@@ -96,13 +96,40 @@ function ContributeCTA() {
 
 export default function ProblemPageContent({ styleTrial = true, problem, hasAnimation, tocItems, prevProblem, nextProblem, allProblems = [] }: ProblemPageContentProps) {
   const [activeTab, setActiveTab] = useState('walkthrough');
+  const trialRef = useRef<HTMLDivElement>(null);
+
+  // Smooth dark <-> white shift on walkthrough pages: watch the theme
+  // class next-themes puts on <html> and briefly mark the trial root;
+  // problemPageTrial.css crossfades colour properties only (300ms,
+  // reduced-motion off), so Manim/code playback is untouched. The
+  // initial theme is only recorded — no transition on page load.
+  useEffect(() => {
+    if (!styleTrial) return;
+    const el = trialRef.current;
+    if (!el) return;
+    let dark = document.documentElement.classList.contains('dark');
+    let timer: number | undefined;
+    const observer = new MutationObserver(() => {
+      const next = document.documentElement.classList.contains('dark');
+      if (next === dark) return;
+      dark = next;
+      el.classList.add('pp1-theme-shifting');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => el.classList.remove('pp1-theme-shifting'), 340);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [styleTrial]);
   const models = MENTAL_MODELS[problem.slug] ?? [];
 
   return (
     <>
       <ScrollProgress />
 
-      <div data-problem-trial={styleTrial ? problem.slug : undefined} className={`mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8${styleTrial ? ' pp1-root' : ''}`}>
+      <div ref={trialRef} data-problem-trial={styleTrial ? problem.slug : undefined} className={`mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8${styleTrial ? ' pp1-root' : ''}`}>
         {/* Left rail — walkthrough index (xl screens, docs-style) */}
         <aside className="sticky top-[72px] hidden max-h-[calc(100vh-88px)] w-[200px] overflow-y-auto xl:block" aria-label="Walkthrough index">
           <nav aria-label="All walkthroughs">

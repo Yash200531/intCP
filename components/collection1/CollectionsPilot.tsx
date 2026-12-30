@@ -101,7 +101,7 @@ export default function CollectionsPilot({ collections, patterns, walkthroughTot
   return (
     <div ref={rootRef} className="a1-root" data-accent={accent} data-theme={dark ? 'dark' : 'light'}>
       {/* FLOATING PILL NAV — shared pilot pill; old upper header hidden on this pilot route. */}
-      <PilotPillNav currentHref="/collection1" />
+      <PilotPillNav currentHref="/collections" />
 
       {/* HERO */}
       <div className="a1-hero-outer">
@@ -110,20 +110,19 @@ export default function CollectionsPilot({ collections, patterns, walkthroughTot
           <div className="a1-field-grid" aria-hidden="true" />
           <div className="a1-hero-inner">
             <span className="a1-eyebrow a1-appear">
-              <span className="a1-eyebrow-new">Pilot</span> /collections in the /test1 theme
+              <span className="a1-eyebrow-new">Collections</span> One pattern at a time
             </span>
             <h1 className="a1-h1 a1-appear">One pattern at a time, until it sticks</h1>
             <p className="a1-hero-sub a1-appear">
               Walkthroughs grouped by the <strong>pattern</strong> behind them, so you can study
               one way of thinking at a time — then spot it again in a problem you have never seen.
-              Rebuilt with the /test1 fonts, rounded boxes and pill controls; new pages join their
-              collections automatically.
+              New walkthroughs join their collections automatically.
             </p>
             <div style={{ marginTop: 30, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="a1-btn a1-btn-dark" onClick={() => scrollToId('collections')}>
                 Browse collections <ArrowRight size={17} className="a1-btn-arrow" aria-hidden="true" />
               </button>
-              <Link href="/collections" className="a1-btn a1-btn-ghost">Open classic collections</Link>
+              <Link href="/problems" className="a1-btn a1-btn-ghost">Browse problems</Link>
             </div>
             <div className="c1-stats" data-reveal>
               <div>
@@ -306,9 +305,6 @@ export default function CollectionsPilot({ collections, patterns, walkthroughTot
 
       <PilotFooter />
 
-      <p className="a1-pilot-note">
-        Pilot page — /collection1. The classic <Link href="/collections">/collections</Link> is unchanged and live.
-      </p>
 
       {/* FLOATING TOOLS */}
       <div className="a1-tools">

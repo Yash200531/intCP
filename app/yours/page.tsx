@@ -26,10 +26,11 @@ const geist = Geist({
 
 /**
  * Live /yours: the warm three-pane workspace UI promoted from the
- * /yours1 pilot (Yash judged it perfect on 29 Dec 2026). Same
- * server-side session gate (guests go to /login?next=/yours and
- * return here after signing in) and same /api/saved data as before.
- * /yours1 keeps serving this same component as an alias page.
+ * /yours1 pilot (Yash judged it perfect on 29 Dec 2026), now with the
+ * shared black pill header and Holo Mosaic peach backdrop like the
+ * other default pages. Same server-side session gate (guests go to
+ * /login?next=/yours and return here after signing in) and same
+ * /api/saved data as before. /yours1 redirects here.
  */
 export default async function YoursPage() {
   const session = await auth.api.getSession({
@@ -69,6 +70,7 @@ export default async function YoursPage() {
         walkthroughTotal={walkthroughs.length}
         collections={collections}
         walkthroughs={walkthroughs}
+        withPillNav
       />
     </div>
   );
