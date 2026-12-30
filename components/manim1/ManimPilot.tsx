@@ -15,6 +15,8 @@ import ManimPlayer from '@/components/manim/ManimPlayer';
 import { ACCENTS, type AccentId } from '@/components/test1/pilotData';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
+import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
+import { useThemeShift } from '@/components/pilots/useThemeShift';
 
 export type PilotManimScene = {
   id: string;
@@ -52,6 +54,7 @@ function scrollToId(id: string) {
 export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
+  useThemeShift(rootRef, dark);
   const [accent, setAccent] = useState<AccentId>('ember');
   const [accentOpen, setAccentOpen] = useState(false);
 
@@ -104,10 +107,9 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
 
       {/* HERO */}
       <div className="a1-hero-outer">
-        <div className="a1-field m1-hero-field">
+        <div className="a1-field a1-field--holo m1-hero-field">
+          <PilotHoloBackdrop dark={dark} accent={accent} variation={5} />
           <div className="a1-field-grid" aria-hidden="true" />
-          <div className="a1-blob a1-blob-a" aria-hidden="true" />
-          <div className="a1-blob a1-blob-b" aria-hidden="true" />
           <div className="a1-hero-inner">
             <span className="a1-eyebrow a1-appear">
               <span className="a1-eyebrow-new">Pilot</span> /manim in the /test1 theme

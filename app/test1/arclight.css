@@ -269,13 +269,22 @@
    the lower field — where the peach glow sits in both reference
    screenshots — fading them behind the headline so text stays calm.
    Pointer-transparent: the effect listens on the window, and the CTAs
-   above stay fully interactive. Other pilots have no .a1-field--holo. */
+   above stay fully interactive. Shared by every pilot hero field via
+   PilotHoloBackdrop (/test1, /problem1, /manim1, /collection1 heroes and
+   the /yours1 peach backdrop); live pages never render it. */
 .a1-holo-layer {
   position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.45) 36%, #000 68%, #000 100%);
   mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.45) 36%, #000 68%, #000 100%);
 }
 .a1-holo-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Softer mask for tall backdrop surfaces (the /yours1 peach field spans
+   the whole workspace height): tiles stay faintly present over the
+   whole backdrop instead of only its lower third. */
+.a1-holo-layer.a1-holo-soft {
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.65) 42%, #000 78%, #000 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.65) 42%, #000 78%, #000 100%);
+}
 @media (prefers-reduced-motion: reduce) {
   /* The component already freezes its clock under reduced motion; keep
      the one static frame calmer still. */
@@ -683,3 +692,28 @@
 .a1-quote-grid > *, .a1-stats-panel > *, .a1-faq-grid > *, .a1-list-row > * { min-width: 0; }
 .a1-widget-card { min-width: 0; }
 .a1-list-row small { max-width: min(300px, 100%); }
+
+/* Smooth dark <-> white shift on the pilot pages (/test1, /problem1,
+   /manim1, /collection1, /yours1). useThemeShift adds .a1-theme-shifting
+   to the pilot root for ~340ms when the theme value changes; for that
+   window only, colour properties crossfade over 300ms instead of
+   snapping. Colour properties only — no transform/layout/opacity — so
+   ScrollStack, Manim playback, code highlighting and hover motion are
+   unaffected, and with the class gone (including on first load) every
+   element keeps its own normal transitions. The Holo Mosaic canvas
+   colours are WebGL uniforms and update immediately; the CSS surfaces
+   around them crossfade. */
+.a1-root.a1-theme-shifting,
+.a1-root.a1-theme-shifting *,
+.a1-root.a1-theme-shifting *::before,
+.a1-root.a1-theme-shifting *::after {
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, fill 300ms ease, stroke 300ms ease, stop-color 300ms ease, outline-color 300ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a1-root.a1-theme-shifting,
+  .a1-root.a1-theme-shifting *,
+  .a1-root.a1-theme-shifting *::before,
+  .a1-root.a1-theme-shifting *::after {
+    transition: none !important;
+  }
+}

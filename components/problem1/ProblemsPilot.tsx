@@ -17,6 +17,8 @@ import { getProblemComplexities, isComplexityRevealEnabled } from '@/lib/complex
 import { ACCENTS, type AccentId } from '@/components/test1/pilotData';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
+import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
+import { useThemeShift } from '@/components/pilots/useThemeShift';
 
 type DifficultyFilter = '' | 'Easy' | 'Medium' | 'Hard';
 
@@ -76,6 +78,7 @@ function scrollToId(id: string) {
 export default function ProblemsPilot({ totalProblems, patternCount, manimCount }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
+  useThemeShift(rootRef, dark);
   const [accent, setAccent] = useState<AccentId>('ember');
   const [accentOpen, setAccentOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -238,10 +241,9 @@ export default function ProblemsPilot({ totalProblems, patternCount, manimCount 
 
       {/* HERO */}
       <div className="a1-hero-outer">
-        <div className="a1-field p1-hero-field">
+        <div className="a1-field a1-field--holo p1-hero-field">
+          <PilotHoloBackdrop dark={dark} accent={accent} variation={3} />
           <div className="a1-field-grid" aria-hidden="true" />
-          <div className="a1-blob a1-blob-a" aria-hidden="true" />
-          <div className="a1-blob a1-blob-b" aria-hidden="true" />
           <div className="a1-hero-inner">
             <span className="a1-eyebrow a1-appear">
               <span className="a1-eyebrow-new">Pilot</span> /problems in the /test1 theme

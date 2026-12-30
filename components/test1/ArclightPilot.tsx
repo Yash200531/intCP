@@ -36,7 +36,8 @@ import {
   WorkspaceMock,
 } from './widgets';
 import ScrollStack from './ScrollStack';
-import HoloMosaic, { type HoloSpectrum } from './HoloMosaic';
+import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
+import { useThemeShift } from '@/components/pilots/useThemeShift';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 
 type Props = {
@@ -47,29 +48,6 @@ type Props = {
   animationCount: number;
   solvedCount: number;
   featuredManimTitle: string;
-};
-
-/* Holo Mosaic colour mapping for the two /test1 fields (hero + closing
-   card): the reference `warm` spectrum (golds/reds) for the default Ember
-   accent, `cool` for Sky/Jade and muted `pearl` for Graphite, with the
-   tile base matched to each mode's field surface so the seams blend in.
-   Light mode uses the reference lightMode ink-on-pale rendering. */
-const HOLO_THEMES: Record<
-  AccentId,
-  {
-    spectrum: HoloSpectrum;
-    saturation: number;
-    lightColor: string;
-    lightMetal: string;
-    darkColor: string;
-    darkMetal: string;
-  }
-> = {
-  ember: { spectrum: 'warm', saturation: 0.55, lightColor: '#f6efe5', lightMetal: '#eec39f', darkColor: '#1e1712', darkMetal: '#8a7462' },
-  rose: { spectrum: 'warm', saturation: 0.5, lightColor: '#f8ecea', lightMetal: '#e9bcc4', darkColor: '#1f1518', darkMetal: '#8a6d74' },
-  sky: { spectrum: 'cool', saturation: 0.5, lightColor: '#edf1f4', lightMetal: '#b8d2e4', darkColor: '#121a1f', darkMetal: '#6f8a9c' },
-  jade: { spectrum: 'cool', saturation: 0.5, lightColor: '#ecf3ed', lightMetal: '#b9dbc6', darkColor: '#121a15', darkMetal: '#6e8f7c' },
-  graphite: { spectrum: 'pearl', saturation: 0.12, lightColor: '#f1f1f2', lightMetal: '#d9d9dd', darkColor: '#171717', darkMetal: '#7d7d82' },
 };
 
 function Field({
@@ -85,46 +63,15 @@ function Field({
   accent: AccentId;
   holoVariation: number;
 }) {
-  const holoTheme = HOLO_THEMES[accent];
   return (
     <div className={`a1-field a1-field--holo ${className}`}>
       {/* Holo Mosaic backdrop (React Bits pattern, adapted): replaces the
           drifting peach blobs on this pilot only. The layer sits above the
           field gradient fallback and below the content; its mask keeps the
           tiles toward the lower field, where the glow sits in both
-          reference screenshots, so the headline stays calm. */}
-      <HoloMosaic
-        color={dark ? holoTheme.darkColor : holoTheme.lightColor}
-        metalColor={dark ? holoTheme.darkMetal : holoTheme.lightMetal}
-        spectrum={holoTheme.spectrum}
-        lightMode={!dark}
-        saturation={holoTheme.saturation}
-        intensity={dark ? 0.55 : 0.8}
-        opacity={dark ? 0.55 : 0.62}
-        fade={0.4}
-        tileSize={1.2}
-        gap={0.09}
-        roundness={0.18}
-        bevel={0.3}
-        scatter={0.25}
-        tilt={0.3}
-        swirl={0.85}
-        ripple={0.45}
-        bands={1.1}
-        softness={0.65}
-        glitter={0.35}
-        sheen={dark ? 0.35 : 0.45}
-        grain={0.05}
-        speed={0.32}
-        variation={holoVariation}
-        mouseStrength={0.55}
-        mouseRadius={0.22}
-        intro
-        mouseInteraction
-        flipOnClick
-        dpr={1.5}
-        className="a1-holo-layer"
-      />
+          reference screenshots, so the headline stays calm. Colour
+          mapping is shared with the other pilots (PilotHoloBackdrop). */}
+      <PilotHoloBackdrop dark={dark} accent={accent} variation={holoVariation} />
       <div className="a1-field-grid" aria-hidden="true" />
       {children}
     </div>
@@ -146,6 +93,7 @@ export default function ArclightPilot({
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
+  useThemeShift(rootRef, dark);
   const [accent, setAccent] = useState<AccentId>('ember');
   const [accentOpen, setAccentOpen] = useState(false);
   const [activePick, setActivePick] = useState(0);

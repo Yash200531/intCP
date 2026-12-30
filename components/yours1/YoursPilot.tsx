@@ -50,6 +50,8 @@ import MemberCard from '@/components/reactbits/MemberCard';
 import SupportInbox from '@/components/support/SupportInbox';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
+import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
+import { useThemeShift } from '@/components/pilots/useThemeShift';
 
 export interface PilotProblemRow {
   slug: string;
@@ -178,6 +180,7 @@ function Inner({
   const [openContext, setOpenContext] = useState<string | null>(null);
   const [unread, setUnread] = useState<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const threadScrollRef = useRef<HTMLDivElement>(null);
 
   const fetchEntries = useCallback(async (): Promise<SavedEntry[]> => {
@@ -412,11 +415,18 @@ function Inner({
   const playgroundHref = '/playground';
 
   const dark = resolvedTheme === 'dark';
+  /* Smooth dark <-> white shift on the /yours1 pilot only (live /yours
+     shares this component and stays exactly as promoted). */
+  useThemeShift(rootRef, resolvedTheme ? resolvedTheme === 'dark' : undefined, withPillNav);
 
   return (
-    <div className="a1-root" data-theme={dark ? 'dark' : 'light'}>
+    <div ref={rootRef} className="a1-root" data-theme={dark ? 'dark' : 'light'}>
       {withPillNav ? <PilotPillNav currentHref="/yours1" /> : null}
       <div className="y1-backdrop">
+        {/* Holo Mosaic over the peach backdrop (pilot alias only; live
+            /yours renders this same component without the pill flag and
+            gets no canvas). Tiles sit behind the shell and panels. */}
+        {withPillNav ? <PilotHoloBackdrop dark={dark} accent="ember" variation={4} soft /> : null}
         <div className="y1-shell">
           {/* ------- left rail ------- */}
           <aside className="y1-rail" aria-label="Yours navigation and saved problems">
