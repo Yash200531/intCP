@@ -738,3 +738,10 @@
 .a1-root [data-header-announcements] .text-ink { color: var(--a1-ink) !important; }
 .a1-root [data-header-announcements] .text-ink-muted-80 { color: var(--a1-muted) !important; }
 .a1-root [data-header-announcements] .border-hairline { border-color: var(--a1-line) !important; }
+
+
+/* PilotFrame shell pieces (error screens now, auth pages next): the
+   optional holo backdrop sits behind the content wrapper, and the
+   content wrapper stacks above it. Both are inert where unused. */
+.intcp-frame-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.intcp-frame-content { position: relative; z-index: 1; }
