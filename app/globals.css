@@ -702,6 +702,14 @@ pre code {
   transition: width 50ms linear;
 }
 
+/* Target Pair Match now uses a floating pill (12px from the top) instead
+   of the legacy full-width nav. Keep its reading line just below the pill
+   and beneath the pill shell so it never cuts through the black header. */
+.scroll-progress--target-pair-match {
+  top: 0;
+  z-index: 39;
+}
+
 /* ----------------------------------------------------------
    ANNOTATION COMPONENT
 ---------------------------------------------------------- */
