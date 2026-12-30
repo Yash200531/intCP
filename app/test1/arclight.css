@@ -663,8 +663,12 @@ html.dark .a1-root:not([data-theme='dark']) {
 .a1-pilot-note { text-align: center; color: var(--a1-muted); font-size: 13px; padding: 18px 0 30px; }
 
 /* ---------- floating tools ---------- */
+/* No transition on bottom here on purpose: on the home page the lift
+   transition kept restarting (late banner measure/font swaps) and
+   pinned the toggle at bottom:18px underneath the cookie banner, so
+   the lift applies instantly instead -- the banner appears once per
+   visitor, and uncovered always beats animated. */
 .a1-tools { position: fixed; right: 18px; bottom: calc(18px + var(--intcp-cookie-banner-h, 0px)); z-index: 60; display: flex; gap: 10px; }
-@media (prefers-reduced-motion: no-preference) { .a1-tools { transition: bottom 0.25s ease; } }
 .a1-tool-btn { position: relative; width: 46px; height: 46px; border-radius: 999px; border: 1px solid var(--a1-line); background: var(--a1-bg); color: var(--a1-ink); box-shadow: 0 10px 26px -12px rgba(12, 12, 13, 0.4); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .a1-tool-btn:hover { transform: scale(1.07); }
 .a1-tool-btn:active { transform: scale(0.95); }

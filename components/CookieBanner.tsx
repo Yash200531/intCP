@@ -28,7 +28,12 @@ export default function CookieBanner() {
     const el = bannerRef.current;
     if (!el) return;
     const root = document.documentElement;
-    const apply = () => root.style.setProperty('--intcp-cookie-banner-h', `${el.offsetHeight}px`);
+    const apply = () => {
+      const next = `${el.offsetHeight}px`;
+      if (root.style.getPropertyValue('--intcp-cookie-banner-h') !== next) {
+        root.style.setProperty('--intcp-cookie-banner-h', next);
+      }
+    };
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(el);
