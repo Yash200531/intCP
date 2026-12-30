@@ -17,7 +17,7 @@ export default function PilotFooter() {
       <div className="a1-wrap">
         <div className="a1-footer-grid">
           <div className="a1-footer-brand">
-            <SiteLogo kind="lockup" tone="auto" height={40} />
+            <SiteLogo kind="lockup" tone="auto" height={48} />
             <p>Coding walkthroughs for people who like the final say — thought processes, not solutions.</p>
           </div>
           <nav className="a1-footer-col" aria-label="Product">

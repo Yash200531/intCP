@@ -3,8 +3,13 @@ import Image from 'next/image';
 /* intCP site logo (Yash's artwork: chevron mark + orange dot + intCP
    wordmark). Transparent PNG variants: white for dark surfaces, ink
    (#17191c) for light surfaces, orange dot preserved in both.
-   `auto` follows the site theme via the .dark class
-   (@custom-variant dark in app/globals.css). */
+   `auto` crossfades between the ink and white variants on theme
+   switch: both are rendered (ink in flow, white absolutely layered
+   above it) and opacity transitions over 300ms with the .dark class
+   (@custom-variant dark in app/globals.css), so the switch never
+   flashes, jumps, or shows a wrong-colour logo, and the box size
+   never changes. Both variants load eagerly so neither is ever
+   missing at toggle time. */
 
 type LogoKind = 'wordmark' | 'lockup' | 'mark';
 type LogoTone = 'white' | 'ink' | 'auto';
@@ -55,6 +60,7 @@ export default function SiteLogo({
         width={asset.width}
         height={asset.height}
         alt={imgAlt}
+        loading="eager"
         className="block"
         style={{ height, width: 'auto' }}
       />
@@ -78,9 +84,14 @@ export default function SiteLogo({
   }
 
   return (
-    <span className={`inline-flex items-center ${className}`}>
-      <span className="dark:hidden">{img(asset.ink, alt)}</span>
-      <span className="hidden dark:block">{img(asset.white, '')}</span>
+    <span className={`relative inline-flex items-center ${className}`}>
+      {img(asset.ink, alt)}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 dark:opacity-100"
+      >
+        {img(asset.white, '')}
+      </span>
     </span>
   );
 }

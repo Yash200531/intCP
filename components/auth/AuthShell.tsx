@@ -44,7 +44,7 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
             backgroundSize: '22px 22px, 100% 100%',
           }}
         >
-          <SiteLogo kind="wordmark" tone="white" height={34} alt="" />
+          <SiteLogo kind="wordmark" tone="white" height={36} alt="" />
           <h2
             style={{ color: 'var(--on-dark)' }}
             className="mt-12 font-display text-[34px] font-semibold leading-[1.15] tracking-tight text-on-dark"
@@ -91,7 +91,7 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
           >
             {/* Brand row — visible below lg where the side panel is hidden. */}
             <div className="mb-6 lg:hidden">
-              <SiteLogo kind="wordmark" tone="auto" height={30} alt="" />
+              <SiteLogo kind="wordmark" tone="auto" height={34} alt="" />
             </div>
             {eyebrow ? <p className="font-mono text-xs font-medium tracking-wide text-primary">{eyebrow}</p> : null}
             <h1 className="mt-2 font-display text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">

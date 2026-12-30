@@ -39,7 +39,7 @@ export default function FooterLogo() {
 
   return (
     <span ref={ref} data-footer-logo className={styles.logo}>
-      <SiteLogo kind="lockup" tone="auto" height={30} />
+      <SiteLogo kind="lockup" tone="auto" height={36} />
     </span>
   );
 }
