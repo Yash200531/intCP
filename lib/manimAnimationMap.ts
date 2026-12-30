@@ -63,6 +63,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'smallest-bitwise-predecessor': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.SmallestBitwisePredecessorScene })),
   'even-odd-digit-balance': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.EvenOddDigitBalanceScene })),
   'lights-to-cover-the-road': () => import('@/components/manim/scenes/Dec29AcceptedPoolScenes').then((m) => ({ default: m.LightsToCoverTheRoadScene })),
+  'twin-increasing-blocks': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.TwinIncreasingBlocksScene })),
+  'bouncing-zero-counter': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.BouncingZeroCounterScene })),
+  'ten-down-to-one': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.TenDownToOneScene })),
+  'next-all-ones-number': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.NextAllOnesNumberScene })),
+  'kth-lonely-string': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.KthLonelyStringScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

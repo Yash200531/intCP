@@ -87,6 +87,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'smallest-bitwise-predecessor': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
   'even-odd-digit-balance': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
   'lights-to-cover-the-road': () => import('@/components/animations/Dec29AcceptedPoolAnimation'),
+  'twin-increasing-blocks': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
+  'bouncing-zero-counter': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
+  'ten-down-to-one': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
+  'next-all-ones-number': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
+  'kth-lonely-string': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
 };
 
 /**

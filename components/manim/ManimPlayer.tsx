@@ -88,6 +88,11 @@ const POSTER_TIMES: Record<string, number> = {
   'smallest-bitwise-predecessor': 8.0,
   'even-odd-digit-balance': 8.0,
   'lights-to-cover-the-road': 8.0,
+  'twin-increasing-blocks': 8.0,
+  'bouncing-zero-counter': 8.0,
+  'ten-down-to-one': 8.0,
+  'next-all-ones-number': 8.0,
+  'kth-lonely-string': 8.0,
 };
 
 interface ManimPlayerProps {
