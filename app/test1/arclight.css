@@ -55,6 +55,24 @@
   --a1-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
   color-scheme: dark;
 }
+/* A stored-dark page is server-rendered with data-theme=light so the
+   server and first client render agree. The html theme class is already
+   present from next-themes, so mirror the dark palette during that tiny
+   pre-hydration window; PilotFrame syncs its data-theme in a layout effect. */
+html.dark .a1-root:not([data-theme='dark']) {
+  --a1-bg: #0c0c0d;
+  --a1-ink: #f5f4f1;
+  --a1-muted: #a3a19c;
+  --a1-surface: #171716;
+  --a1-surface-2: #1d1d1b;
+  --a1-line: #2b2b29;
+  --a1-field-base: #1c1815;
+  --a1-grid-line: rgba(255, 255, 255, 0.14);
+  --a1-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+  background-color: var(--a1-bg);
+  color: var(--a1-ink);
+  color-scheme: dark;
+}
 .a1-root *, .a1-root *::before, .a1-root *::after { box-sizing: border-box; }
 .a1-root ::selection { background: var(--a1-accent); color: #fff; }
 .a1-root a { color: inherit; }
