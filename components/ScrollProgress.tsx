@@ -2,12 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 
-interface ScrollProgressProps {
-  /** Re-measure layout changes only on the target-pair-match pilot page. */
-  observeLayout?: boolean;
-}
-
-export default function ScrollProgress({ observeLayout = false }: ScrollProgressProps) {
+export default function ScrollProgress() {
   const [progress, setProgress] = useState(0);
 
   const handleScroll = useCallback(() => {
@@ -42,12 +37,12 @@ export default function ScrollProgress({ observeLayout = false }: ScrollProgress
     requestAnimationFrame(onScroll);
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    if (observeLayout) window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 
     // The page can gain height after its first render (for example, when
     // animation or further-reading content settles). Recompute the scroll
-    // denominator on the target page when the document layout changes.
-    const resizeObserver = observeLayout && typeof ResizeObserver !== 'undefined'
+    // denominator whenever the document layout changes.
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(onScroll)
       : null;
     if (resizeObserver) {
@@ -57,14 +52,14 @@ export default function ScrollProgress({ observeLayout = false }: ScrollProgress
 
     return () => {
       window.removeEventListener('scroll', onScroll);
-      if (observeLayout) window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onScroll);
       resizeObserver?.disconnect();
     };
-  }, [handleScroll, observeLayout]);
+  }, [handleScroll]);
 
   return (
     <div
-      className={`scroll-progress${observeLayout ? ' scroll-progress--target-pair-match' : ''}`}
+      className="scroll-progress"
       style={{ width: `${progress}%` }}
       role="progressbar"
       aria-valuenow={Math.round(progress)}

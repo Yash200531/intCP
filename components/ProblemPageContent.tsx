@@ -127,7 +127,7 @@ export default function ProblemPageContent({ styleTrial = true, problem, hasAnim
 
   return (
     <>
-      <ScrollProgress observeLayout={problem.slug === 'target-pair-match'} />
+      <ScrollProgress />
 
       <div ref={trialRef} data-problem-trial={styleTrial ? problem.slug : undefined} className={`mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start justify-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px] md:py-10 xl:grid-cols-[200px_minmax(0,760px)_200px] xl:gap-8${styleTrial ? ' pp1-root' : ''}`}>
         {/* Left rail — walkthrough index (xl screens, docs-style) */}

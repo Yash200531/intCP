@@ -691,23 +691,18 @@ pre code {
 /* ----------------------------------------------------------
    SCROLL PROGRESS BAR
 ---------------------------------------------------------- */
+/* Problem pages use a floating pill (12px from the top) instead of the
+   legacy full-width nav. Keep the reading line at the viewport edge and
+   beneath the pill shell so it never cuts through the black header. */
 .scroll-progress {
   position: fixed;
-  top: var(--nav-height);
+  top: 0;
   left: 0;
   width: 0%;
   height: 3px;
   background: linear-gradient(90deg, var(--primary), var(--primary-focus));
-  z-index: 99;
-  transition: width 50ms linear;
-}
-
-/* Target Pair Match now uses a floating pill (12px from the top) instead
-   of the legacy full-width nav. Keep its reading line just below the pill
-   and beneath the pill shell so it never cuts through the black header. */
-.scroll-progress--target-pair-match {
-  top: 0;
   z-index: 39;
+  transition: width 50ms linear;
 }
 
 /* ----------------------------------------------------------
