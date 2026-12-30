@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react';
 import CoffeeNextSwitchLink from './CoffeeNextSwitchLink';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import SiteLogo from '@/components/SiteLogo';
 import { getAllProblems } from '@/lib/problems';
 
 interface CoffeeAuthShellProps {
@@ -37,14 +38,7 @@ export default function CoffeeAuthShell({
       <div className="auth-enter overflow-hidden rounded-[28px] border border-hairline bg-surface-pearl shadow-[0_32px_70px_-32px_rgba(28,20,12,0.35)] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
         {/* Brand panel — desktop only; mobile reads as one calm column. */}
         <aside className="relative hidden flex-col bg-[#c2410c] p-10 text-white lg:flex">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-black font-display text-[13px] font-bold text-white">
-              iCP
-            </span>
-            <p className="font-display text-lg font-semibold tracking-tight">
-              int<span className="text-white/70">CP</span>
-            </p>
-          </div>
+          <SiteLogo kind="wordmark" tone="white" height={34} />
 
           <h2
             style={{ color: '#ffffff' }}
@@ -89,14 +83,7 @@ export default function CoffeeAuthShell({
         <div className="relative px-6 py-8 sm:px-10 sm:py-10">
           <div className="flex items-center justify-between gap-4 lg:justify-end">
             {/* Brand row — visible below lg where the orange panel is hidden. */}
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#c2410c] font-display text-[13px] font-bold text-white">
-                iCP
-              </span>
-              <p className="font-display text-lg font-semibold tracking-tight text-ink">
-                int<span className="text-primary">CP</span>
-              </p>
-            </div>
+            <SiteLogo kind="wordmark" tone="auto" height={30} alt="" />
             {switchUsesNext ? (
               <Suspense
                 fallback={

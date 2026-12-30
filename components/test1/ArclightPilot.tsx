@@ -18,7 +18,6 @@ import {
 import {
   ACCENTS,
   Avatar,
-  LogoMark,
   MARQUEE_ROWS,
   QUOTE_LINES,
   type AccentId,
@@ -40,6 +39,7 @@ import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
 import { useThemeShift } from '@/components/pilots/useThemeShift';
 import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
+import SiteLogo from '@/components/SiteLogo';
 
 type Props = {
   picks: PilotProblem[];
@@ -502,7 +502,7 @@ export default function ArclightPilot({
         <div className="a1-wrap">
           <div className="a1-footer-grid">
             <div className="a1-footer-brand">
-              <span className="a1-brand" style={{ marginRight: 0 }}><LogoMark size={26} /> intCP</span>
+              <SiteLogo kind="lockup" tone="auto" height={40} />
               <p>Coding walkthroughs for people who like the final say — thought processes, not solutions.</p>
             </div>
             <nav className="a1-footer-col" aria-label="Product">

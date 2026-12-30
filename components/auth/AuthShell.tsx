@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { BookOpenText, Clapperboard, Compass } from 'lucide-react';
+import SiteLogo from '@/components/SiteLogo';
 
 interface AuthShellProps {
   eyebrow?: string;
@@ -43,14 +44,7 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
             backgroundSize: '22px 22px, 100% 100%',
           }}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display text-[13px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(194,65,12,0.8)]">
-              iCP
-            </span>
-            <p className="font-display text-lg font-semibold tracking-tight">
-              int<span className="text-primary-on-dark">CP</span>
-            </p>
-          </div>
+          <SiteLogo kind="wordmark" tone="white" height={34} alt="" />
           <h2
             style={{ color: 'var(--on-dark)' }}
             className="mt-12 font-display text-[34px] font-semibold leading-[1.15] tracking-tight text-on-dark"
@@ -96,13 +90,8 @@ export default function AuthShell({ eyebrow, title, description, children }: Aut
             style={{ boxShadow: '0 28px 60px -28px rgba(28,20,12,0.28)' }}
           >
             {/* Brand row — visible below lg where the side panel is hidden. */}
-            <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display text-[13px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(194,65,12,0.8)]">
-                iCP
-              </span>
-              <p className="font-display text-lg font-semibold tracking-tight text-ink">
-                int<span className="text-primary">CP</span>
-              </p>
+            <div className="mb-6 lg:hidden">
+              <SiteLogo kind="wordmark" tone="auto" height={30} alt="" />
             </div>
             {eyebrow ? <p className="font-mono text-xs font-medium tracking-wide text-primary">{eyebrow}</p> : null}
             <h1 className="mt-2 font-display text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">

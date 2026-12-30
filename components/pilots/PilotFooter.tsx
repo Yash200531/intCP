@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, Mail } from 'lucide-react';
-import { LogoMark } from '@/components/test1/pilotData';
+import SiteLogo from '@/components/SiteLogo';
 
 /**
  * Dynamic pilot footer shared by the /test1-theme pilot pages
@@ -17,7 +17,7 @@ export default function PilotFooter() {
       <div className="a1-wrap">
         <div className="a1-footer-grid">
           <div className="a1-footer-brand">
-            <span className="a1-brand" style={{ marginRight: 0 }}><LogoMark size={26} /> intCP</span>
+            <SiteLogo kind="lockup" tone="auto" height={40} />
             <p>Coding walkthroughs for people who like the final say — thought processes, not solutions.</p>
           </div>
           <nav className="a1-footer-col" aria-label="Product">

@@ -83,15 +83,6 @@ export function Avatar({ name, className = '', style }: { name: string; classNam
   );
 }
 
-export function LogoMark({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size * 0.72} viewBox="0 0 24 18" fill="none" aria-hidden="true">
-      <path d="M2.5 15.5 A9.5 9.5 0 0 1 21.5 15.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="12" cy="15.5" r="2.6" fill="var(--a1-accent)" />
-    </svg>
-  );
-}
-
 export const QUOTE_LINES: Record<string, string> = {
   'two-pointers': '“Two ends walk towards each other until the answer has nowhere left to hide.”',
   'sliding-window': '“Keep a window that is always valid, and let the right edge do the asking.”',

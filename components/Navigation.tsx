@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import ThemeToggle from '@/components/ThemeToggle';
+import SiteLogo from '@/components/SiteLogo';
 import HeaderAnnouncements from '@/components/HeaderAnnouncements';
 import StaggeredMenu from '@/components/reactbits/StaggeredMenu';
 import { useSession } from '@/components/auth/useSession';
@@ -173,8 +174,7 @@ export default function Navigation() {
           aria-label="intCP home"
           className="shrink-0 rounded-md font-display text-[15px] font-semibold tracking-tight text-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <span>int</span>
-          <span className="text-primary">CP</span>
+          <SiteLogo kind="wordmark" tone="auto" height={28} alt="" />
         </Link>
 
         {/* Auth state + theme toggle + StaggeredMenu toggle (all breakpoints).

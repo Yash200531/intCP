@@ -18,7 +18,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, Menu } from 'lucide-react';
 import { useSession } from '@/components/auth/useSession';
 import { authClient } from '@/lib/auth-client';
-import { LogoMark } from '@/components/test1/pilotData';
+import SiteLogo from '@/components/SiteLogo';
 import HeaderAnnouncements from '@/components/HeaderAnnouncements';
 
 const PILOT_LINKS = [
@@ -124,7 +124,7 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
           aria-label="intCP home"
           aria-current={activeHref === '/' ? 'page' : undefined}
         >
-          <LogoMark /> intCP
+          <SiteLogo kind="wordmark" tone="white" height={30} alt="" />
         </Link>
         <span className="a1-pill-announce">
           <HeaderAnnouncements

@@ -2,8 +2,8 @@
 
 /* Footer intCP logo (v4): a quiet scroll-into-view reveal plus a
    one-time white shine sweep as it enters, and the same sweep on
-   hover. Brand colours stay exactly as before (ink "int", primary
-   orange "CP"); the sweep is a translucent white gradient — subtle
+   hover. Brand artwork is the shared SiteLogo lockup; the sweep is a
+   translucent white gradient — subtle
    in both themes. Transform/opacity only, content box never
    changes, so there is no layout shift. Content renders fully
    visible without JS and under prefers-reduced-motion (the hidden
@@ -13,6 +13,7 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import styles from './FooterLogo.module.css';
+import SiteLogo from '@/components/SiteLogo';
 
 export default function FooterLogo() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -38,8 +39,7 @@ export default function FooterLogo() {
 
   return (
     <span ref={ref} data-footer-logo className={styles.logo}>
-      <span>int</span>
-      <span className="text-primary">CP</span>
+      <SiteLogo kind="lockup" tone="auto" height={30} />
     </span>
   );
 }
