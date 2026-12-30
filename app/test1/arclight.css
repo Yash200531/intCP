@@ -792,3 +792,27 @@ html.dark .a1-root:not([data-theme='dark']) {
 .intcp-auth-page a.text-ink:hover { color: var(--a1-accent-ink); }
 .intcp-auth-page a.text-primary { color: var(--a1-accent-ink); }
 .intcp-auth-page a.text-primary:hover { color: var(--a1-accent); }
+
+/* Dark auth fields and links need contrast against the coffee form panel. */
+.a1-root.intcp-auth-page[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
+  background-color: #2b2825 !important;
+  color: #f5f4f1 !important;
+  border-color: #62574d;
+}
+.a1-root.intcp-auth-page[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='hidden'])::placeholder {
+  color: #c9bbb0 !important;
+  opacity: 1;
+}
+.a1-root.intcp-auth-page[data-theme='dark'] a.text-ink { color: #f5f4f1 !important; }
+.a1-root.intcp-auth-page[data-theme='dark'] a.text-primary { color: #ff9a68 !important; }
+html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
+  background-color: #2b2825 !important;
+  color: #f5f4f1 !important;
+  border-color: #62574d;
+}
+html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='hidden'])::placeholder {
+  color: #c9bbb0 !important;
+  opacity: 1;
+}
+html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-ink { color: #f5f4f1 !important; }
+html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-primary { color: #ff9a68 !important; }
