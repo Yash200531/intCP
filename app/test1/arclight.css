@@ -816,3 +816,16 @@ html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) input:not([type='che
 }
 html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-ink { color: #f5f4f1 !important; }
 html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-primary { color: #ff9a68 !important; }
+
+/* Walkthrough pill header host (/problems/[slug]): a thin .a1-root
+   wrapper so the shared pill CSS applies, kept transparent so the
+   walkthrough page background shows around the floating pill. The
+   sticky pill shell still reserves its in-flow height; the pp1 rails
+   (sticky top 72px) clear the pill bottom (12 + 52 = 64px). */
+.a1-root.intcp-problem-pill-host {
+  background: transparent;
+  overflow-x: visible;
+}
+html.dark .a1-root.intcp-problem-pill-host:not([data-theme='dark']) {
+  background-color: transparent;
+}

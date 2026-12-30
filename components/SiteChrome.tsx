@@ -11,19 +11,24 @@ import { useEffect, useState, type ReactNode } from "react";
  * subpaths. `hideOnExactPaths` skips it only on exact path matches — used
  * for the default pages that now render the shared black pill header and
  * dynamic pilot footer themselves (/, /problems, /manim, /collections,
- * /yours): exact matching keeps the old header/footer on walkthrough
- * pages under /problems/[slug], which keep their judged theme.
+ * /yours). `hideOnProblemSlugPaths` additionally skips the wrapped chrome
+ * on walkthrough pages (/problems/[slug]) — used for the old Navigation
+ * header only, which those pages replace with the shared pill header;
+ * their footer stays untouched.
  */
 export default function SiteChrome({
   children,
   hideOnPaths,
   hideOnExactPaths,
+  hideOnProblemSlugPaths = false,
   hideWhenErrorPage = false,
 }: {
   children: ReactNode;
   hideOnPaths?: readonly string[];
   /** Exact routes where this chrome is skipped (no subpath matching). */
   hideOnExactPaths?: readonly string[];
+  /** Skip on walkthrough pages (/problems/[slug], one slug segment). */
+  hideOnProblemSlugPaths?: boolean;
   /** Remove layout chrome on framework 404/403 screens after hydration. */
   hideWhenErrorPage?: boolean;
 }) {
@@ -47,6 +52,12 @@ export default function SiteChrome({
   )
     return null;
   if (hideOnExactPaths && pathname && hideOnExactPaths.includes(pathname))
+    return null;
+  if (
+    hideOnProblemSlugPaths &&
+    pathname &&
+    /^\/problems\/[^/]+\/?$/.test(pathname)
+  )
     return null;
   return <>{children}</>;
 }

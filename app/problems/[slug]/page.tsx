@@ -1,10 +1,19 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { Geist } from 'next/font/google';
 import { getProblemBySlug, getAllProblems } from '@/lib/problems';
 import { hasAnimationComponent } from '@/lib/animationMap';
 import { getManimByProblemSlug } from '@/lib/manim';
 import ProblemPageContent from '@/components/ProblemPageContent';
+import ProblemPillHeader from '@/components/pilots/ProblemPillHeader';
 import '@/components/problemPageTrial.css';
+import '@/app/test1/arclight.css';
+
+const geist = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist-a1',
+  display: 'swap',
+});
 
 // Generate static params for all 9 problem pages (SSG)
 export async function generateStaticParams() {
@@ -65,6 +74,8 @@ export default async function ProblemDetailPage({
     p ? { slug: p.slug, title: p.title, number: p.number, tags: p.tags } : undefined;
 
   return (
+    <div className={geist.variable}>
+      <ProblemPillHeader />
     <ProblemPageContent
       problem={problem}
       hasAnimation={hasAnimation}
@@ -78,5 +89,6 @@ export default async function ProblemDetailPage({
         tags: p.tags,
       }))}
     />
+    </div>
   );
 }
