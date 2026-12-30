@@ -174,7 +174,7 @@ export default function Navigation() {
           aria-label="intCP home"
           className="shrink-0 rounded-md font-display text-[15px] font-semibold tracking-tight text-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <SiteLogo kind="wordmark" tone="auto" height={32} alt="" />
+          <SiteLogo kind="wordmark" tone="auto" height={28} alt="" />
         </Link>
 
         {/* Auth state + theme toggle + StaggeredMenu toggle (all breakpoints).

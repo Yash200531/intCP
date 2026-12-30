@@ -38,7 +38,7 @@ export default function CoffeeAuthShell({
       <div className="auth-enter overflow-hidden rounded-[28px] border border-hairline bg-surface-pearl shadow-[0_32px_70px_-32px_rgba(28,20,12,0.35)] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
         {/* Brand panel — desktop only; mobile reads as one calm column. */}
         <aside className="relative hidden flex-col bg-[#c2410c] p-10 text-white lg:flex">
-          <SiteLogo kind="wordmark" tone="white" height={36} />
+          <SiteLogo kind="wordmark" tone="white" height={34} />
 
           <h2
             style={{ color: '#ffffff' }}
@@ -83,7 +83,7 @@ export default function CoffeeAuthShell({
         <div className="relative px-6 py-8 sm:px-10 sm:py-10">
           <div className="flex items-center justify-between gap-4 lg:justify-end">
             {/* Brand row — visible below lg where the orange panel is hidden. */}
-            <SiteLogo kind="wordmark" tone="auto" height={34} alt="" />
+            <SiteLogo kind="wordmark" tone="auto" height={30} alt="" />
             {switchUsesNext ? (
               <Suspense
                 fallback={
