@@ -10,6 +10,11 @@ on:
         type: choice
         options: [none, dry, send]
         default: none
+      welcome_logs:
+        description: "Read-only welcome mail log check after deploy (DB rows + VM journal welcome lines; sends nothing)"
+        type: choice
+        options: [none, check]
+        default: none
 
 jobs:
   deploy:
@@ -94,3 +99,8 @@ jobs:
         if: ${{ inputs.resend_welcome == 'dry' || inputs.resend_welcome == 'send' }}
         run: |
           ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && sudo -u www-data env HOME=/var/www RESEND_WELCOME_MODE='${{ inputs.resend_welcome }}' node scripts/resend-revised-welcome.mjs"
+
+      - name: Welcome mail logs (manual dispatch only, read-only)
+        if: ${{ inputs.welcome_logs == 'check' }}
+        run: |
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && sudo -u www-data env HOME=/var/www node scripts/welcome-logs.mjs; echo '---VM JOURNAL today welcome---'; sudo journalctl --since today --no-pager 2>/dev/null | grep -i welcome || true; echo '---VM JOURNAL Dec25-now welcome/EENVELOPE---'; sudo journalctl --since '2026-12-25 00:00:00 UTC' --no-pager 2>/dev/null | grep -iE 'welcome|EENVELOPE' || true; echo '---VM JOURNAL first entry since Dec25---'; sudo journalctl --since '2026-12-25 00:00:00 UTC' --no-pager -o short-iso 2>/dev/null | head -n 1 || true"
