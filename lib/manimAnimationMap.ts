@@ -68,6 +68,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'ten-down-to-one': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.TenDownToOneScene })),
   'next-all-ones-number': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.NextAllOnesNumberScene })),
   'kth-lonely-string': () => import('@/components/manim/scenes/Dec30AcceptedPoolScenes').then((m) => ({ default: m.KthLonelyStringScene })),
+  'distinct-layers-down-to-k': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.DistinctLayersDownToKScene })),
+  'hop-around-the-circle': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.HopAroundTheCircleScene })),
+  'slowest-button-press': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.SlowestButtonPressScene })),
+  'middle-counts-double': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.MiddleCountsDoubleScene })),
+  'star-center-in-two-edges': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.StarCenterInTwoEdgesScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

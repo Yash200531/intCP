@@ -92,6 +92,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'ten-down-to-one': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
   'next-all-ones-number': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
   'kth-lonely-string': () => import('@/components/animations/Dec30AcceptedPoolAnimation'),
+  'distinct-layers-down-to-k': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
+  'hop-around-the-circle': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
+  'slowest-button-press': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
+  'middle-counts-double': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
+  'star-center-in-two-edges': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
 };
 
 /**

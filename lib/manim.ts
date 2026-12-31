@@ -99,6 +99,11 @@ export const MANIM_TOPICS: ManimTopic[] = [
     name: 'Bit Manipulation',
     description: 'Read a number in binary and count its 1 bits; that count decides what enters the answer.',
   },
+  {
+    id: 'graphs',
+    name: 'Graphs',
+    description: 'Nodes and edges you can see: who is shared, who is connected, and what two edges already prove.',
+  },
 ];
 
 export const MANIM_ANIMATIONS: ManimAnimation[] = [
@@ -565,6 +570,51 @@ export const MANIM_ANIMATIONS: ManimAnimation[] = [
     description: 'Counts d=1, b=2, c=2, a=1: scanning in order, d is first distinct and a is the second.',
     problemSlug: 'kth-lonely-string',
     sourceFile: 'kth_lonely_string.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'distinct-layers-down-to-k',
+    title: 'Distinct Layers Down to K',
+    topic: 'frequency-greedy',
+    description: 'Distinct above k are 5 and 4: peel 5 to 4, then everything to 2 — two operations.',
+    problemSlug: 'distinct-layers-down-to-k',
+    sourceFile: 'distinct_layers_down_to_k.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'hop-around-the-circle',
+    title: 'Hop Around the Circle',
+    topic: 'operation-simulation',
+    description: 'Hop 3 right, 2 left wrapping, 1 right, 1 right wrapping: the circle gives [1,1,1,3].',
+    problemSlug: 'hop-around-the-circle',
+    sourceFile: 'hop_around_the_circle.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'slowest-button-press',
+    title: 'Slowest Button Press',
+    topic: 'arrays-two-pointers',
+    description: 'Gaps 2, 3, 4, 6: button 1 again at 15-9 = 6 is the press that took longest.',
+    problemSlug: 'slowest-button-press',
+    sourceFile: 'slowest_button_press.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'middle-counts-double',
+    title: 'The Middle Counts Double',
+    topic: 'arrays-two-pointers',
+    description: 'Windows [1,2,1] and [2,1,4] fail doubled; [1,4,1] doubles its ends to exactly 4.',
+    problemSlug: 'middle-counts-double',
+    sourceFile: 'middle_counts_double.py',
+    durationSeconds: 11.8,
+  },
+  {
+    id: 'star-center-in-two-edges',
+    title: 'Star Center in Two Edges',
+    topic: 'graphs',
+    description: 'Edges [1,2] and [2,3] share only node 2: the shared node of two edges is the center.',
+    problemSlug: 'star-center-in-two-edges',
+    sourceFile: 'star_center_in_two_edges.py',
     durationSeconds: 11.8,
   },
 ];

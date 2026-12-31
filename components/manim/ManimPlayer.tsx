@@ -93,6 +93,11 @@ const POSTER_TIMES: Record<string, number> = {
   'ten-down-to-one': 8.0,
   'next-all-ones-number': 8.0,
   'kth-lonely-string': 8.0,
+  'distinct-layers-down-to-k': 8.0,
+  'hop-around-the-circle': 8.0,
+  'slowest-button-press': 8.0,
+  'middle-counts-double': 8.0,
+  'star-center-in-two-edges': 8.0,
 };
 
 interface ManimPlayerProps {
