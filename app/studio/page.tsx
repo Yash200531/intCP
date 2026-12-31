@@ -10,7 +10,7 @@ import './studio.css';
 export const metadata: Metadata = {
   title: 'Studio — intCP',
   description:
-    'Manim Studio: edit a scene template with your own numbers and watch it animate live in your browser.',
+    'Manim Studio: write full Manim-style scenes and watch them render live in your browser.',
   robots: { index: false, follow: false },
 };
 

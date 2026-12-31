@@ -12,12 +12,12 @@ export type StudioTemplateId =
   | 'fade-slide'
   | 'grow-shrink'
   | 'write-title'
-  | 'bent-pencil';
+  | 'bent-pencil'
+  | 'custom';
 
 export interface StudioTemplate {
   id: StudioTemplateId;
   name: string;
-  blurb: string;
   defaultCode: string;
 }
 
@@ -25,7 +25,6 @@ export const STUDIO_TEMPLATES: StudioTemplate[] = [
   {
     id: 'shape-transform',
     name: 'Shape Transformation',
-    blurb: 'Create a circle, then Transform it into a square and a triangle.',
     defaultCode: `from manim import *
 
 class ShapeTransformation(Scene):
@@ -42,7 +41,6 @@ class ShapeTransformation(Scene):
   {
     id: 'fade-slide',
     name: 'Fade & Slide',
-    blurb: 'Fade a box in, write a label, slide and recolour with .animate.',
     defaultCode: `from manim import *
 
 class FadeAndSlide(Scene):
@@ -60,7 +58,6 @@ class FadeAndSlide(Scene):
   {
     id: 'grow-shrink',
     name: 'Grow & Shrink',
-    blurb: 'Grow a dot from the centre, draw a ring, then scale and recolour.',
     defaultCode: `from manim import *
 
 class GrowAndShrink(Scene):
@@ -76,7 +73,6 @@ class GrowAndShrink(Scene):
   {
     id: 'write-title',
     name: 'Write Title',
-    blurb: 'Draw a frame, write the title, then tint the fill.',
     defaultCode: `from manim import *
 
 class WriteTitle(Scene):
@@ -91,7 +87,6 @@ class WriteTitle(Scene):
   {
     id: 'bent-pencil',
     name: 'Bent Pencil',
-    blurb: 'Full custom scene: helpers, phases, waits — write the whole program, then Run.',
     defaultCode: `from manim import *
 import numpy as np
 
@@ -332,22 +327,23 @@ class BentPencilRefraction(Scene):
         eye_grp.move_to(position)
         return eye_grp`,
   },
+  {
+    id: 'custom',
+    name: 'Custom',
+    defaultCode: `from manim import *
+
+class CustomScene(Scene):
+    def construct(self):
+        circle = Circle(color=BLUE)
+        self.play(Create(circle))
+        self.wait(1)`,
+  },
 ];
 
 export function getStudioTemplate(id: StudioTemplateId): StudioTemplate {
   return STUDIO_TEMPLATES.find((t) => t.id === id) ?? STUDIO_TEMPLATES[0];
 }
 
-export const SUPPORTED_SYNTAX = [
-  'Write a complete program: a class YourScene(Scene) with def construct(self):',
-  'Helper methods with def name(self, ...):, loops, if/else, tuple returns and self.* storage all work.',
-  'Shapes: Circle, Square, Rectangle, Triangle, RegularPolygon, Ellipse, Dot, Line, DashedLine, Arrow, Polygon, VMobject, Text, MathTex (rendered as text), VGroup, Angle.',
-  'Move shapes with .scale(), .shift(), .move_to(), .rotate(), .next_to(), .to_edge() and .animate.',
-  'Animate with self.play(Create(...), FadeIn(...), FadeOut(...), Write(...), Transform(a, b), run_time=...) and self.wait(...).',
-  'numpy-lite: np.array([x, y, 0]) vectors, np.random.seed/rand, np.arctan2, normalize(), RIGHT/UP/LEFT/DOWN, PI.',
-  'Limits: 400 shapes, 160 steps, 240s total, run_time up to 30s and wait up to 60s, so playback never lags.',
-  'Anything else fails with a plain line-numbered message instead of a frozen page.',
-];
 
 export type ShapeKind =
   | 'circle' | 'square' | 'rectangle' | 'triangle' | 'polygon'

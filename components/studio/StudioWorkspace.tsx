@@ -4,15 +4,15 @@
  * /studio — Manim Studio for intCP, full-space workspace: toolbar with
  * the scene name, template tabs, ratio and the orange Run pill; a
  * line-numbered code editor (left) holding a complete Manim-style
- * program; and a player column (right) with description, the shared
- * Manim-style controls and subset tips. The code is parsed by the
+ * program (every template, incl. Custom, freely editable) and a
+ * player column (right). No explanatory copy: toolbar, editor,
+ * player, error line only. The code is parsed by the
  * restricted parser in studioLogic.ts — no Python runs, nothing is
  * uploaded, rendering is the existing client SVG Stage.
  */
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, Clapperboard, Code2, Moon, Play, RotateCcw, Sun } from 'lucide-react';
+import { Clapperboard, Moon, Play, Sun } from 'lucide-react';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
@@ -22,7 +22,6 @@ import StudioScene from './StudioScene';
 import StudioPlayer from './StudioPlayer';
 import {
   STUDIO_TEMPLATES,
-  SUPPORTED_SYNTAX,
   getStudioTemplate,
   parseStudioCode,
   type StudioProgram,
@@ -107,15 +106,12 @@ export default function StudioWorkspace() {
           <PilotHoloBackdrop dark={dark} accent="ember" variation={4} soft />
         </div>
 
+
         <header className="studio-head">
-          <span className="a1-eyebrow">
-            <span className="a1-eyebrow-new">Studio</span> /studio — write the whole scene
-          </span>
-          <h1 className="a1-h1 studio-h1">Manim Studio</h1>
-          <p className="studio-sub">
-            Write a full Manim-style scene, hit Run, and watch it animate with your code —
-            drawn live in your browser. No server rendering, nothing uploads.
-          </p>
+          <h1 className="studio-h1">
+            <span>int</span><span className="studio-title-accent">CP</span> Studio
+          </h1>
+          <p className="studio-sub">We render entirely in your browser.</p>
         </header>
 
         <section className="studio-panel" aria-label="Manim Studio editor and player">
@@ -166,7 +162,6 @@ export default function StudioWorkspace() {
                 <span className="studio-pane-title">
                   <Clapperboard size={15} aria-hidden="true" /> {template.name} scene code
                 </span>
-                <span className="studio-pane-note">parsed safely — nothing runs</span>
               </div>
               <label className="sr-only" htmlFor="studio-code">
                 Manim scene code for {template.name}
@@ -183,11 +178,12 @@ export default function StudioWorkspace() {
                   value={code}
                   onChange={(event) => onCodeChange(event.target.value)}
                   onScroll={(event) => onEditorScroll(event.currentTarget.scrollTop)}
+                  placeholder="from manim import * ..."
                   spellCheck={false}
                   autoCapitalize="off"
                   autoCorrect="off"
                   rows={18}
-                  aria-describedby="studio-code-hint studio-code-error"
+                  aria-describedby={error ? 'studio-code-error' : undefined}
                 />
               </div>
               {error && (
@@ -195,21 +191,6 @@ export default function StudioWorkspace() {
                   {error}
                 </p>
               )}
-              <div id="studio-code-hint" className="studio-hint">
-                <p className="studio-hint-title">{template.blurb}</p>
-                <p className="studio-hint-sub">Supported subset:</p>
-                <ul>
-                  {SUPPORTED_SYNTAX.map((line) => (
-                    <li key={line}>
-                      <code>{line}</code>
-                    </li>
-                  ))}
-                </ul>
-                <p className="studio-hint-note">
-                  Rewrite any line — shapes, positions, colours, timings — then Run scene.
-                  Unsupported lines stop with a plain error and the page stays put.
-                </p>
-              </div>
             </div>
 
             <div className="studio-player-pane">
@@ -229,7 +210,6 @@ export default function StudioWorkspace() {
                   <span className="studio-speed-val">{rate.toFixed(2).replace(/\.?0+$/, '')}×</span>
                 </label>
               </div>
-              <p className="studio-desc">{template.blurb}</p>
               <StudioPlayer
                 key={resetId}
                 title={program.title}
@@ -239,44 +219,11 @@ export default function StudioWorkspace() {
                 aspect={ratio}
                 render={(t) => <StudioScene program={program} time={t} />}
               />
-              <p className="studio-player-note">
-                Play, scrub the timeline, replay or go fullscreen — the controls sit below the
-                stage and never cover the animation.
-              </p>
 
-              <div className="studio-tips" aria-label="Studio tips">
-                <div className="studio-tip">
-                  <span className="studio-tip-ic"><Code2 size={16} aria-hidden="true" /></span>
-                  <span>
-                    <strong>Write Manim Code</strong>
-                    <small>Full scene programs with the supported shapes and animations listed left.</small>
-                  </span>
-                </div>
-                <div className="studio-tip">
-                  <span className="studio-tip-ic"><Play size={16} aria-hidden="true" /></span>
-                  <span>
-                    <strong>Run Animation</strong>
-                    <small>Hit Run scene and the parser draws your program live in the player — no server render.</small>
-                  </span>
-                </div>
-                <div className="studio-tip">
-                  <span className="studio-tip-ic"><RotateCcw size={16} aria-hidden="true" /></span>
-                  <span>
-                    <strong>Iterate Quickly</strong>
-                    <small>Change a line, fix the error if one shows, and re-run — each template keeps your edits.</small>
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
         </section>
 
-        <p className="studio-more">
-          Want the finished animations?{' '}
-          <Link href="/manim">
-            Browse Scenes <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-        </p>
       </div>
 
       <PilotFooter />
