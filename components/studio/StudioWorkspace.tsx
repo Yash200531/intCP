@@ -96,7 +96,9 @@ export default function StudioWorkspace() {
   );
 
   const onEditorScroll = useCallback((top: number) => {
-    if (gutterRef.current) gutterRef.current.scrollTop = top;
+    // Gutter is overflow:hidden at fixed height; only the inner transform
+    // moves the numbers. Setting gutter.scrollTop too would double-apply.
+    if (gutterRef.current) gutterRef.current.scrollTop = 0;
     if (gutterInnerRef.current) {
       gutterInnerRef.current.style.transform = `translateY(${-top}px)`;
     }
