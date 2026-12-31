@@ -846,11 +846,11 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     );
                   })}
                 </div>
-                {!isAdmin && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT ? (
+                {!isAdmin && detail.status !== 'resolved' && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT ? (
                   <div role="status" className="border-t border-hairline bg-amber-500/10 px-4 py-2.5 text-sm text-ink">
                     You have sent 2 messages and we are waiting for our reply. You can send more once we reply.
                   </div>
-                ) : !isAdmin && detail.userMessagesSinceAdminReply === 1 ? (
+                ) : !isAdmin && detail.status !== 'resolved' && detail.userMessagesSinceAdminReply === 1 ? (
                   <p className="m-0 border-t border-hairline px-4 py-2 text-xs text-ink-muted-80">
                     1 of 2 messages sent until we reply.
                   </p>
@@ -956,6 +956,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     )}
                   </div>
                 ) : null}
+                {!isAdmin && detail.status === 'resolved' ? null : (
                 <div className="border-t border-hairline bg-canvas-parchment/50 p-3 sm:p-4">
                   <GhostComposer
                     key={detail.id}
@@ -971,6 +972,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     disabledMessage="Waiting for our reply - you can send more once we reply."
                   />
                 </div>
+                )}
               </>
             ) : (
               <p className="m-0 px-4 py-8 text-center text-sm text-ink-muted-80">

@@ -646,6 +646,15 @@ export async function postUserMessage(
       return null;
     }
     threadRow = row;
+    // A resolved thread is closed for user messaging (rating stays
+    // allowed via rateUserThread). Reject here, inside the row-locked
+    // transaction, so a direct POST cannot slip a message through.
+    if (String(row.status ?? "open") === "resolved") {
+      throw new SupportError(
+        "This issue is resolved, so it is closed for new messages. You can still rate this support.",
+        409,
+      );
+    }
     const body = cleanBody(rawBody);
     await enforceSendCap(client, user.id);
     await enforceUserMessageLimit(client, threadId);
@@ -654,7 +663,7 @@ export async function postUserMessage(
       [randomUUID(), threadId, user.id, body],
     );
     await client.query(
-      "update \"supportThread\" set \"updatedAt\" = now(), \"userReadAt\" = now(), status = case when status = 'resolved' then 'open' else status end where id = $1",
+      "update \"supportThread\" set \"updatedAt\" = now(), \"userReadAt\" = now() where id = $1",
       [threadId],
     );
     await client.query("commit");

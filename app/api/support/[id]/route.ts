@@ -13,8 +13,8 @@ import {
 /**
  * GET /api/support/[id]  - one of the signed-in user's own threads.
  *   Opening it marks it read for the user. Other users' threads 404.
- * POST /api/support/[id] { body } - append a user message (reopens the
- *   thread if it was resolved). At most 2 user messages may be sent since
+ * POST /api/support/[id] { body } - append a user message. Resolved
+ *   threads are closed for messaging (409; rating only). At most 2 user messages may be sent since
  *   the last admin reply (enforced in lib/inbox.ts).
  * POST /api/support/[id] { action: "rate", rating } - owner star rating,
  *   resolved threads only, integer 1-5, latest wins.
