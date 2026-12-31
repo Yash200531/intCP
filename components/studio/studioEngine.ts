@@ -14,7 +14,7 @@ import {
 } from './studioPy';
 import {
   Vec, COLORS, resolveColor, defaultSpec, clonePlaced, cloneMob, assignMob,
-  bboxOf, centerOf, applyShift, applyScale, applyMoveTo, applyRotate,
+  bboxOf, centerOf, applyShift, applyScale, applyStretch, applyMoveTo, applyRotate,
   applyToEdge, applyToCorner, applyNextTo, prettyTex,
   type Mob, type BBox,
 } from './studioMobs';
@@ -39,12 +39,23 @@ interface BoundMethod { __bound: true; inst: UserInstance; fn: UserFunction }
 interface AnimValue { __anim: true; kind: ActionKind; target: Mob; targetState?: Mob; shiftX: number; shiftY: number }
 interface AnimateBuilder { __animate: true; target: Mob; state: Mob }
 interface ModuleObj { __mod: true; name: string }
-interface CameraObj { __camera: true; background_color: string }
+interface CameraObj {
+  __camera: true; background_color: string;
+  frame_width: number; frame_height: number; frame: Mob;
+  extra: Map<string, Value>;
+}
+interface ConfigObj { __config: true; values: Map<string, Value> }
+interface LambdaValue { __lambda: true; params: Param[]; body: Expr; env: Env; line: number }
+interface LaggedValue { __lagged: true; anims: Value[] }
+interface TrackerObj { __tracker: true; value: number }
+interface TrackerAnimate { __trackerAnimate: true; tracker: TrackerObj }
+interface TrackerAnimValue { __trackerAnim: true; tracker: TrackerObj; value: number; delta?: number }
 type MapVal = Map<Value, Value>;
 type Value =
   | number | string | boolean | null | Vec | Mob | Value[] | MapVal
   | UserClass | UserInstance | UserFunction | NativeFn | BoundMethod
-  | AnimValue | AnimateBuilder | ModuleObj | CameraObj;
+  | AnimValue | AnimateBuilder | ModuleObj | CameraObj | ConfigObj | LambdaValue | LaggedValue
+  | TrackerObj | TrackerAnimate | TrackerAnimValue;
 
 class Env {
   vars = new Map<string, Value>();
@@ -107,6 +118,9 @@ function describe(v: Value): string {
   if (Array.isArray(v)) return 'a list';
   if (typeof v === 'string') return 'text';
   if (typeof v === 'number') return 'a number';
+  if (typeof v === 'object' && '__config' in (v as object)) return 'config';
+  if (typeof v === 'object' && '__lambda' in (v as object)) return 'a lambda';
+  if (typeof v === 'object' && '__lagged' in (v as object)) return 'a lagged animation';
   return 'that value';
 }
 
@@ -122,6 +136,7 @@ class Interpreter {
   depth = 0;
   sceneClass: UserClass | null = null;
   rngState = 123456789;
+  configObj: ConfigObj = { __config: true, values: new Map() };
 
   constructor() { this.buildGlobals(); }
 
@@ -150,7 +165,20 @@ class Interpreter {
       x: 0, y: 0, scale: 1, opacity: 1, rot: 0,
     };
   }
+  refreshRedraw(mob: Mob, line: number): boolean {
+    const fn = mob.redrawFn as Value | undefined;
+    if (fn === undefined) return false;
+    const result = this.callValue(fn, [], new Map(), line, 'always_redraw');
+    if (!isMob(result)) failAt(line, 'always_redraw function must return a shape.');
+    assignMob(mob, cloneMob(result as Mob));
+    return true;
+  }
   snapshot(): PlacedObject[] {
+    for (const mob of this.scene.values()) {
+      if (mob.redrawFn !== undefined) {
+        try { this.refreshRedraw(mob, 1); } catch { /* keep last good frame */ }
+      }
+    }
     return [...this.scene.values()].map(clonePlaced);
   }
   commitStep(duration: number, actions: StepAction[], before: PlacedObject[], after: PlacedObject[]): void {
@@ -170,7 +198,8 @@ class Interpreter {
 
   execStmt(s: Stmt, env: Env): void {
     switch (s.t) {
-      case 'import': case 'pass': return;
+      case 'pass': return;
+      case 'import': this.execImport(s, env); return;
       case 'break': throw new BreakSignal();
       case 'continue': throw new ContinueSignal();
       case 'expr': this.evalExpr(s.e, env); return;
@@ -201,6 +230,13 @@ class Interpreter {
         return;
       case 'class': {
         const methods = new Map<string, UserFunction>();
+        for (const baseName of s.bases ?? []) {
+          const short = baseName.trim().split('.').pop() ?? '';
+          const bv = env.get(short);
+          if (typeof bv === 'object' && bv !== null && '__cls' in bv) {
+            for (const [mn, mf] of (bv as UserClass).methods) methods.set(mn, mf);
+          }
+        }
         for (const bs of s.body) {
           if (bs.t === 'def') {
             methods.set(bs.name, { __ufn: true, name: bs.name, params: bs.params, body: bs.body, env });
@@ -247,6 +283,34 @@ class Interpreter {
       }
     }
   }
+  execImport(s: Extract<Stmt, { t: 'import' }>, env: Env): void {
+    const modName = (s.module ?? '').split('.')[0];
+    if (s.star) {
+      if (modName === 'math') {
+        for (const fn of ['sin', 'cos', 'tan', 'sqrt', 'exp', 'log', 'floor', 'ceil', 'fabs', 'radians', 'degrees']) {
+          try { env.setLocal(fn, this.moduleAttr({ __mod: true, name: 'math' }, fn, s.line)); } catch { /* name filled by the module */ }
+        }
+      }
+      return; // manimlib * etc: the globals already provide the names
+    }
+    if (s.names) {
+      for (const nm of s.names) {
+        if (modName === 'math' || modName === 'numpy') {
+          try {
+            env.setLocal(nm.alias, this.moduleAttr(
+              { __mod: true, name: modName === 'math' ? 'math' : 'np' }, nm.name, s.line));
+          } catch { /* unknown name: leave undefined so the error names it */ }
+        } else {
+          const v = this.globals.get(nm.name);
+          if (v !== undefined) env.setLocal(nm.alias, v);
+        }
+      }
+      return;
+    }
+    if (modName === 'math') env.setLocal(s.alias ?? 'math', { __mod: true, name: 'math' } as ModuleObj);
+    else if (modName === 'numpy') env.setLocal(s.alias ?? 'numpy', { __mod: true, name: 'np' } as ModuleObj);
+    else if (modName === 'manimlib') env.setLocal(s.alias ?? 'manimlib', { __mod: true, name: 'manimlib' } as ModuleObj);
+  }
   assignTarget(env: Env, target: Expr, value: Value, line: number): void {
     if (target.t === 'name') { env.setLocal(target.name, value); return; }
     if (target.t === 'tuple' || target.t === 'list') {
@@ -280,11 +344,26 @@ class Interpreter {
   setAttr(obj: Value, name: string, value: Value, line: number): void {
     const inst = obj as UserInstance;
     if (typeof obj === 'object' && obj !== null && '__inst' in obj) { inst.dict.set(name, value); return; }
+    const cfg = obj as ConfigObj;
+    if (typeof obj === 'object' && obj !== null && '__config' in obj) {
+      cfg.values.set(name, value);
+      return;
+    }
     const cam = obj as CameraObj;
     if (typeof obj === 'object' && obj !== null && '__camera' in obj) {
-      if (name !== 'background_color') failAt(line, `camera.${name} is not supported in Studio.`);
-      if (typeof value !== 'string') failAt(line, 'camera.background_color must be text like "#1a1a2e".');
-      cam.background_color = value;
+      if (name === 'background_color') {
+        if (typeof value !== 'string') failAt(line, 'camera.background_color must be text like "#1a1a2e".');
+        cam.background_color = value;
+        return;
+      }
+      if (name === 'frame_width' || name === 'frame_height') {
+        const n = toNum(value, line, name);
+        if (name === 'frame_width') { cam.frame_width = n; cam.frame.spec.width = n; }
+        else { cam.frame_height = n; cam.frame.spec.height = n; }
+        return;
+      }
+      if (name === 'frame' && isMob(value)) { cam.frame = value as Mob; return; }
+      cam.extra.set(name, value);
       return;
     }
     if (isMob(obj)) {
@@ -298,6 +377,75 @@ class Interpreter {
     }
     failAt(line, `cannot set .${name} on ${describe(obj)}.`);
   }
+  pyStr(v: Value, line: number): string {
+    if (v === null) return 'None';
+    if (typeof v === 'string') return v;
+    if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+    if (v instanceof Vec) return `[${v.x} ${v.y} ${v.z}]`;
+    if (Array.isArray(v)) return `[${v.map((x) => this.pyRepr(x, line)).join(', ')}]`;
+    if (v instanceof Map) {
+      return `{${[...v.entries()].map(([k, val]) => `${this.pyRepr(k, line)}: ${this.pyRepr(val, line)}`).join(', ')}}`;
+    }
+    if (isMob(v)) failAt(line, 'a shape cannot go inside text like that.');
+    return failAt(line, `${describe(v)} cannot go inside text like that.`);
+  }
+  pyRepr(v: Value, line: number): string {
+    if (typeof v === 'string') return JSON.stringify(v);
+    return this.pyStr(v, line);
+  }
+  formatPy(v: Value, format: string | undefined, conv: string | undefined, line: number): string {
+    let out = conv === 'r' ? this.pyRepr(v, line) : this.pyStr(v, line);
+    if (!format) return out;
+    const m = format.match(/^(?:(.)?([<>^]))?([+\- ])?(#)?(0)?(\d+)?([,_])?(?:\.(\d+))?([bcdeEfFgGnosxX%])?$/);
+    if (!m) return out;
+    const fillCh = m[1] ?? (m[5] ? '0' : ' ');
+    let align = m[2] ?? (typeof v === 'number' ? '>' : '<');
+    const signOpt = m[3];
+    const width = m[6] ? Number.parseInt(m[6], 10) : 0;
+    const groupCh = m[7];
+    const prec = m[8] !== undefined ? Number.parseInt(m[8], 10) : undefined;
+    const typ = m[9] ?? '';
+    if (typeof v === 'number') {
+      let numStr: string;
+      if (typ === 'f' || typ === 'F') numStr = v.toFixed(prec ?? 6);
+      else if (typ === 'e') numStr = v.toExponential(prec ?? 6);
+      else if (typ === 'E') numStr = v.toExponential(prec ?? 6).toUpperCase();
+      else if (typ === '%') numStr = `${(v * 100).toFixed(prec ?? 6)}%`;
+      else if (typ === 'd' || typ === 'n' || typ === '') {
+        numStr = typ === '' && prec !== undefined ? String(v) : String(Math.trunc(v));
+      } else if (typ === 'x' || typ === 'X' || typ === 'o' || typ === 'b') {
+        const radix = typ === 'x' || typ === 'X' ? 16 : typ === 'o' ? 8 : 2;
+        numStr = Math.abs(Math.trunc(v)).toString(radix);
+        if (typ === 'X') numStr = numStr.toUpperCase();
+        if (v < 0) numStr = `-${numStr}`;
+      } else if (typ === 'g' || typ === 'G') {
+        numStr = prec !== undefined ? String(Number.parseFloat(v.toPrecision(prec))) : String(v);
+        if (typ === 'G') numStr = numStr.toUpperCase();
+      } else numStr = String(v);
+      if (groupCh && /[.eE%]/.test(numStr) === false) {
+        numStr = numStr.replace(/\B(?=(\d{3})+(?!\d))/g, groupCh === ',' ? ',' : '_');
+      }
+      if (!numStr.startsWith('-')) {
+        if (signOpt === '+') numStr = `+${numStr}`;
+        else if (signOpt === ' ') numStr = ` ${numStr}`;
+      }
+      out = numStr;
+      if (fillCh === '0' && align === '>') align = '>';
+    } else if (prec !== undefined) {
+      out = out.slice(0, prec);
+    }
+    if (width > 0 && out.length < width) {
+      const pad = width - out.length;
+      if (align === '<') out = out + fillCh.repeat(pad);
+      else if (align === '^') {
+        const l = Math.floor(pad / 2);
+        out = fillCh.repeat(l) + out + fillCh.repeat(pad - l);
+      } else if (fillCh === '0' && typeof v === 'number' && /^[+\- ]/.test(out)) {
+        out = out[0] + '0'.repeat(pad) + out.slice(1);
+      } else out = fillCh.repeat(pad) + out;
+    }
+    return out;
+  }
   evalExpr(e: Expr, env: Env): Value {
     switch (e.t) {
       case 'num': return e.v;
@@ -310,8 +458,59 @@ class Interpreter {
         }
         return v as Value;
       }
-      case 'list': return e.items.map((x) => this.evalExpr(x, env));
-      case 'tuple': return e.items.map((x) => this.evalExpr(x, env));
+      case 'list': {
+        const out: Value[] = [];
+        for (const x of e.items) {
+          if (x.t === 'star') out.push(...iterableToArray(this.evalExpr(x.e, env), e.line));
+          else out.push(this.evalExpr(x, env));
+        }
+        return out;
+      }
+      case 'tuple': {
+        const out: Value[] = [];
+        for (const x of e.items) {
+          if (x.t === 'star') out.push(...iterableToArray(this.evalExpr(x.e, env), e.line));
+          else out.push(this.evalExpr(x, env));
+        }
+        return out;
+      }
+      case 'fstring': {
+        let out = '';
+        for (const part of e.parts) {
+          if (part.t === 'text') out += part.v;
+          else out += this.formatPy(this.evalExpr(part.e, env), part.format, part.conv, e.line);
+        }
+        return out;
+      }
+      case 'listcomp': {
+        const items = iterableToArray(this.evalExpr(e.iter, env), e.line);
+        const child = new Env(env);
+        const out: Value[] = [];
+        for (const item of items) {
+          this.loopTick(e.line);
+          this.assignTarget(child, e.target, item, e.line);
+          if (e.cond && !truthy(this.evalExpr(e.cond, child))) continue;
+          out.push(this.evalExpr(e.elt, child));
+          if (out.length > 10000) failAt(e.line, 'that list is too large (over 10000 items).');
+        }
+        return out;
+      }
+      case 'lambda': return { __lambda: true, params: e.params, body: e.body, env, line: e.line } as LambdaValue;
+      case 'walrus': {
+        const v = this.evalExpr(e.value, env);
+        env.setLocal(e.name, v);
+        return v;
+      }
+      case 'comparechain': {
+        let left = this.evalExpr(e.first, env);
+        for (const [op, rexpr] of e.pairs) {
+          const right = this.evalExpr(rexpr, env);
+          if (!this.compare(op, left, right, e.line)) return false;
+          left = right;
+        }
+        return true;
+      }
+      case 'star': return this.evalExpr(e.e, env);
       case 'dict': {
         const m: MapVal = new Map();
         for (const [k, v] of e.pairs) m.set(this.evalExpr(k, env), this.evalExpr(v, env));
@@ -321,9 +520,21 @@ class Interpreter {
       case 'index': return this.evalIndex(e, env);
       case 'call': {
         const fn = this.evalExpr(e.fn, env);
-        const args = e.args.map((a) => this.evalExpr(a, env));
+        const args: Value[] = [];
+        for (const a of e.args) {
+          if (a.t === 'star') args.push(...iterableToArray(this.evalExpr(a.e, env), e.line));
+          else args.push(this.evalExpr(a, env));
+        }
         const kwargs = new Map<string, Value>();
         for (const [k, v] of e.kwargs) kwargs.set(k, this.evalExpr(v, env));
+        if (e.kwstar) {
+          const extra = this.evalExpr(e.kwstar, env);
+          if (!(extra instanceof Map)) failAt(e.line, '** unpacking needs a dict like {"color": BLUE}.');
+          for (const [k, v] of extra) {
+            if (typeof k !== 'string') failAt(e.line, '** unpacking keys must be text names.');
+            kwargs.set(k, v);
+          }
+        }
         const label = e.fn.t === 'name' ? e.fn.name : e.fn.t === 'attr' ? e.fn.name : 'that';
         return this.callValue(fn, args, kwargs, e.line, label);
       }
@@ -351,19 +562,48 @@ class Interpreter {
   }
   evalIndex(e: Extract<Expr, { t: 'index' }>, env: Env): Value {
     const obj = this.evalExpr(e.obj, env);
-    const sliceArr = (items: Value[]): Value => {
-      const lo = e.index ? Math.floor(toNum(this.evalExpr(e.index, env), e.line, 'a slice bound')) : 0;
-      const hi = e.hi ? Math.floor(toNum(this.evalExpr(e.hi, env), e.line, 'a slice bound')) : items.length;
-      return items.slice(lo, hi);
+    const sliceArr = (items: Value[]): Value[] => {
+      const step = e.step ? Math.floor(toNum(this.evalExpr(e.step, env), e.line, 'a slice step')) : 1;
+      if (step === 0) failAt(e.line, 'slice step cannot be 0.');
+      const len = items.length;
+      const norm = (expr: Expr | null, dflt: number): number => {
+        if (!expr) return dflt;
+        let i = Math.floor(toNum(this.evalExpr(expr, env), e.line, 'a slice bound'));
+        if (i < 0) i += len;
+        return i;
+      };
+      const out: Value[] = [];
+      if (step > 0) {
+        const lo = Math.max(0, Math.min(len, norm(e.index, 0)));
+        const hi = Math.max(0, Math.min(len, norm(e.hi, len)));
+        for (let i = lo; i < hi; i += step) out.push(items[i]);
+      } else {
+        const lo = Math.max(-1, Math.min(len - 1, norm(e.index, len - 1)));
+        const hi = e.hi ? Math.max(-1, Math.min(len - 1, norm(e.hi, -1))) : -1;
+        for (let i = lo; i > hi; i += step) out.push(items[i]);
+      }
+      return out;
     };
     if (e.slice) {
       if (Array.isArray(obj)) return sliceArr(obj);
-      if (typeof obj === 'string') return [...obj].slice(
-        e.index ? Math.floor(toNum(this.evalExpr(e.index, env), e.line, 'a slice bound')) : 0,
-        e.hi ? Math.floor(toNum(this.evalExpr(e.hi, env), e.line, 'a slice bound')) : obj.length,
-      ).join('');
+      if (typeof obj === 'string') return sliceArr([...obj]).join('');
       if (obj instanceof Vec) return sliceArr([obj.x, obj.y, obj.z]);
+      if (isMob(obj)) {
+        if (obj.spec.kind !== 'group') failAt(e.line, 'only VGroup shapes can be sliced like a list in Studio.');
+        const g = this.makeMob('group');
+        g.children = sliceArr(obj.children ?? []) as Mob[];
+        return g;
+      }
       failAt(e.line, 'this value cannot be sliced.');
+    }
+    if (isMob(obj)) {
+      if (obj.spec.kind !== 'group') failAt(e.line, 'only VGroup shapes can be indexed like a list in Studio.');
+      const idx = this.evalExpr(e.index as Expr, env);
+      const i0 = Math.floor(toNum(idx, e.line, 'an index'));
+      const kids = obj.children ?? [];
+      const j = i0 < 0 ? i0 + kids.length : i0;
+      if (j < 0 || j >= kids.length) failAt(e.line, `group index ${i0} is out of range.`);
+      return kids[j];
     }
     if (!e.index) failAt(e.line, 'missing index.');
     const idx = this.evalExpr(e.index, env);
@@ -465,6 +705,8 @@ class Interpreter {
   }
   evalAttr(obj: Value, name: string, line: number): Value {
     if (isMob(obj)) {
+      if (name === 'points') return obj.spec.points.map((pt) => new Vec(pt[0], pt[1], 0)) as Value[];
+      if (name === 'children') return [...(obj.children ?? [])] as Value[];
       if (name === 'animate') {
         return { __animate: true, target: obj, state: cloneMob(obj) } as AnimateBuilder;
       }
@@ -485,40 +727,144 @@ class Interpreter {
       }
       failAt(line, `.animate.${name}() is not supported in Studio yet.`);
     }
+    const tracker = obj as TrackerObj;
+    if (typeof obj === 'object' && obj !== null && '__tracker' in obj) {
+      if (name === 'get_value') return nat('get_value', () => tracker.value);
+      if (name === 'set_value') return nat('set_value', (args, _k, ln) => {
+        tracker.value = toNum(args[0], ln, 'a number'); return tracker;
+      });
+      if (name === 'increment_value') return nat('increment_value', (args, _k, ln) => {
+        tracker.value += toNum(args[0], ln, 'a number'); return tracker;
+      });
+      if (name === 'animate') return { __trackerAnimate: true, tracker } as TrackerAnimate;
+      failAt(line, `ValueTracker has no .${name} in Studio.`);
+    }
+    const ta = obj as TrackerAnimate;
+    if (typeof obj === 'object' && obj !== null && '__trackerAnimate' in obj) {
+      if (name === 'set_value') return nat('set_value', (args, _k, ln) => ({
+        __trackerAnim: true, tracker: ta.tracker,
+        value: toNum(args[0], ln, 'a number'),
+      }) as TrackerAnimValue);
+      if (name === 'increment_value') return nat('increment_value', (args, _k, ln) => ({
+        __trackerAnim: true, tracker: ta.tracker, value: ta.tracker.value,
+        delta: toNum(args[0], ln, 'a number'),
+      }) as TrackerAnimValue);
+      failAt(line, `tracker.animate.${name}() is not supported in Studio.`);
+    }
     const inst = obj as UserInstance;
     if (typeof obj === 'object' && obj !== null && '__inst' in obj) {
       if (inst.dict.has(name)) return inst.dict.get(name) as Value;
       const m = inst.cls.methods.get(name);
       if (m) return { __bound: true, inst, fn: m } as BoundMethod;
-      if (inst.scene && (name === 'play' || name === 'wait' || name === 'add' || name === 'remove')) {
+      if (inst.scene && (name === 'play' || name === 'wait' || name === 'add' || name === 'remove'
+        || name === 'add_foreground_mobjects' || name === 'bring_to_front' || name === 'bring_to_back'
+        || name === 'move_camera' || name === 'set_camera_orientation' || name === 'set_camera_position'
+        || name === 'next_section' || name === 'embed')) {
         return nat(name, (args, kwargs) => this.sceneMethod(inst, name, args, kwargs, line));
       }
       failAt(line, `the scene has no .${name} — check for a typo or define it with def ${name}(self):.`);
     }
     const mod = obj as ModuleObj;
     if (typeof obj === 'object' && obj !== null && '__mod' in obj) return this.moduleAttr(mod, name, line);
+    const cfg = obj as ConfigObj;
+    if (typeof obj === 'object' && obj !== null && '__config' in obj) {
+      if (cfg.values.has(name)) return cfg.values.get(name) as Value;
+      const defaults: Record<string, Value> = {
+        pixel_width: 1280, pixel_height: 720, frame_width: 14.222, frame_height: 8,
+        background_color: '#000000',
+      };
+      return name in defaults ? defaults[name] : null;
+    }
     const cam = obj as CameraObj;
     if (typeof obj === 'object' && obj !== null && '__camera' in obj) {
       if (name === 'background_color') return cam.background_color;
+      if (name === 'frame_width') return cam.frame_width;
+      if (name === 'frame_height') return cam.frame_height;
+      if (name === 'frame') return cam.frame;
+      if (cam.extra.has(name)) return cam.extra.get(name) as Value;
       failAt(line, `camera.${name} is not supported in Studio.`);
     }
     if (obj instanceof Vec) {
       if (name === 'x') return obj.x;
       if (name === 'y') return obj.y;
       if (name === 'z') return obj.z;
+      if (name === 'length') return Math.hypot(obj.x, obj.y, obj.z);
+      if (name === 'dot') return nat('dot', (a, _k, ln) => {
+        const o = toVec(a[0], ln); return obj.x * o.x + obj.y * o.y + obj.z * o.z;
+      });
+      if (name === 'cross') return nat('cross', (a, _k, ln) => {
+        const o = toVec(a[0], ln);
+        return new Vec(obj.y * o.z - obj.z * o.y, obj.z * o.x - obj.x * o.z, obj.x * o.y - obj.y * o.x);
+      });
+      if (name === 'normalize') return nat('normalize', (_a, _k, ln) => {
+        const l = Math.hypot(obj.x, obj.y, obj.z);
+        if (l === 0) failAt(ln, 'cannot normalize a zero vector.');
+        return new Vec(obj.x / l, obj.y / l, obj.z / l);
+      });
       failAt(line, `vectors have no .${name} in Studio.`);
     }
     if (Array.isArray(obj)) {
       if (name === 'append') return nat('append', (args) => { obj.push(args[0] ?? null); return null; });
       if (name === 'extend') return nat('extend', (args, _k, ln) => { obj.push(...iterableToArray(args[0] ?? null, ln)); return null; });
       if (name === 'copy') return nat('copy', () => [...obj]);
-      if (name === 'pop') return nat('pop', () => (obj.length ? obj.pop() as Value : null));
+      if (name === 'pop') return nat('pop', (args) => {
+        if (!obj.length) return null;
+        if (typeof args[0] === 'number') { const i = Math.floor(args[0]) < 0 ? obj.length + Math.floor(args[0] as number) : Math.floor(args[0] as number); return obj.splice(i, 1)[0] ?? null; }
+        return obj.pop() as Value;
+      });
+      if (name === 'insert') return nat('insert', (args, _k, ln) => {
+        let i = Math.floor(toNum(args[0], ln, 'an index'));
+        if (i < 0) i = Math.max(0, obj.length + i);
+        obj.splice(Math.min(i, obj.length), 0, args[1] ?? null); return null;
+      });
+      if (name === 'remove') return nat('remove', (args, _k, ln) => {
+        const i = obj.findIndex((x) => deepEq(x, args[0] ?? null));
+        if (i < 0) failAt(ln, 'list.remove(x): x is not in the list.');
+        obj.splice(i, 1); return null;
+      });
+      if (name === 'clear') return nat('clear', () => { obj.length = 0; return null; });
+      if (name === 'reverse') return nat('reverse', () => { obj.reverse(); return obj; });
+      if (name === 'sort') return nat('sort', () => {
+        obj.sort((a, b) => {
+          if (typeof a === 'number' && typeof b === 'number') return a - b;
+          return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
+        });
+        return obj;
+      });
+      if (name === 'index') return nat('index', (args, _k, ln) => {
+        const i = obj.findIndex((x) => deepEq(x, args[0] ?? null));
+        if (i < 0) failAt(ln, 'list.index(x): x is not in the list.');
+        return i;
+      });
+      if (name === 'count') return nat('count', (args) => obj.filter((x) => deepEq(x, args[0] ?? null)).length);
       failAt(line, `lists have no .${name}() in Studio yet (append works).`);
+    }
+    if (obj instanceof Map) {
+      if (name === 'get') return nat('get', (args, kw) => (obj.has(args[0]) ? obj.get(args[0]) as Value : (args[1] ?? kw.get('default') ?? null)));
+      if (name === 'keys') return nat('keys', () => [...obj.keys()]);
+      if (name === 'values') return nat('values', () => [...obj.values()]);
+      if (name === 'items') return nat('items', () => [...obj.entries()].map(([k, v]) => [k, v] as Value[]));
+      if (name === 'pop') return nat('pop', (args) => {
+        const v = obj.has(args[0]) ? (obj.get(args[0]) as Value) : null;
+        obj.delete(args[0]); return v;
+      });
+      failAt(line, `dicts have no .${name}() in Studio yet (get works).`);
     }
     if (typeof obj === 'string') {
       if (name === 'upper') return nat('upper', () => obj.toUpperCase());
       if (name === 'lower') return nat('lower', () => obj.toLowerCase());
       if (name === 'strip') return nat('strip', () => obj.trim());
+      if (name === 'title') return nat('title', () => obj.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()));
+      if (name === 'capitalize') return nat('capitalize', () => (obj ? obj[0].toUpperCase() + obj.slice(1).toLowerCase() : obj));
+      if (name === 'replace') return nat('replace', (args) => obj.split(String(args[0] ?? '')).join(String(args[1] ?? '')));
+      if (name === 'split') return nat('split', (args) => (args[0] === undefined ? obj.split(/\s+/).filter(Boolean) : obj.split(String(args[0]))));
+      if (name === 'join') return nat('join', (args, _k, ln) => iterableToArray(args[0] ?? null, ln).map((x) => String(x)).join(obj));
+      if (name === 'startswith') return nat('startswith', (args) => obj.startsWith(String(args[0] ?? '')));
+      if (name === 'endswith') return nat('endswith', (args) => obj.endsWith(String(args[0] ?? '')));
+      if (name === 'format') return nat('format', (args, kw) => obj.replace(/\{(\d+|[A-Za-z_]\w*)\}/g, (_m, key: string) => {
+        const v = /^\d+$/.test(key) ? args[Number(key)] : kw.get(key);
+        return v === undefined ? `{${key}}` : String(v);
+      }));
       failAt(line, `text has no .${name}() in Studio yet.`);
     }
     failAt(line, `${describe(obj)} has no .${name} in Studio.`);
@@ -533,6 +879,14 @@ class Interpreter {
     const uf = fn as UserFunction;
     if (typeof fn === 'object' && fn !== null && '__ufn' in fn) {
       return this.callUserFunction(uf, null, args, kwargs, line);
+    }
+    const lam = fn as LambdaValue;
+    if (typeof fn === 'object' && fn !== null && '__lambda' in fn) {
+      const synth: UserFunction = {
+        __ufn: true, name: 'lambda', params: lam.params,
+        body: [{ t: 'return', values: [lam.body], line: lam.line }], env: lam.env,
+      };
+      return this.callUserFunction(synth, null, args, kwargs, line);
     }
     const cls = fn as UserClass;
     if (typeof fn === 'object' && fn !== null && '__cls' in fn) {
@@ -551,21 +905,39 @@ class Interpreter {
   ): Value {
     if (this.depth >= MAX_DEPTH) failAt(line, 'method calls nested too deep (over 64) — likely infinite recursion.');
     const local = new Env(fn.env);
-    if (inst) local.setLocal('self', inst);
-    for (let i = 0; i < fn.params.length; i++) {
-      const param = fn.params[i];
+    const bindsSelf = !!inst && fn.params[0]?.name === 'self';
+    if (inst && bindsSelf) local.setLocal('self', inst);
+    const kw = new Map(kwargs);
+    let argCursor = 0;
+    const paramCount = fn.params.filter((pp) => !pp.variadic).length - (inst ? 1 : 0);
+    fn.params.forEach((param, i) => {
+      if (bindsSelf && i === 0) { local.setLocal(param.name, inst as Value); return; }
+      if (inst && !bindsSelf && i === 0 && param.name === 'cls') {
+        local.setLocal('cls', inst.cls as Value);
+        return;
+      }
+      if (param.variadic === 'args') {
+        local.setLocal(param.name, args.slice(argCursor));
+        argCursor = args.length;
+        return;
+      }
+      if (param.variadic === 'kwargs') {
+        local.setLocal(param.name, new Map(kw));
+        kw.clear();
+        return;
+      }
       let v: Value | undefined;
-      const argIdx = i - (inst ? 1 : 0);
-      if (inst && i === 0) v = inst;
-      else if (argIdx >= 0 && argIdx < args.length) v = args[argIdx];
-      else if (kwargs.has(param.name)) v = kwargs.get(param.name);
+      if (argCursor < args.length) { v = args[argCursor]; argCursor++; }
+      else if (kw.has(param.name)) { v = kw.get(param.name); kw.delete(param.name); }
       else if (param.default) v = this.evalExpr(param.default, fn.env);
       if (v === undefined) failAt(line, `${fn.name}() is missing its "${param.name}" argument.`);
       local.setLocal(param.name, v as Value);
-      kwargs.delete(param.name);
-    }
-    if (args.length > fn.params.length - (inst ? 1 : 0)) failAt(line, `${fn.name}() got too many arguments.`);
-    if (kwargs.size) failAt(line, `${fn.name}() got an unexpected argument "${[...kwargs.keys()][0]}".`);
+    });
+    const hasVarArgs = fn.params.some((pp) => pp.variadic === 'args');
+    const hasVarKwargs = fn.params.some((pp) => pp.variadic === 'kwargs');
+    if (!hasVarArgs && argCursor < args.length) failAt(line, `${fn.name}() got too many arguments.`);
+    if (!hasVarKwargs && kw.size) failAt(line, `${fn.name}() got an unexpected argument "${[...kw.keys()][0]}".`);
+    void paramCount;
     this.depth++;
     try {
       this.execBlock(fn.body, local);
@@ -590,7 +962,16 @@ class Interpreter {
       case 'scale': {
         const f = toNum(args[0], line, 'a scale factor');
         if (!(f > 0) || f > 20) failAt(line, 'scale factor must be between 0 and 20.');
-        applyScale(mob, f); return mob;
+        const aboutRaw = kwargs.get('about_point')
+          ?? (args[1] !== undefined && typeof args[1] !== 'number' ? args[1] : args[2]);
+        if (aboutRaw !== undefined) {
+          const about = toVec(aboutRaw, line);
+          const c = centerOf(mob);
+          applyScale(mob, f);
+          const nc = new Vec(about.x + (c.x - about.x) * f, about.y + (c.y - about.y) * f, 0);
+          applyShift(mob, new Vec(nc.x - c.x, nc.y - c.y, 0));
+        } else applyScale(mob, f);
+        return mob;
       }
       case 'shift': {
         const sum = new Vec(0, 0, 0);
@@ -669,7 +1050,7 @@ class Interpreter {
         if (++this.created > MAX_OBJECTS) failAt(line, `too many shapes (over ${MAX_OBJECTS}).`);
         return c;
       }
-      case 'set_points_as_corners': {
+      case 'set_points_as_corners': case 'set_points_as_smooth_curve': {
         const pts = iterableToArray(args[0], line);
         mob.spec.kind = 'path';
         mob.spec.closed = false;
@@ -690,6 +1071,183 @@ class Interpreter {
         mob.children = (mob.children ?? []).filter((c) => !args.includes(c));
         return mob;
       }
+      case 'arrange': {
+        if (mob.spec.kind !== 'group') failAt(line, '.arrange() works on VGroup shapes in Studio.');
+        const dir = toVec(kwargs.get('direction') ?? args[0] ?? new Vec(1, 0, 0), line);
+        let buffNum = 0.25;
+        const braw = kwargs.get('buff') ?? args[1];
+        if (typeof braw === 'number') buffNum = braw;
+        else if (braw !== undefined) {
+          const bv = toVec(braw, line);
+          buffNum = Math.abs(dir.x) >= Math.abs(dir.y) ? bv.x : bv.y;
+        }
+        const alignRaw = kwargs.get('aligned_edge') ?? kwargs.get('align_edge') ?? args[2];
+        const kids = mob.children ?? [];
+        if (!kids.length) return mob;
+        const alongX = Math.abs(dir.x) >= Math.abs(dir.y);
+        const boxes = kids.map((k) => bboxOf(k));
+        const sizes = boxes.map((b) => (alongX ? b.maxX - b.minX : b.maxY - b.minY));
+        const crossSizes = boxes.map((b) => (alongX ? b.maxY - b.minY : b.maxX - b.minX));
+        const total = sizes.reduce((a, b) => a + b, 0) + buffNum * (kids.length - 1);
+        const totalCross = Math.max(...crossSizes, 0);
+        const sign = alongX ? (dir.x < 0 ? -1 : 1) : (dir.y < 0 ? -1 : 1);
+        let cursor = -total / 2;
+        kids.forEach((ch, i) => {
+          const alongCenter = sign * (cursor + sizes[i] / 2);
+          cursor += sizes[i] + buffNum;
+          let crossCenter = 0;
+          if (alignRaw !== undefined) {
+            const av = toVec(alignRaw, line);
+            const cs = alongX ? av.y : av.x;
+            if (cs > 0.01) crossCenter = totalCross / 2 - crossSizes[i] / 2;
+            else if (cs < -0.01) crossCenter = -totalCross / 2 + crossSizes[i] / 2;
+          }
+          applyMoveTo(ch, alongX ? new Vec(alongCenter, crossCenter, 0) : new Vec(crossCenter, alongCenter, 0));
+        });
+        return mob;
+      }
+      case 'set_x': {
+        const c = centerOf(mob);
+        applyMoveTo(mob, new Vec(toNum(args[0], line, 'x value'), c.y, 0));
+        return mob;
+      }
+      case 'set_y': {
+        const c = centerOf(mob);
+        applyMoveTo(mob, new Vec(c.x, toNum(args[0], line, 'y value'), 0));
+        return mob;
+      }
+      case 'set_width': case 'set_height': {
+        const b = bboxOf(mob);
+        const cur = name === 'set_width' ? b.maxX - b.minX : b.maxY - b.minY;
+        if (!(cur > 0)) failAt(line, `.${name}() needs a shape with a measurable ${name === 'set_width' ? 'width' : 'height'}.`);
+        const target = toNum(args[0], line, 'a target size');
+        if (!(target > 0)) failAt(line, 'target size must be positive.');
+        const f = target / cur;
+        if (kwargs.get('stretch') === true) applyStretch(mob, f, name === 'set_width' ? 0 : 1);
+        else applyScale(mob, f);
+        return mob;
+      }
+      case 'match_width': case 'match_height': {
+        const other = args[0];
+        if (!isMob(other)) failAt(line, `.${name}() needs another shape.`);
+        const tb = bboxOf(other as Mob); const b = bboxOf(mob);
+        const cur = name === 'match_width' ? b.maxX - b.minX : b.maxY - b.minY;
+        const tgt = name === 'match_width' ? tb.maxX - tb.minX : tb.maxY - tb.minY;
+        if (!(cur > 0) || !(tgt > 0)) failAt(line, `.${name}() needs shapes with measurable size.`);
+        applyScale(mob, tgt / cur);
+        return mob;
+      }
+      case 'stretch': {
+        const dimRaw = kwargs.get('dim') ?? args[1];
+        let dim = 0;
+        if (dimRaw instanceof Vec) dim = Math.abs(dimRaw.x) >= Math.abs(dimRaw.y) ? 0 : 1;
+        else if (dimRaw !== undefined) dim = Math.floor(toNum(dimRaw, line, 'a dimension (0 or 1)'));
+        if (dim < 0 || dim > 1) failAt(line, 'stretch dimension must be 0 (x) or 1 (y).');
+        applyStretch(mob, toNum(args[0], line, 'a stretch factor'), dim);
+        return mob;
+      }
+      case 'align_to': {
+        const target = args[0];
+        const tb: BBox = isMob(target) ? bboxOf(target as Mob) : (() => {
+          const pt = toVec(target, line);
+          return { minX: pt.x, minY: pt.y, maxX: pt.x, maxY: pt.y };
+        })();
+        const dir = toVec(kwargs.get('direction') ?? args[1] ?? new Vec(0, 1, 0), line);
+        const b = bboxOf(mob);
+        const delta = new Vec(0, 0, 0);
+        if (dir.x > 0.01) delta.x = tb.minX - b.minX;
+        else if (dir.x < -0.01) delta.x = tb.maxX - b.maxX;
+        if (dir.y > 0.01) delta.y = tb.minY - b.minY;
+        else if (dir.y < -0.01) delta.y = tb.maxY - b.maxY;
+        applyShift(mob, delta);
+        return mob;
+      }
+      case 'set_color_by_gradient': {
+        const findStr = (v: Value): string | undefined => {
+          if (typeof v === 'string') return v;
+          if (Array.isArray(v)) { for (const x of v) { const hit = findStr(x); if (hit) return hit; } }
+          return undefined;
+        };
+        const c = findStr(args[0] ?? null) ?? args.map((a) => findStr(a)).find((x) => x !== undefined)
+          ?? kwargs.get('color');
+        if (c !== undefined) {
+          const hex = resolveColor(c, line);
+          mob.spec.color = hex; mob.spec.fillColor = hex;
+        }
+        return mob;
+      }
+      case 'get_x': return centerOf(mob).x;
+      case 'get_y': return centerOf(mob).y;
+      case 'get_top': { const b = bboxOf(mob); return new Vec((b.minX + b.maxX) / 2, b.maxY, 0); }
+      case 'get_bottom': { const b = bboxOf(mob); return new Vec((b.minX + b.maxX) / 2, b.minY, 0); }
+      case 'get_left': { const b = bboxOf(mob); return new Vec(b.minX, (b.minY + b.maxY) / 2, 0); }
+      case 'get_right': { const b = bboxOf(mob); return new Vec(b.maxX, (b.minY + b.maxY) / 2, 0); }
+      case 'get_corner': {
+        const dir = toVec(kwargs.get('direction') ?? args[0] ?? new Vec(1, 1, 0), line);
+        const b = bboxOf(mob);
+        return new Vec(
+          dir.x > 0.01 ? b.maxX : dir.x < -0.01 ? b.minX : (b.minX + b.maxX) / 2,
+          dir.y > 0.01 ? b.maxY : dir.y < -0.01 ? b.minY : (b.minY + b.maxY) / 2, 0);
+      }
+      case 'apply_function': {
+        const fn = args[0];
+        if (fn === undefined) failAt(line, 'apply_function() needs a function like lambda p: p * 2.');
+        const tx = (m: Mob): void => {
+          if (m.spec.kind === 'group') { (m.children ?? []).forEach(tx); return; }
+          if (m.spec.kind === 'path' || m.spec.kind === 'line' || m.spec.kind === 'arrow') {
+            m.spec.points = m.spec.points.map((pt) => {
+              const v = toVec(this.callValue(fn, [new Vec(pt[0], pt[1], 0)], new Map(), line, 'apply_function'), line);
+              return [v.x, v.y] as [number, number];
+            });
+            return;
+          }
+          const v = toVec(this.callValue(fn, [new Vec(m.x, m.y, 0)], new Map(), line, 'apply_function'), line);
+          m.x = v.x; m.y = v.y;
+        };
+        tx(mob);
+        return mob;
+      }
+      case 'become': {
+        const target = args[0];
+        if (!isMob(target)) failAt(line, 'become() needs another shape.');
+        assignMob(mob, cloneMob(target as Mob));
+        return mob;
+      }
+      case 'fade': {
+        const o = kwargs.get('opacity') ?? args[0];
+        if (o !== undefined) mob.opacity = num01(o, 'opacity');
+        return mob;
+      }
+      case 'set_sheen': return mob;
+      case 'plot': {
+        const fn = args[0];
+        if (fn === undefined) failAt(line, 'plot() needs a function like lambda x: x * x.');
+        let t0 = 0; let t1 = Math.PI * 2;
+        const rangeVal = kwargs.get('x_range') ?? args[1];
+        if (Array.isArray(rangeVal) && rangeVal.length >= 2) {
+          t0 = toNum(rangeVal[0], line, 'x_range start');
+          t1 = toNum(rangeVal[1], line, 'x_range end');
+        }
+        const path = this.makeMob('path');
+        const pts: [number, number][] = [];
+        const samples = 80;
+        for (let i = 0; i <= samples; i++) {
+          const x = t0 + ((t1 - t0) * i) / samples;
+          const v = this.callValue(fn, [x], new Map(), line, 'plot');
+          const pt = typeof v === 'number' ? new Vec(x, v, 0) : toVec(v, line);
+          pts.push([pt.x, pt.y]);
+        }
+        path.spec.points = pts;
+        path.spec.closed = false;
+        const c = kwargs.get('color');
+        if (c !== undefined) { const hex = resolveColor(c, line); path.spec.color = hex; path.spec.fillColor = hex; }
+        return path;
+      }
+      case 'c2p': case 'p2c': {
+        if (args.length === 1) return toVec(args[0], line);
+        return new Vec(toNum(args[0], line, 'a number'), toNum(args[1] ?? 0, line, 'a number'), toNum(args[2] ?? 0, line, 'a number'));
+      }
+      case 'add_coordinates': return mob;
       case 'set_z_index': return mob;
       default: return failAt(line, `.${name}() is not supported in Studio yet.`);
     }
@@ -728,6 +1286,42 @@ class Interpreter {
       }
       return inst;
     }
+    if (name === 'set_camera_orientation' || name === 'set_camera_position' || name === 'next_section' || name === 'embed') {
+      return inst;
+    }
+    if (name === 'add_foreground_mobjects') {
+      for (const a of args) {
+        if (!isMob(a)) failAt(line, 'add_foreground_mobjects() takes shapes.');
+        this.scene.set((a as Mob).name, a as Mob);
+      }
+      return inst;
+    }
+    if (name === 'bring_to_front' || name === 'bring_to_back') {
+      const selected = new Set<string>();
+      for (const a of args) {
+        if (!isMob(a)) failAt(line, `${name}() takes shapes.`);
+        for (const uid of this.collectFadeUids(a as Mob)) selected.add(uid);
+      }
+      if (selected.size) {
+        const entries = [...this.scene.entries()];
+        const chosen = entries.filter(([k]) => selected.has(k));
+        const rest = entries.filter(([k]) => !selected.has(k));
+        this.scene = new Map(name === 'bring_to_front' ? [...rest, ...chosen] : [...chosen, ...rest]);
+      }
+      return inst;
+    }
+    if (name === 'move_camera') {
+      const added = kwargs.get('added_anims');
+      const anims: Value[] = Array.isArray(added) ? added
+        : args.filter((a) => typeof a === 'object' && a !== null && ('__anim' in a || '__animate' in a || '__lagged' in a));
+      if (anims.length) {
+        const rt2 = kwargs.get('run_time');
+        const kw2 = new Map<string, Value>();
+        if (rt2 !== undefined) kw2.set('run_time', rt2);
+        return this.sceneMethod(inst, 'play', anims, kw2, line);
+      }
+      return inst;
+    }
     // play
     const rt = kwargs.get('run_time');
     const duration = rt !== undefined ? toNum(rt, line, 'run_time') : 1;
@@ -737,7 +1331,24 @@ class Interpreter {
     if (!args.length) failAt(line, 'self.play() needs at least one animation, like Create(shape).');
     const before = this.snapshot();
     const actions: StepAction[] = [];
-    for (const arg of args) {
+    const flatArgs: Value[] = [];
+    const flattenArg = (a: Value): void => {
+      if (typeof a === 'object' && a !== null && '__lagged' in a) {
+        for (const sub of (a as LaggedValue).anims) flattenArg(sub);
+      } else flatArgs.push(a);
+    };
+    for (const a of args) flattenArg(a);
+    for (const arg of flatArgs) {
+      const tka = arg as TrackerAnimValue;
+      if (typeof arg === 'object' && arg !== null && '__trackerAnim' in arg) {
+        tka.tracker.value = tka.delta !== undefined ? tka.tracker.value + tka.delta : tka.value;
+        for (const mob of this.scene.values()) {
+          if (mob.redrawFn !== undefined && this.refreshRedraw(mob, line)) {
+            actions.push({ kind: 'transform', name: mob.name, shiftX: 0, shiftY: 0 });
+          }
+        }
+        continue;
+      }
       const builder = arg as AnimateBuilder;
       if (typeof arg === 'object' && arg !== null && '__animate' in arg) {
         assignMob(builder.target, cloneMob(builder.state));
@@ -755,12 +1366,21 @@ class Interpreter {
           this.scene.set(t.name, t);
           actions.push({ kind: anim.kind, name: t.name, shiftX: anim.shiftX, shiftY: anim.shiftY });
           break;
+        case 'shrink': {
+          const suids = this.collectFadeUids(t);
+          if (!suids.length) failAt(line, 'ShrinkToCenter target is not on stage yet.');
+          for (const uid of suids) {
+            this.scene.delete(uid);
+            actions.push({ kind: 'shrink', name: uid, shiftX: 0, shiftY: 0 });
+          }
+          break;
+        }
         case 'fadeout': {
           const uids = this.collectFadeUids(t);
           if (!uids.length) failAt(line, 'FadeOut target is not on stage yet.');
           for (const uid of uids) {
             this.scene.delete(uid);
-            actions.push({ kind: 'fadeout', name: uid, shiftX: 0, shiftY: 0 });
+            actions.push({ kind: 'fadeout', name: uid, shiftX: anim.shiftX, shiftY: anim.shiftY });
           }
           break;
         }
@@ -826,7 +1446,7 @@ class Interpreter {
         mob.spec.width = side; mob.spec.height = side;
         return style(mob, colorVal());
       }
-      case 'Rectangle': {
+      case 'Rectangle': case 'RoundedRectangle': {
         const mob = this.makeMob('rectangle');
         mob.spec.width = kwNum('width', numAt(0, 3));
         mob.spec.height = kwNum('height', typeof args[1] === 'number' ? (args[1] as number) : 2);
@@ -837,9 +1457,10 @@ class Interpreter {
         mob.spec.radius = kwNum('radius', numAt(0, 1));
         return style(mob, colorVal());
       }
-      case 'RegularPolygon': {
+      case 'RegularPolygon': case 'Pentagon': case 'Hexagon': {
         const mob = this.makeMob('polygon');
-        const nRaw = kw('n') ?? kw('sides') ?? numAt(0, 5);
+        const nRaw = name === 'Pentagon' ? 5 : name === 'Hexagon' ? 6
+          : (kw('n') ?? kw('sides') ?? numAt(0, 5));
         const n = Math.round(toNum(nRaw, line, 'sides'));
         if (n < 3 || n > 32) failAt(line, 'RegularPolygon sides must be between 3 and 32.');
         mob.spec.sides = n;
@@ -905,10 +1526,28 @@ class Interpreter {
         mob.spec.height = kwNum('height', typeof args[1] === 'number' ? (args[1] as number) : 1);
         return style(mob, colorVal());
       }
-      case 'Text': case 'MathTex': {
+      case 'DecimalNumber': case 'Integer': {
+        const mob = this.makeMob('text');
+        const raw = args[0] ?? kw('value') ?? 0;
+        const v = typeof raw === 'string' ? Number.parseFloat(raw) : toNum(raw, line, 'a number');
+        if (Number.isNaN(v)) failAt(line, `${name} needs a number.`);
+        let textVal: string;
+        if (name === 'Integer') textVal = String(Math.round(v));
+        else {
+          const placesRaw = kw('num_decimal_places');
+          const places = placesRaw !== undefined
+            ? Math.max(0, Math.min(6, Math.floor(toNum(placesRaw, line, 'decimal places')))) : 2;
+          textVal = v.toFixed(places);
+        }
+        mob.spec.text = textVal;
+        const fs = kw('font_size') !== undefined ? toNum(kw('font_size') as Value, line, 'font_size') : 48;
+        mob.spec.fontSize = Math.max(6, Math.min(300, fs));
+        return style(mob, colorVal());
+      }
+      case 'Text': case 'MathTex': case 'Tex': case 'TexText': {
         const mob = this.makeMob('text');
         let textVal: Value | undefined = kw('text') ?? args[0];
-        if (name === 'MathTex') {
+        if (name === 'MathTex' || name === 'Tex' || name === 'TexText') {
           const parts = args.filter((a) => typeof a === 'string') as string[];
           if (!parts.length) failAt(line, 'MathTex needs text like MathTex(r"\\theta_1").');
           textVal = prettyTex(parts.join(' '));
@@ -922,12 +1561,17 @@ class Interpreter {
         const c = kw('color') ?? (name === 'Text' && typeof args[1] === 'string' ? args[1] : args.find((a) => typeof a === 'string' && a !== textVal));
         return style(mob, c);
       }
-      case 'VGroup': {
+      case 'VGroup': case 'Group': {
         const mob = this.makeMob('group');
-        const kids = args.filter((a) => isMob(a)) as Mob[];
-        if (kids.length !== args.length) failAt(line, 'VGroup() takes only shapes.');
+        const kids: Mob[] = [];
+        const pushKid = (a: Value): void => {
+          if (isMob(a)) { kids.push(a as Mob); return; }
+          if (Array.isArray(a)) { for (const x of a) pushKid(x); return; }
+          failAt(line, 'VGroup() takes only shapes (or a list of shapes).');
+        };
+        for (const a of args) pushKid(a);
         mob.children = kids;
-        return mob;
+        return style(mob, colorVal());
       }
       case 'Angle': {
         const l1 = args[0]; const l2 = args[1];
@@ -965,6 +1609,237 @@ class Interpreter {
         mob.spec.closed = false;
         return style(mob, colorVal());
       }
+      case 'Arc': case 'Sector': case 'CircleSector': {
+        const radius = kwNum('radius', numAt(0, 1));
+        const start = kwNum('start_angle', typeof args[1] === 'number' ? (args[1] as number) : 0);
+        const sweep = kwNum('angle', typeof args[2] === 'number' ? (args[2] as number) : Math.PI / 2);
+        const centerRaw = kw('arc_center') ?? kw('center') ?? kw('arcCentre');
+        const c = centerRaw !== undefined ? toVec(centerRaw, line) : new Vec(0, 0, 0);
+        const steps = Math.max(8, Math.min(160, Math.ceil(Math.abs(sweep) / 0.08)));
+        const pts: [number, number][] = [];
+        if (name !== 'Arc') pts.push([c.x, c.y]);
+        for (let i = 0; i <= steps; i++) {
+          const a = start + (sweep * i) / steps;
+          pts.push([c.x + radius * Math.cos(a), c.y + radius * Math.sin(a)]);
+        }
+        if (name !== 'Arc') pts.push([c.x, c.y]);
+        const mob = this.makeMob('path');
+        mob.spec.points = pts;
+        mob.spec.closed = name !== 'Arc';
+        return style(mob, colorVal());
+      }
+      case 'Annulus': {
+        const mob = this.makeMob('circle');
+        mob.spec.radius = kwNum('outer_radius', kwNum('radius', numAt(0, 1)));
+        return style(mob, colorVal());
+      }
+      case 'Star': {
+        const nRaw = kw('n') ?? kw('num_points') ?? numAt(0, 5);
+        const n = Math.round(toNum(nRaw, line, 'points'));
+        if (n < 3 || n > 24) failAt(line, 'Star points must be between 3 and 24.');
+        const outer = kwNum('outer_radius', kwNum('radius', typeof args[1] === 'number' ? (args[1] as number) : 1));
+        const innerRaw = kw('inner_radius');
+        const inner = innerRaw !== undefined ? toNum(innerRaw, line, 'inner_radius') : outer * 0.5;
+        const pts: [number, number][] = [];
+        for (let i = 0; i < n * 2; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / n;
+          const r = i % 2 === 0 ? outer : inner;
+          pts.push([r * Math.cos(a), r * Math.sin(a)]);
+        }
+        const mob = this.makeMob('path');
+        mob.spec.points = pts;
+        mob.spec.closed = true;
+        return style(mob, colorVal());
+      }
+      case 'Cross': {
+        const size = kwNum('size', numAt(0, 2));
+        const h = size / 2;
+        const group = this.makeMob('group');
+        const mkLine = (x1: number, y1: number, x2: number, y2: number): Mob => {
+          const m = this.makeMob('line');
+          m.spec.points = [[x1, y1], [x2, y2]];
+          return m;
+        };
+        group.children = [mkLine(-h, 0, h, 0), mkLine(0, -h, 0, h)];
+        const styled = style(group, colorVal());
+        for (const ch of group.children) { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
+        return styled;
+      }
+      case 'Vector': case 'DoubleArrow': {
+        const mob = this.makeMob(name === 'Vector' ? 'arrow' : 'line');
+        if (name === 'Vector') {
+          const vraw = kw('vec') ?? kw('direction') ?? vecArgs()[0];
+          if (vraw === undefined) failAt(line, 'Vector needs a vector like Vector(RIGHT * 2).');
+          const v = toVec(vraw, line);
+          mob.spec.points = [[0, 0], [v.x, v.y]];
+        } else {
+          const start = kw('start') ?? vecArgs()[0];
+          const end = kw('end') ?? vecArgs()[1];
+          if (start === undefined || end === undefined) failAt(line, 'DoubleArrow needs a start and an end point.');
+          const p1 = toVec(start, line); const p2 = toVec(end, line);
+          mob.spec.points = [[p1.x, p1.y], [p2.x, p2.y]];
+        }
+        if (kw('stroke_width') === undefined) mob.spec.strokeWidth = 4;
+        return style(mob, colorVal());
+      }
+      case 'CurvedArrow': {
+        const mob = this.makeMob('path');
+        const pts: [number, number][] = [];
+        if (kw('start_angle') !== undefined || kw('angle') !== undefined) {
+          const radius = kwNum('radius', 1);
+          const start = kwNum('start_angle', 0);
+          const sweep = kwNum('angle', Math.PI / 2);
+          const steps = 40;
+          for (let i = 0; i <= steps; i++) {
+            const a = start + (sweep * i) / steps;
+            pts.push([radius * Math.cos(a), radius * Math.sin(a)]);
+          }
+        } else {
+          const start = vecArgs()[0]; const end = vecArgs()[1];
+          if (start === undefined || end === undefined) failAt(line, 'CurvedArrow needs a start and an end point.');
+          const p1 = toVec(start, line); const p2 = toVec(end, line);
+          const bulge = kwNum('angle', 0.6);
+          const mx = (p1.x + p2.x) / 2; const my = (p1.y + p2.y) / 2;
+          const dx = p2.x - p1.x; const dy = p2.y - p1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const cxp = mx + (-dy / len) * len * bulge * 0.25;
+          const cyp = my + (dx / len) * len * bulge * 0.25;
+          const steps = 32;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * cxp + t * t * p2.x;
+            const y = (1 - t) * (1 - t) * p1.y + 2 * (1 - t) * t * cyp + t * t * p2.y;
+            pts.push([x, y]);
+          }
+        }
+        mob.spec.points = pts;
+        mob.spec.closed = false;
+        return style(mob, colorVal());
+      }
+      case 'DashedVMobject': {
+        const src = args[0];
+        if (!isMob(src)) failAt(line, 'DashedVMobject needs a shape, like DashedVMobject(my_line).');
+        if (++this.created > MAX_OBJECTS) failAt(line, `too many shapes (over ${MAX_OBJECTS}).`);
+        const copy = cloneMob(src as Mob);
+        copy.spec.dashed = true;
+        const dl = kw('dash_length');
+        copy.spec.dashLength = dl !== undefined ? toNum(dl, line, 'dash_length') : 0.12;
+        return style(copy, colorVal());
+      }
+      case 'VMobjectFromPoints': case 'OpenVMobject': case 'ClosedVMobject': {
+        const raw = args.find((a) => Array.isArray(a) && a.length && a.every((x) => x instanceof Vec || Array.isArray(x) || isMob(x)));
+        const items = raw !== undefined ? iterableToArray(raw, line) : vecArgs();
+        if (items.length < 2) failAt(line, `${name} needs a list of points.`);
+        const mob = this.makeMob('path');
+        mob.spec.points = items.map((pt) => { const v = toVec(pt, line); return [v.x, v.y] as [number, number]; });
+        mob.spec.closed = name === 'ClosedVMobject';
+        return style(mob, colorVal());
+      }
+      case 'Axes': case 'ThreeDAxes': {
+        const rangeOf = (keyName: string, dflt: [number, number, number]): [number, number, number] => {
+          const v = kw(keyName);
+          if (Array.isArray(v) && v.length >= 2) {
+            return [
+              toNum(v[0], line, `${keyName} start`), toNum(v[1], line, `${keyName} end`),
+              v[2] !== undefined ? toNum(v[2], line, `${keyName} step`) : dflt[2],
+            ];
+          }
+          return dflt;
+        };
+        const xr = rangeOf('x_range', [-6, 6, 1]);
+        const yr = rangeOf('y_range', [-3.5, 3.5, 1]);
+        const width = kwNum('width', kwNum('x_length', 9));
+        const height = kwNum('height', kwNum('y_length', 5.5));
+        const group = this.makeMob('group');
+        const mkLine = (x1: number, y1: number, x2: number, y2: number): Mob => {
+          const m = this.makeMob('line');
+          m.spec.points = [[x1, y1], [x2, y2]];
+          m.spec.strokeWidth = 2.5;
+          return m;
+        };
+        group.children = [mkLine(-width / 2, 0, width / 2, 0), mkLine(0, -height / 2, 0, height / 2)];
+        const xToPx = (v: number): number => (xr[1] - xr[0] > 0 ? -width / 2 + ((v - xr[0]) / (xr[1] - xr[0])) * width : 0);
+        const yToPx = (v: number): number => (yr[1] - yr[0] > 0 ? -height / 2 + ((v - yr[0]) / (yr[1] - yr[0])) * height : 0);
+        let drawn = 0;
+        if (xr[2] > 0) {
+          for (let v = xr[0]; v <= xr[1] + 1e-9 && drawn < 40; v += xr[2]) {
+            drawn++;
+            if (Math.abs(v) < 1e-9) continue;
+            (group.children ??= []).push(mkLine(xToPx(v), -0.06, xToPx(v), 0.06));
+          }
+        }
+        drawn = 0;
+        if (yr[2] > 0) {
+          for (let v = yr[0]; v <= yr[1] + 1e-9 && drawn < 40; v += yr[2]) {
+            drawn++;
+            if (Math.abs(v) < 1e-9) continue;
+            (group.children ??= []).push(mkLine(-0.06, yToPx(v), 0.06, yToPx(v)));
+          }
+        }
+        const styled = style(group, colorVal());
+        for (const ch of group.children ?? []) { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
+        return styled;
+      }
+      case 'NumberPlane': {
+        const rangeOf = (keyName: string, dflt: [number, number, number]): [number, number, number] => {
+          const v = kw(keyName);
+          if (Array.isArray(v) && v.length >= 2) {
+            return [
+              toNum(v[0], line, `${keyName} start`), toNum(v[1], line, `${keyName} end`),
+              v[2] !== undefined ? toNum(v[2], line, `${keyName} step`) : dflt[2],
+            ];
+          }
+          return dflt;
+        };
+        const xr = rangeOf('x_range', [-7, 7, 1]);
+        const yr = rangeOf('y_range', [-4, 4, 1]);
+        const saneStep = (r: [number, number, number]): number => {
+          let step = r[2] > 0 ? r[2] : 1;
+          let guard = 0;
+          while (step > 0 && (r[1] - r[0]) / step > 45 && guard++ < 40) step *= 2;
+          return step;
+        };
+        const xs = saneStep(xr); const ys = saneStep(yr);
+        const group = this.makeMob('group');
+        const mkLine = (x1: number, y1: number, x2: number, y2: number): Mob => {
+          const m = this.makeMob('line');
+          m.spec.points = [[x1, y1], [x2, y2]];
+          m.spec.strokeWidth = 1.5;
+          m.spec.color = '#4a4a5a'; m.spec.fillColor = '#4a4a5a';
+          return m;
+        };
+        let guard = 0;
+        for (let x = xr[0]; x <= xr[1] + 1e-9 && guard++ < 100; x += xs) (group.children ??= []).push(mkLine(x, yr[0], x, yr[1]));
+        guard = 0;
+        for (let y = yr[0]; y <= yr[1] + 1e-9 && guard++ < 100; y += ys) (group.children ??= []).push(mkLine(xr[0], y, xr[1], y));
+        const styled = style(group, colorVal());
+        if (kw('color') !== undefined) {
+          for (const ch of group.children ?? []) { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
+        }
+        return styled;
+      }
+      case 'ParametricFunction': case 'FunctionGraph': {
+        const fn = args[0];
+        if (fn === undefined) failAt(line, `${name} needs a function like lambda t: np.array([t, np.sin(t), 0]).`);
+        let t0 = 0; let t1 = Math.PI * 2;
+        const rv = kw('t_range') ?? kw('x_range') ?? args[1];
+        if (Array.isArray(rv) && rv.length >= 2) {
+          t0 = toNum(rv[0], line, 'range start');
+          t1 = toNum(rv[1], line, 'range end');
+        }
+        const mob = this.makeMob('path');
+        const pts: [number, number][] = [];
+        const samples = 80;
+        for (let i = 0; i <= samples; i++) {
+          const x = t0 + ((t1 - t0) * i) / samples;
+          const v = this.callValue(fn, [x], new Map(), line, name);
+          const pt = typeof v === 'number' ? new Vec(x, v, 0) : toVec(v, line);
+          pts.push([pt.x, pt.y]);
+        }
+        mob.spec.points = pts;
+        mob.spec.closed = false;
+        return style(mob, colorVal());
+      }
       default:
         return failAt(line, `${name} is not supported in Studio yet.`);
     }
@@ -974,7 +1849,7 @@ class Interpreter {
       const target = args[0];
       if (!isMob(target)) failAt(line, `${label} needs a shape, like ${label}(my_shape).`);
       const av: AnimValue = { __anim: true, kind, target: target as Mob, shiftX: 0, shiftY: 0 };
-      if (kind === 'fadein') {
+      if (kind === 'fadein' || kind === 'fadeout') {
         const sh = kwargs.get('shift');
         if (sh !== undefined) { const v = toVec(sh, line); av.shiftX = v.x; av.shiftY = v.y; }
       }
@@ -988,8 +1863,15 @@ class Interpreter {
   }
 
   moduleAttr(mod: ModuleObj, name: string, line: number): Value {
-    const oneNum = (label: string, f: (n: number) => number): NativeFn =>
-      nat(label, (args, _k, ln) => f(toNum(args[0], ln, 'a number')));
+    const applyNum = (label: string, f: (n: number, ln: number) => number): NativeFn =>
+      nat(label, (args, _k, ln) => {
+        const v = args[0];
+        if (v instanceof Vec) return new Vec(f(v.x, ln), f(v.y, ln), f(v.z, ln));
+        if (Array.isArray(v) && v.every((x) => typeof x === 'number')) {
+          return v.map((x) => f(x as number, ln)) as Value[];
+        }
+        return f(toNum(v, ln, 'a number'), ln);
+      });
     if (mod.name === 'np') {
       if (name === 'array') return nat('array', (args, _k, ln) => {
         const v = args[0];
@@ -1002,14 +1884,95 @@ class Interpreter {
       });
       if (name === 'arctan2') return nat('arctan2', (args, _k, ln) =>
         Math.atan2(toNum(args[0], ln, 'a number'), toNum(args[1], ln, 'a number')));
-      if (name === 'sin') return oneNum('sin', Math.sin);
-      if (name === 'cos') return oneNum('cos', Math.cos);
-      if (name === 'sqrt') return oneNum('sqrt', (n) => { if (n < 0) failAt(line, 'sqrt of a negative number.'); return Math.sqrt(n); });
-      if (name === 'abs') return oneNum('abs', Math.abs);
-      if (name === 'floor') return oneNum('floor', Math.floor);
-      if (name === 'ceil') return oneNum('ceil', Math.ceil);
+      if (name === 'sin') return applyNum('sin', Math.sin);
+      if (name === 'cos') return applyNum('cos', Math.cos);
+      if (name === 'tan') return applyNum('tan', Math.tan);
+      if (name === 'arcsin') return applyNum('arcsin', (n, ln) => { if (n < -1 || n > 1) failAt(ln, 'arcsin needs a value between -1 and 1.'); return Math.asin(n); });
+      if (name === 'arccos') return applyNum('arccos', (n, ln) => { if (n < -1 || n > 1) failAt(ln, 'arccos needs a value between -1 and 1.'); return Math.acos(n); });
+      if (name === 'arctan') return applyNum('arctan', Math.atan);
+      if (name === 'sinh') return applyNum('sinh', Math.sinh);
+      if (name === 'cosh') return applyNum('cosh', Math.cosh);
+      if (name === 'tanh') return applyNum('tanh', Math.tanh);
+      if (name === 'exp') return applyNum('exp', Math.exp);
+      if (name === 'log') return applyNum('log', (n, ln) => { if (!(n > 0)) failAt(ln, 'log needs a positive number.'); return Math.log(n); });
+      if (name === 'log10') return applyNum('log10', (n, ln) => { if (!(n > 0)) failAt(ln, 'log10 needs a positive number.'); return Math.log10(n); });
+      if (name === 'sqrt') return applyNum('sqrt', (n, ln) => { if (n < 0) failAt(ln, 'sqrt of a negative number.'); return Math.sqrt(n); });
+      if (name === 'abs') return applyNum('abs', Math.abs);
+      if (name === 'sign') return applyNum('sign', Math.sign);
+      if (name === 'floor') return applyNum('floor', Math.floor);
+      if (name === 'ceil') return applyNum('ceil', Math.ceil);
+      if (name === 'degrees') return applyNum('degrees', (n) => (n * 180) / Math.PI);
+      if (name === 'radians') return applyNum('radians', (n) => (n * Math.PI) / 180);
       if (name === 'pi') return Math.PI;
       if (name === 'e') return Math.E;
+      if (name === 'tau') return Math.PI * 2;
+      if (name === 'inf') return Infinity;
+      if (name === 'linspace') return nat('linspace', (args, kw2, ln) => {
+        const start = toNum(args[0], ln, 'a start number');
+        const stop = toNum(args[1], ln, 'an end number');
+        const numRaw = kw2.get('num') ?? args[2];
+        const num = numRaw !== undefined ? Math.floor(toNum(numRaw, ln, 'a count')) : 50;
+        if (num < 0 || num > 10000) failAt(ln, 'linspace count must be between 0 and 10000.');
+        if (num === 0) return [];
+        if (num === 1) return [start];
+        return Array.from({ length: num }, (_x, i) => start + ((stop - start) * i) / (num - 1)) as Value[];
+      });
+      if (name === 'arange') return nat('arange', (args, _k, ln) => {
+        let start = 0; let stop = 0; let step = 1;
+        if (args.length === 1) stop = toNum(args[0], ln, 'a number');
+        else if (args.length >= 2) {
+          start = toNum(args[0], ln, 'a number'); stop = toNum(args[1], ln, 'a number');
+          step = args[2] !== undefined ? toNum(args[2], ln, 'a number') : 1;
+        }
+        if (step === 0) failAt(ln, 'arange step cannot be 0.');
+        const out: Value[] = [];
+        for (let x = start; step > 0 ? x < stop : x > stop; x += step) {
+          out.push(x);
+          if (out.length > 10000) failAt(ln, 'that arange is too large.');
+        }
+        return out;
+      });
+      if (name === 'clip') return nat('clip', (args, _k, ln) => {
+        const lo = toNum(args[1], ln, 'a minimum'); const hi = toNum(args[2], ln, 'a maximum');
+        const cl = (n: number): number => Math.min(hi, Math.max(lo, n));
+        const v = args[0];
+        if (v instanceof Vec) return new Vec(cl(v.x), cl(v.y), cl(v.z));
+        if (Array.isArray(v)) return v.map((x) => cl(toNum(x, ln, 'a number'))) as Value[];
+        return cl(toNum(v, ln, 'a number'));
+      });
+      if (name === 'dot') return nat('dot', (args, _k, ln) => {
+        const a = args[0]; const b = args[1];
+        if (a instanceof Vec && b instanceof Vec) return a.x * b.x + a.y * b.y + a.z * b.z;
+        if (Array.isArray(a) && Array.isArray(b)) {
+          if (a.length !== b.length) failAt(ln, 'np.dot needs lists of the same length.');
+          return a.reduce<number>((acc, x, i) => acc + toNum(x, ln, 'a number') * toNum(b[i], ln, 'a number'), 0);
+        }
+        failAt(ln, 'np.dot needs two vectors or two lists.');
+      });
+      if (name === 'cross') return nat('cross', (args, _k, ln) => {
+        const a = toVec(args[0], ln); const b = toVec(args[1], ln);
+        return new Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+      });
+      if (name === 'mean' || name === 'sum' || name === 'min' || name === 'max') {
+        return nat(name, (args, _k, ln) => {
+          const arr = iterableToArray(args[0] ?? null, ln).map((x) => toNum(x, ln, 'a number'));
+          if (!arr.length) failAt(ln, `np.${name} needs a non-empty list.`);
+          if (name === 'mean') return arr.reduce((a, b) => a + b, 0) / arr.length;
+          if (name === 'sum') return arr.reduce((a, b) => a + b, 0);
+          return arr.reduce((a, b) => (name === 'min' ? Math.min(a, b) : Math.max(a, b)));
+        });
+      }
+      if (name === 'concatenate') return nat('concatenate', (args, _k, ln) => {
+        const out: Value[] = [];
+        for (const part of iterableToArray(args[0] ?? null, ln)) {
+          out.push(...iterableToArray(part, ln));
+          if (out.length > 10000) failAt(ln, 'that combined list is too large.');
+        }
+        return out;
+      });
+      if (name === 'append') return nat('append', (args, _k, ln) => [
+        ...iterableToArray(args[0] ?? null, ln), args[1] ?? null,
+      ]);
       if (name === 'random') return { __mod: true, name: 'np.random' } as ModuleObj;
       if (name === 'linalg') return { __mod: true, name: 'np.linalg' } as ModuleObj;
       if (name === 'zeros' || name === 'ones') {
@@ -1047,6 +2010,54 @@ class Interpreter {
         const b = args[1] !== undefined ? toNum(args[1], ln, 'a number') : 1;
         return a + this.nextRandom() * (b - a);
       });
+      if (name === 'randn') return nat('randn', (args, _k, ln) => {
+        const approx = (): number => {
+          let s2 = 0;
+          for (let i = 0; i < 12; i++) s2 += this.nextRandom();
+          return s2 - 6;
+        };
+        if (!args.length) return approx();
+        let count = 1;
+        for (const a of args) {
+          const n = Math.floor(toNum(a, ln, 'a size'));
+          if (n < 0 || n > 10000) failAt(ln, 'that random array is too large.');
+          count *= n;
+        }
+        return Array.from({ length: count }, () => approx());
+      });
+      if (name === 'choice') return nat('choice', (args, _k, ln) => {
+        const seq = args[0];
+        if (Array.isArray(seq)) {
+          if (!seq.length) failAt(ln, 'np.random.choice needs a non-empty list.');
+          return seq[Math.floor(this.nextRandom() * seq.length)];
+        }
+        if (typeof seq === 'number') {
+          const n = Math.floor(seq);
+          if (n <= 0) failAt(ln, 'np.random.choice needs a positive count.');
+          return Math.floor(this.nextRandom() * n);
+        }
+        if (typeof seq === 'string' && seq.length) return seq[Math.floor(this.nextRandom() * seq.length)];
+        return failAt(ln, 'np.random.choice needs a list or a count.');
+      });
+      if (name === 'shuffle') return nat('shuffle', (args, _k, ln) => {
+        const arr = iterableToArray(args[0] ?? null, ln);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(this.nextRandom() * (i + 1));
+          const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        return null;
+      });
+      if (name === 'permutation') return nat('permutation', (args, _k, ln) => {
+        const src = args[0];
+        const arr = typeof src === 'number'
+          ? Array.from({ length: Math.floor(src) }, (_x, i) => i) as Value[]
+          : [...iterableToArray(src ?? null, ln)];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(this.nextRandom() * (i + 1));
+          const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        return arr;
+      });
       failAt(line, `np.random.${name} is not supported in Studio yet (seed, rand, randint work).`);
     }
     if (mod.name === 'np.linalg') {
@@ -1056,7 +2067,59 @@ class Interpreter {
         if (Array.isArray(v)) return Math.hypot(...v.map((x) => toNum(x, ln, 'a number')));
         failAt(ln, 'np.linalg.norm needs a vector.');
       });
+      if (name === 'dot') return nat('dot', (args, _k, ln) => {
+        const a = args[0]; const b = args[1];
+        if (a instanceof Vec && b instanceof Vec) return a.x * b.x + a.y * b.y + a.z * b.z;
+        if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+          return a.reduce<number>((acc, x, i) => acc + toNum(x, ln, 'a number') * toNum(b[i], ln, 'a number'), 0);
+        }
+        return failAt(ln, 'np.linalg.dot needs two matching vectors or lists.');
+      });
       failAt(line, `np.linalg.${name} is not supported in Studio yet (norm works).`);
+    }
+    if (mod.name === 'math') {
+      if (name === 'pi') return Math.PI;
+      if (name === 'e') return Math.E;
+      if (name === 'tau') return Math.PI * 2;
+      if (name === 'inf') return Infinity;
+      const table: Record<string, (n: number) => number> = {
+        sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos,
+        atan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+        exp: Math.exp, log10: Math.log10, sqrt: Math.sqrt, fabs: Math.abs,
+        floor: Math.floor, ceil: Math.ceil, trunc: Math.trunc, sign: Math.sign,
+        degrees: (n) => (n * 180) / Math.PI, radians: (n) => (n * Math.PI) / 180,
+      };
+      if (name in table) return applyNum(name, table[name]);
+      if (name === 'log') return applyNum('log', (n, ln) => { if (!(n > 0)) failAt(ln, 'math.log needs a positive number.'); return Math.log(n); });
+      if (name === 'atan2') return nat('atan2', (args, _k, ln) =>
+        Math.atan2(toNum(args[0], ln, 'a number'), toNum(args[1], ln, 'a number')));
+      if (name === 'hypot') return nat('hypot', (args, _k, ln) =>
+        Math.hypot(...args.map((a) => toNum(a, ln, 'a number'))));
+      if (name === 'gcd') return nat('gcd', (args, _k, ln) => {
+        let acc = 0;
+        for (const a of args) {
+          let x = Math.abs(Math.floor(toNum(a, ln, 'a number')));
+          let y = acc;
+          while (y) { const t = y; y = x % y; x = t; }
+          acc = x;
+        }
+        return acc;
+      });
+      if (name === 'factorial') return nat('factorial', (args, _k, ln) => {
+        const n = Math.floor(toNum(args[0], ln, 'a number'));
+        if (n < 0 || n > 170) failAt(ln, 'math.factorial needs a whole number between 0 and 170.');
+        let acc = 1;
+        for (let i = 2; i <= n; i++) acc *= i;
+        return acc;
+      });
+      if (name === 'isfinite') return nat('isfinite', (args, _k, ln) => Number.isFinite(toNum(args[0], ln, 'a number')));
+      if (name === 'isnan') return nat('isnan', (args, _k, ln) => Number.isNaN(toNum(args[0], ln, 'a number')));
+      failAt(line, `math.${name} is not supported in Studio yet.`);
+    }
+    if (mod.name === 'manimlib') {
+      const v = this.globals.get(name);
+      if (v !== undefined) return v;
+      failAt(line, `manimlib has no .${name} in Studio yet.`);
     }
     return failAt(line, `module "${mod.name}" has no .${name} in Studio.`);
   }
@@ -1071,7 +2134,14 @@ class Interpreter {
     set('DL', new Vec(-D, -D, 0)); set('DR', new Vec(D, -D, 0));
     set('UL', new Vec(-D, D, 0)); set('UR', new Vec(D, D, 0));
     set('PI', Math.PI); set('E', Math.E); set('TAU', Math.PI * 2);
+    set('DEGREES', Math.PI / 180); set('RADIANS', 1);
+    set('IN', new Vec(0, 0, -1)); set('OUT', new Vec(0, 0, 1));
     set('Scene', { __cls: true, name: 'Scene', methods: new Map() } as UserClass);
+    for (const cn of ['ThreeDScene', 'MovingCameraScene', 'ZoomedScene', 'SceneFileWriter']) {
+      set(cn, { __cls: true, name: cn, methods: new Map() } as UserClass);
+    }
+    set('config', this.configObj);
+    set('math', { __mod: true, name: 'math' } as ModuleObj);
     set('np', { __mod: true, name: 'np' } as ModuleObj);
     set('normalize', nat('normalize', (args, _k, ln) => {
       const v = toVec(args[0], ln);
@@ -1079,6 +2149,35 @@ class Interpreter {
       if (len === 0) failAt(ln, 'cannot normalize a zero vector.');
       return new Vec(v.x / len, v.y / len, v.z / len);
     }));
+    set('ValueTracker', nat('ValueTracker', (args, _k, ln) => ({
+      __tracker: true,
+      value: args[0] === undefined ? 0 : toNum(args[0], ln, 'a number'),
+    }) as TrackerObj));
+    set('always_redraw', nat('always_redraw', (args, _k, ln) => {
+      const fn = args[0];
+      if (fn === undefined) failAt(ln, 'always_redraw needs a function like lambda: Circle().');
+      const made = this.callValue(fn, [], new Map(), ln, 'always_redraw');
+      if (!isMob(made)) failAt(ln, 'always_redraw function must return a shape.');
+      (made as Mob).redrawFn = fn;
+      return made;
+    }));
+    const mathTable: Record<string, (n: number) => number> = {
+      sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos,
+      atan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, exp: Math.exp,
+      log2: Math.log2, log10: Math.log10, sqrt: Math.sqrt, radians: (n) => (n * Math.PI) / 180,
+      degrees: (n) => (n * 180) / Math.PI,
+    };
+    for (const [fnName, f] of Object.entries(mathTable)) {
+      set(fnName, nat(fnName, (args, _k, ln) => f(toNum(args[0], ln, 'a number'))));
+    }
+    const clamp01 = (n: number): number => Math.max(0, Math.min(1, n));
+    set('smooth', nat('smooth', (args, _k, ln) => { const t = clamp01(toNum(args[0], ln, 'a number')); return t * t * (3 - 2 * t); }));
+    set('linear', nat('linear', (args, _k, ln) => clamp01(toNum(args[0], ln, 'a number'))));
+    set('rush_into', nat('rush_into', (args, _k, ln) => { const t = clamp01(toNum(args[0], ln, 'a number')); return Math.sqrt(t); }));
+    set('rush_from', nat('rush_from', (args, _k, ln) => { const t = clamp01(toNum(args[0], ln, 'a number')); return 1 - Math.sqrt(1 - t); }));
+    set('there_and_back', nat('there_and_back', (args, _k, ln) => { const t = clamp01(toNum(args[0], ln, 'a number')); return t < 0.5 ? 2 * t : 2 - 2 * t; }));
+    set('wiggle', nat('wiggle', (args, _k, ln) => clamp01(toNum(args[0], ln, 'a number'))));
+    set('squareroot', nat('squareroot', (args, _k, ln) => Math.sqrt(clamp01(toNum(args[0], ln, 'a number')))));
     set('range', nat('range', (args, _k, ln) => {
       const nums = args.map((a) => Math.floor(toNum(a, ln, 'a number')));
       let [start, stop, step] = [0, 0, 1];
@@ -1135,9 +2234,13 @@ class Interpreter {
     set('sum', nat('sum', (args, _k, ln) =>
       iterableToArray(args[0], ln).reduce<number>((acc, x) => acc + toNum(x, ln, 'a number'), 0)));
     const shapes = [
-      'Circle', 'Square', 'Rectangle', 'Triangle', 'RegularPolygon', 'Line',
-      'DashedLine', 'Arrow', 'Polygon', 'VMobject', 'Ellipse', 'Dot',
-      'Text', 'MathTex', 'VGroup', 'Angle',
+      'Circle', 'Square', 'Rectangle', 'RoundedRectangle', 'Triangle',
+      'RegularPolygon', 'Pentagon', 'Hexagon', 'Line', 'DashedLine', 'Arrow',
+      'Polygon', 'VMobject', 'Ellipse', 'Dot', 'Text', 'MathTex', 'Tex', 'TexText',
+      'VGroup', 'Group', 'Angle', 'Arc', 'Sector', 'CircleSector', 'Annulus',
+      'Star', 'Cross', 'Vector', 'DoubleArrow', 'CurvedArrow', 'DashedVMobject',
+      'VMobjectFromPoints', 'OpenVMobject', 'ClosedVMobject', 'Axes', 'ThreeDAxes',
+      'NumberPlane', 'ParametricFunction', 'FunctionGraph', 'DecimalNumber', 'Integer',
     ];
     for (const name of shapes) {
       set(name, nat(name, (args, kwargs, ln) => this.constructShape(name, args, kwargs, ln)));
@@ -1149,14 +2252,65 @@ class Interpreter {
     set('GrowFromCenter', this.animConstructor('GrowFromCenter', 'grow'));
     set('Transform', this.animConstructor('Transform', 'transform'));
     set('ReplacementTransform', this.animConstructor('ReplacementTransform', 'transform'));
+    set('ShowCreation', this.animConstructor('ShowCreation', 'create'));
+    set('GrowFromEdge', this.animConstructor('GrowFromEdge', 'grow'));
+    set('FadeTransform', this.animConstructor('FadeTransform', 'transform'));
+    set('TransformFromCopy', this.animConstructor('TransformFromCopy', 'transform'));
+    set('ShrinkToCenter', this.animConstructor('ShrinkToCenter', 'shrink'));
+    const isAnimVal = (v: Value): boolean =>
+      typeof v === 'object' && v !== null && ('__anim' in v || '__animate' in v || '__lagged' in v);
+    const laggedNat = (label: string): NativeFn => nat(label, (args, _k, ln) => {
+      for (const a of args) {
+        if (!isAnimVal(a)) failAt(ln, `${label} takes animations like Create(shape).`);
+      }
+      return { __lagged: true, anims: args } as LaggedValue;
+    });
+    set('LaggedStart', laggedNat('LaggedStart'));
+    set('AnimationGroup', laggedNat('AnimationGroup'));
+    set('LaggedStartMap', nat('LaggedStartMap', (args, _k, ln) => {
+      const fn = args[0]; const grp = args[1];
+      if (fn === undefined || !isMob(grp)) failAt(ln, 'LaggedStartMap needs a function and a group, like LaggedStartMap(lambda m: FadeIn(m), my_group).');
+      const kids = (grp as Mob).spec.kind === 'group' ? ((grp as Mob).children ?? []) : [grp as Mob];
+      const anims = kids.map((k) => this.callValue(fn, [k], new Map(), ln, 'LaggedStartMap'));
+      for (const a of anims) {
+        if (!isAnimVal(a)) failAt(ln, 'LaggedStartMap function must return animations like FadeIn(shape).');
+      }
+      return { __lagged: true, anims } as LaggedValue;
+    }));
+    const stateAnim = (label: string, build: (state: Mob, args: Value[], ln: number) => void): NativeFn =>
+      nat(label, (args, _k, ln) => {
+        const t = args[0];
+        if (!isMob(t)) failAt(ln, `${label} needs a shape first.`);
+        const state = cloneMob(t as Mob);
+        build(state, args, ln);
+        return { __anim: true, kind: 'transform', target: t as Mob, targetState: state, shiftX: 0, shiftY: 0 } as AnimValue;
+      });
+    set('Rotate', stateAnim('Rotate', (state, args, ln) => {
+      applyRotate(state, toNum(args[1], ln, 'an angle'));
+    }));
+    set('ScaleInPlace', stateAnim('ScaleInPlace', (state, args, ln) => {
+      applyScale(state, toNum(args[1], ln, 'a scale factor'));
+    }));
+    set('Indicate', stateAnim('Indicate', (state) => { applyScale(state, 1.18); }));
+    set('MoveAlongPath', nat('MoveAlongPath', (args, _k, ln) => {
+      const t = args[0]; const path = args[1];
+      if (!isMob(t) || !isMob(path)) failAt(ln, 'MoveAlongPath needs a shape and a path shape.');
+      return {
+        __anim: true, kind: 'transform', target: t as Mob,
+        targetState: cloneMob(path as Mob), shiftX: 0, shiftY: 0,
+      } as AnimValue;
+    }));
   }
 }
 
 const MOB_METHODS = new Set([
   'scale', 'shift', 'move_to', 'set_color', 'set_fill', 'set_stroke',
   'set_opacity', 'rotate', 'to_edge', 'to_corner', 'next_to', 'get_center',
-  'copy', 'get_width', 'get_height', 'set_points_as_corners', 'add',
-  'remove', 'set_z_index',
+  'copy', 'get_width', 'get_height', 'set_points_as_corners', 'set_points_as_smooth_curve', 'add',
+  'remove', 'set_z_index', 'arrange', 'set_x', 'set_y', 'set_width', 'set_height',
+  'match_width', 'match_height', 'stretch', 'align_to', 'set_color_by_gradient',
+  'get_x', 'get_y', 'get_top', 'get_bottom', 'get_left', 'get_right', 'get_corner',
+  'apply_function', 'become', 'fade', 'set_sheen', 'plot', 'c2p', 'p2c', 'add_coordinates',
 ]);
 
 function prettify(name: string): string {
@@ -1180,7 +2334,14 @@ export function compileStudioProgram(code: string): StudioProgram {
     failAt(1, 'no Scene class with a construct method was found — the program needs "class MyScene(Scene):" with "def construct(self):".');
   }
   const construct = cls.methods.get('construct') as UserFunction;
-  const cam: CameraObj = { __camera: true, background_color: '#000000' };
+  const frame = interp.makeMob('rectangle');
+  frame.spec.width = 14.222; frame.spec.height = 8; frame.spec.fillOpacity = 0;
+  const cfgBg = interp.configObj.values.get('background_color');
+  const cam: CameraObj = {
+    __camera: true,
+    background_color: typeof cfgBg === 'string' ? cfgBg : '#000000',
+    frame_width: 14.222, frame_height: 8, frame, extra: new Map(),
+  };
   const inst: UserInstance = {
     __inst: true, cls, dict: new Map<string, Value>([['camera', cam]]), scene: true,
   };

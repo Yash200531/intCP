@@ -19,6 +19,7 @@ export class Vec {
 export interface Mob extends PlacedObject {
   __mob: true;
   children?: Mob[];
+  redrawFn?: unknown;
 }
 
 export const COLORS: Record<string, string> = {
@@ -36,6 +37,10 @@ export const COLORS: Record<string, string> = {
   GREY: '#888888', GRAY: '#888888', GREY_A: '#c9c9c9', GREY_B: '#a8a8a8',
   GREY_C: '#7b7b7b', GREY_D: '#5a5a5a', GREY_E: '#3d3d3d',
   MAROON: '#c55a11', TEAL: '#00b5ad', GOLD: '#ffc000', BROWN: '#8b5a2b',
+  LIGHT_GREY: '#c9c9c9', LIGHT_GRAY: '#c9c9c9', DARK_GREY: '#5a5a5a', DARK_GRAY: '#5a5a5a',
+  LIGHT_BLUE: '#9adcfa', LIGHT_GREEN: '#a5e894', LIGHT_ORANGE: '#ffb26b',
+  DARK_BLUE: '#2e88b0', DARK_GREEN: '#409932', GOLD_A: '#ffe9a8', GOLD_B: '#ffd94d',
+  GOLD_C: '#ffc000', GOLD_D: '#e0a800', GOLD_E: '#b8860b', BLUE_GREY: '#7b95a8',
 };
 
 export function resolveColor(v: unknown, line: number): string {
@@ -195,6 +200,39 @@ export function applyScale(mob: Mob, f: number): void {
       (p) => [c.x + (p[0] - c.x) * f, c.y + (p[1] - c.y) * f] as [number, number],
     );
   } else mob.scale *= f;
+}
+
+export function applyStretch(mob: Mob, factor: number, dim: number): void {
+  if (!Number.isFinite(factor) || factor <= 0) return;
+  const fx = dim === 0 ? factor : 1;
+  const fy = dim === 1 ? factor : 1;
+  if (mob.spec.kind === 'group') {
+    const c = centerOf(mob);
+    for (const ch of mob.children ?? []) {
+      ch.x = c.x + (ch.x - c.x) * fx;
+      ch.y = c.y + (ch.y - c.y) * fy;
+      applyStretch(ch, factor, dim);
+    }
+    return;
+  }
+  if (isPathKind(mob.spec.kind)) {
+    const c = centerOf(mob);
+    mob.spec.points = mob.spec.points.map(
+      (p) => [c.x + (p[0] - c.x) * fx, c.y + (p[1] - c.y) * fy] as [number, number],
+    );
+    return;
+  }
+  if (mob.spec.kind === 'rectangle' || mob.spec.kind === 'square' || mob.spec.kind === 'ellipse') {
+    mob.spec.width *= fx; mob.spec.height *= fy;
+    return;
+  }
+  if (mob.spec.kind === 'circle' || mob.spec.kind === 'dot') {
+    mob.spec.kind = 'ellipse';
+    mob.spec.width = mob.spec.radius * 2 * fx;
+    mob.spec.height = mob.spec.radius * 2 * fy;
+    return;
+  }
+  mob.scale *= factor;
 }
 
 export function applyMoveTo(mob: Mob, pt: Vec): void {

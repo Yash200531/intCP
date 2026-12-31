@@ -335,6 +335,10 @@ export default function StudioScene({ program, time }: Props) {
                 })}
               </g>
             ) : null;
+          case 'shrink':
+            return before ? (
+              <g key={name}>{renderPlaced(before, { scaleMul: Math.max(0.001, 1 - p), opacityMul: 1 - p })}</g>
+            ) : null;
           case 'fadeout':
             return before ? (
               <g key={name}>{renderPlaced(before, { opacityMul: 1 - p })}</g>

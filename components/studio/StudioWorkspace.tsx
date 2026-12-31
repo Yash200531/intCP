@@ -11,7 +11,7 @@
  * uploaded, rendering is the existing client SVG Stage.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Clapperboard, Moon, Play, Sun } from 'lucide-react';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
@@ -39,6 +39,7 @@ function initialCodeByTemplate(): Record<StudioTemplateId, string> {
 export default function StudioWorkspace() {
   const rootRef = useRef<HTMLDivElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const gutterInnerRef = useRef<HTMLDivElement>(null);
   const { dark, ready, toggleTheme } = useSharedTheme();
   useThemeShift(rootRef, ready ? dark : undefined);
 
@@ -58,6 +59,7 @@ export default function StudioWorkspace() {
   const template = getStudioTemplate(templateId);
   const code = codeByTemplate[templateId];
   const lineCount = useMemo(() => code.split('\n').length, [code]);
+  const editorHeightPx = Math.round(Math.min(Math.max(lineCount, 1), 32) * 22.275 + 28);
   const duration = program.duration;
 
   const runScene = useCallback((nextCode: string, play: boolean) => {
@@ -95,6 +97,9 @@ export default function StudioWorkspace() {
 
   const onEditorScroll = useCallback((top: number) => {
     if (gutterRef.current) gutterRef.current.scrollTop = top;
+    if (gutterInnerRef.current) {
+      gutterInnerRef.current.style.transform = `translateY(${-top}px)`;
+    }
   }, []);
 
   return (
@@ -166,11 +171,16 @@ export default function StudioWorkspace() {
               <label className="sr-only" htmlFor="studio-code">
                 Manim scene code for {template.name}
               </label>
-              <div className="studio-editor-shell">
+              <div
+                className="studio-editor-shell"
+                style={{ '--studio-editor-height': `${editorHeightPx}px` } as CSSProperties}
+              >
                 <div ref={gutterRef} className="studio-gutter" aria-hidden="true">
-                  {Array.from({ length: lineCount }, (_, i) => (
-                    <span key={i}>{i + 1}</span>
-                  ))}
+                  <div ref={gutterInnerRef} className="studio-gutter-inner">
+                    {Array.from({ length: lineCount }, (_, i) => (
+                      <span key={i}>{i + 1}</span>
+                    ))}
+                  </div>
                 </div>
                 <textarea
                   id="studio-code"

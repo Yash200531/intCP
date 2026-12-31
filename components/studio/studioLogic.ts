@@ -380,7 +380,7 @@ export interface PlacedObject {
 }
 
 export type ActionKind =
-  | 'create' | 'transform' | 'fadein' | 'fadeout' | 'grow' | 'write' | 'add';
+  | 'create' | 'transform' | 'fadein' | 'fadeout' | 'grow' | 'write' | 'add' | 'shrink';
 
 export interface StepAction {
   kind: ActionKind;
