@@ -33,6 +33,10 @@ import { ChevronDown } from 'lucide-react';
  * - Long sections scroll inside the fold (maxVisibleRows, default 7)
  *   instead of stretching the rail; the SVG trunk/branches scroll with
  *   the rows, anchored to the same geometry.
+ * - color/accentColor/lineColor are inlined ONLY when a caller passes
+ *   them. Upstream's near-white defaults (#f5f5f5) must never be
+ *   inlined: inline custom properties beat the sheet, so light-mode
+ *   labels rendered white-on-cream and vanished (31 Dec bug).
  * - Styles live with the Yours scoped sheet (app/yours1/yours1.css,
  *   .bm- classes under .a1-root) instead of a CSS import, so the menu
  *   takes intCP ink/accent/line tokens per theme. lineColor stays a
@@ -108,9 +112,9 @@ export default function BranchedMenu({
   activeValue,
   onSelect,
   onToggle,
-  color = '#f5f5f5',
-  accentColor = '#f5f5f5',
-  lineColor = '#3f3f46',
+  color,
+  accentColor,
+  lineColor,
   width = 240,
   rowHeight = 36,
   indent = 40,
@@ -197,9 +201,9 @@ export default function BranchedMenu({
       style={
         {
           '--bm-w': `${width}px`,
-          '--bm-ink': color,
-          '--bm-accent': accentColor,
-          '--bm-line': lineColor,
+          ...(color ? { '--bm-ink': color } : {}),
+          ...(accentColor ? { '--bm-accent': accentColor } : {}),
+          ...(lineColor ? { '--bm-line': lineColor } : {}),
           '--bm-font': `${fontSize}px`,
           '--bm-row': `${rowHeight}px`,
           '--bm-indent': `${indent}px`,
@@ -279,7 +283,7 @@ export default function BranchedMenu({
                                   <span className="bm__icon" aria-hidden="true">{kid.icon}</span>
                                 ) : null}
                                 <span className="bm__label">
-                                  {kid.label}
+                                  <span className="bm__label-text">{kid.label}</span>
                                   {kid.meta ? <span className="bm__meta">{kid.meta}</span> : null}
                                 </span>
                               </button>
@@ -299,7 +303,7 @@ export default function BranchedMenu({
                                 <span className="bm__icon" aria-hidden="true">{kid.icon}</span>
                               ) : null}
                               <span className="bm__label">
-                                {kid.label}
+                                <span className="bm__label-text">{kid.label}</span>
                                 {kid.meta ? <span className="bm__meta">{kid.meta}</span> : null}
                               </span>
                             </button>

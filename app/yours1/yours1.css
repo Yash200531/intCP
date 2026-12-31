@@ -616,13 +616,22 @@ a.y1-pin:hover, button.y1-pin:hover { border-color: color-mix(in srgb, var(--a1-
   display: flex;
   align-items: baseline;
   gap: 6px;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .a1-root .bm__label > * { white-space: nowrap; }
+/* The label text gets its own shrinkable box so it ellipsizes in place
+   instead of pushing the meta off the right edge (31 Dec bug). */
+.a1-root .bm__label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .a1-root .bm__meta {
+  flex: none;
   color: var(--a1-muted);
   font-size: 11.5px;
   font-weight: 400;
