@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { KeyRound } from 'lucide-react';
-import ErrorPageFrame from '@/components/pilots/ErrorPageFrame';
 
 /**
  * 419 Page Expired — shown when a signed-in user opens /playground
@@ -12,6 +11,13 @@ import ErrorPageFrame from '@/components/pilots/ErrorPageFrame';
  * /yours, which mints a fresh signed pass via
  * /yours/playground-entry. Guests never see this — they get the
  * login redirect in app/playground/page.tsx.
+ *
+ * Headerless by design (Yash, 31 Dec 2026): no pill, no site header —
+ * the scene fills the page like the reference artwork, and the only
+ * way back is the in-page Go to Yours button. The plain
+ * .intcp-error-page marker below is what SiteChrome looks for to hide
+ * the global layout header/footer on error screens; it renders no
+ * UI of its own.
  */
 
 const GRID_LINES =
@@ -55,10 +61,10 @@ function Dot({ className, style }: { className: string; style: CSSProperties }) 
 
 export default function PlaygroundExpired419() {
   return (
-    <ErrorPageFrame>
+    <div className="intcp-error-page">
       <section
         aria-label="419 Page Expired"
-        className="relative flex w-full items-center justify-center overflow-hidden px-4 pb-28 pt-32 sm:pt-36"
+        className="relative flex min-h-[100dvh] w-full items-center justify-center overflow-hidden px-4 py-20"
         style={{
           background:
             'radial-gradient(1100px 620px at 50% -10%, #2b2d3a 0%, #1f212a 52%, #16171e 100%)',
@@ -153,6 +159,6 @@ export default function PlaygroundExpired419() {
           />
         </div>
       </section>
-    </ErrorPageFrame>
+    </div>
   );
 }
