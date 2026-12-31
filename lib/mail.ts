@@ -493,6 +493,7 @@ function welcomeText(name: string): string {
   return (
     "Welcome to intCP\n\n" +
     "Welcome aboard \u2014 see the idea move, try the dry run, then read the code.\n\n" +
+    "We've re-revised your learning experience with a fresh new UI \u2014 walkthroughs, Manim scenes and collections now live in one cleaner workspace.\n\n" +
     "intCP is a place to practise coding by understanding it first \u2014 watch the idea move, follow the dry run, and only then read the code.\n\n" +
     "No solution dumps, no memorising answers. Pick a problem, see how it works step by step, save it to revisit in Yours, and try your own code in the Playground.\n\n" +
     "Explore problems: " + problems + "\n\n" +
@@ -528,6 +529,7 @@ function welcomeHtml(name: string): string {
     "</td></tr>" +
     '<tr><td align="center" style="padding:0 0 30px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:3px;color:#a8a29e;">PRACTISE BY UNDERSTANDING</td></tr>' +
     '<tr><td style="font-family:Georgia,\'Times New Roman\',serif;font-size:38px;line-height:1.15;color:#1c1917;padding:0 8px 18px;">Welcome to intCP</td></tr>' +
+    '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#57534e;padding:0 8px 16px;">We\'ve re-revised your learning experience with a fresh new UI \u2014 walkthroughs, Manim scenes and collections now live in one cleaner workspace.</td></tr>' +
     '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#57534e;padding:0 8px 16px;">intCP is a place to practise coding by understanding it first \u2014 watch the idea move, follow the dry run, and only then read the code.</td></tr>' +
     '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#57534e;padding:0 8px 30px;">No solution dumps, no memorising answers. Pick a problem, see how it works step by step, save it to revisit in Yours, and try your own code in the Playground.</td></tr>' +
     '<tr><td style="padding:0 8px 8px;">' +

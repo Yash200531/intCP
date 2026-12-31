@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      resend_welcome:
+        description: "One-off revised welcome resend after deploy (dry logs counts only; send delivers from welcome@intcp.online)"
+        type: choice
+        options: [none, dry, send]
+        default: none
 
 jobs:
   deploy:
@@ -83,3 +89,8 @@ jobs:
           curl -sf http://localhost:3000/ > /dev/null && echo "LIVE OK"
           curl -sf http://localhost:3000/login > /dev/null && echo "LOGIN OK"
           REMOTE
+
+      - name: One-off revised welcome resend (manual dispatch only)
+        if: ${{ inputs.resend_welcome == 'dry' || inputs.resend_welcome == 'send' }}
+        run: |
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && RESEND_WELCOME_MODE='${{ inputs.resend_welcome }}' node scripts/resend-revised-welcome.mjs"
