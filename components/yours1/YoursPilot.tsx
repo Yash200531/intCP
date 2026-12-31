@@ -377,12 +377,12 @@ function Inner({
   })).filter((collection) => !searching || collection.visibleProblems.length > 0);
 
   function branchedChild(problem: PilotProblemRow, trailing?: ReactNode) {
-    const saved = savedProblems.some((item) => item.problem.slug === problem.slug);
+    // Clean problem name only (31 Dec): the same title shown in the
+    // centre thread. No slug, no leading #, no #number/difficulty meta
+    // crowding the row; saved rows keep their X trailing control.
     return {
       value: problem.slug,
-      label: channelLabel(problem),
-      icon: <Hash size={14} aria-hidden="true" />,
-      meta: `#${problem.number} \u00b7 ${problem.difficulty}${saved ? ' \u00b7 Saved' : ''}`,
+      label: problem.title,
       ...(trailing ? { trailing } : {}),
     };
   }

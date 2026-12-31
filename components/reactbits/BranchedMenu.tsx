@@ -277,7 +277,8 @@ export default function BranchedMenu({
                                 aria-current={kid.value === active ? 'true' : undefined}
                                 data-active={kid.value === active ? '' : undefined}
                                 tabIndex={isOpen ? 0 : -1}
-                                onClick={() => select(kid.value, kid, i)}
+                                title={kid.label}
+                              onClick={() => select(kid.value, kid, i)}
                               >
                                 {kid.icon ? (
                                   <span className="bm__icon" aria-hidden="true">{kid.icon}</span>
@@ -297,6 +298,7 @@ export default function BranchedMenu({
                               aria-current={kid.value === active ? 'true' : undefined}
                               data-active={kid.value === active ? '' : undefined}
                               tabIndex={isOpen ? 0 : -1}
+                              title={kid.label}
                               onClick={() => select(kid.value, kid, i)}
                             >
                               {kid.icon ? (
