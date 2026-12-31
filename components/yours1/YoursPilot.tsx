@@ -902,6 +902,14 @@ function Inner({
                 </span>
                 <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
               </Link>
+              <Link href="/studio" className="y1-pin">
+                <span className="y1-pin-ic"><Clapperboard size={18} aria-hidden="true" /></span>
+                <span>
+                  <strong>Studio</strong>
+                  <small>Animate your own scenes, in your browser</small>
+                </span>
+                <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
+              </Link>
               {selectedProblem && (
                 <a href={selectedProblem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="y1-pin">
                   <span className="y1-pin-ic"><ExternalLink size={18} aria-hidden="true" /></span>

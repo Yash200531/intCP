@@ -126,6 +126,7 @@ export default function ManimPilot({ topics, sceneCount, linkedCount }: Props) {
                 Browse the scenes <ArrowRight size={17} className="a1-btn-arrow" aria-hidden="true" />
               </button>
               <Link href="/problems" className="a1-btn a1-btn-ghost">Browse problems</Link>
+              <Link href="/studio" className="a1-btn a1-btn-ghost">Open Studio</Link>
             </div>
             <div className="m1-stats" data-reveal>
               <div>
