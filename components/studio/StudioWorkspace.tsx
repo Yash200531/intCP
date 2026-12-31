@@ -113,7 +113,7 @@ export default function StudioWorkspace() {
           <span className="a1-eyebrow">
             <span className="a1-eyebrow-new">Studio</span> /studio — your scene, your numbers
           </span>
-          <h1 className="studio-h1">Manim Studio</h1>
+          <h1 className="a1-h1 studio-h1">Manim Studio</h1>
           <p className="studio-sub">
             Edit the scene code, hit Run, and watch it animate with your own values —
             drawn live in your browser. Nothing renders on the server and nothing uploads.
