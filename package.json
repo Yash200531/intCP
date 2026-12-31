@@ -11,7 +11,7 @@
     "auth:generate": "npx --yes auth@1.7.32 generate --yes --output db/auth-schema.sql",
     "auth:migrate": "npx --yes auth@1.7.32 migrate --yes",
     "auth:purge-unverified": "node scripts/purge-unverified-users.mjs",
-    "auth:flags": "node scripts/auth-flags.mjs", "validate:problems": "node scripts/validate-problems.mjs"
+    "auth:flags": "node scripts/auth-flags.mjs", "validate:problems": "node scripts/validate-problems.mjs --self-test && node scripts/validate-problems.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
