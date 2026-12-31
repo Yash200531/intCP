@@ -124,7 +124,7 @@ export default function PilotPillNav({ currentHref }: { currentHref?: string }) 
           aria-label="intCP home"
           aria-current={activeHref === '/' ? 'page' : undefined}
         >
-          <SiteLogo kind="wordmark" tone="white" height={30} alt="" />
+          <SiteLogo kind="wordmark" tone="white" height={18} alt="" />
         </Link>
         <span className="a1-pill-announce">
           <HeaderAnnouncements
