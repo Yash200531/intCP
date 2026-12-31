@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
@@ -7,6 +7,9 @@ import JavaPlayground from '@/components/compiler/JavaPlayground';
 import { getAllProblems } from '@/lib/problems';
 import { buildPlaygroundTemplates } from '@/lib/playgroundTemplates';
 import TextType from '@/components/reactbits/TextType';
+import PlaygroundExpired419 from '@/components/playground/PlaygroundExpired419';
+import { PLAYGROUND_ENTRY_COOKIE } from '@/lib/playground-entry-path';
+import { verifyPlaygroundEntry } from '@/lib/playground-entry';
 
 export const metadata: Metadata = {
   title: 'Java Playground — intCP',
@@ -17,9 +20,15 @@ export const metadata: Metadata = {
 
 /**
  * Server-side gate, same pattern as /profile: the playground is for
- * signed-in users only. Guests go straight to /login?next=/playground
- * and return here after signing in. (The just-logic editors inside
- * walkthroughs stay public — this gates only the full-code page.)
+ * signed-in users only. Guests go straight to login and return via
+ * /yours/playground-entry after signing in (that mints the signed
+ * entry pass). Signed-in users additionally need a valid entry pass
+ * — minted only by clicking Playground in /yours — bound to their
+ * user + session (lib/playground-entry.ts); opening this URL directly,
+ * or with an expired/tampered/foreign pass, shows the 419 Page
+ * Expired screen instead. The editor below is untouched. (The
+ * just-logic editors inside walkthroughs stay public — this gates
+ * only the full-code page.)
  */
 export default async function PlaygroundPage() {
   const session = await auth.api.getSession({
@@ -27,7 +36,13 @@ export default async function PlaygroundPage() {
   });
 
   if (!session?.user) {
-    redirect('/login?next=%2Fplayground');
+    redirect('/login?next=%2Fyours%2Fplayground-entry');
+  }
+
+  const entryToken = (await cookies()).get(PLAYGROUND_ENTRY_COOKIE)?.value;
+  const sessionId = session.session?.id ? String(session.session.id) : '';
+  if (!verifyPlaygroundEntry(entryToken, session.user.id, sessionId)) {
+    return <PlaygroundExpired419 />;
   }
   return (
     <div className="mx-auto max-w-container px-6 py-12">

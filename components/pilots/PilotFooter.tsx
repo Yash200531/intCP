@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import SiteLogo from '@/components/SiteLogo';
+import { PLAYGROUND_ENTRY_PATH } from '@/lib/playground-entry-path';
 
 /**
  * Dynamic pilot footer shared by the /test1-theme pilot pages
@@ -26,7 +27,7 @@ export default function PilotFooter() {
               <li><Link href="/problems">Problems</Link></li>
               <li><Link href="/collections">Collections</Link></li>
               <li><Link href="/manim">Manim</Link></li>
-              <li><Link href="/playground">Playground</Link></li>
+              <li><a href={PLAYGROUND_ENTRY_PATH}>Playground</a></li>
               <li><Link href="/">Home</Link></li>
             </ul>
           </nav>

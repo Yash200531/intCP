@@ -129,12 +129,12 @@ export default function YoursSections({ user }: { user: AuthUser }) {
               Write a full Java program, give it Scanner input, and run it right in your browser.
             </p>
           </div>
-          <Link
-            href="/playground"
+          <a
+            href="/yours/playground-entry"
             className="inline-flex h-9 shrink-0 items-center rounded-pill bg-primary px-4 text-sm font-semibold text-white no-underline shadow-sm transition-colors hover:bg-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             Open the playground
-          </Link>
+          </a>
         </div>
       </section>
 

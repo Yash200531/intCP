@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PLAYGROUND_ENTRY_PATH } from '@/lib/playground-entry-path';
 
 export const metadata: Metadata = {
   title: 'About — intCP',
@@ -25,7 +26,7 @@ const FEATURES = [
     cta: 'Watch the animations',
   },
   {
-    href: '/playground',
+    href: PLAYGROUND_ENTRY_PATH,
     title: 'Run Java in your browser',
     description:
       'Write a full Java program with Scanner input, or edit just the logic inside a walkthrough. Code compiles and runs entirely in your browser — nothing is uploaded and no Java runs on the intCP server.',
@@ -89,6 +90,7 @@ export default function AboutPage() {
             <Link
               key={feature.href}
               href={feature.href}
+              prefetch={feature.href === PLAYGROUND_ENTRY_PATH ? false : undefined}
               className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               <div className="docs-card docs-card-link h-full p-5 transition-colors group-hover:border-primary/40">

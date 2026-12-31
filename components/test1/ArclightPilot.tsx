@@ -40,6 +40,7 @@ import { useThemeShift } from '@/components/pilots/useThemeShift';
 import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 import SiteLogo from '@/components/SiteLogo';
+import { PLAYGROUND_ENTRY_PATH } from '@/lib/playground-entry-path';
 
 type Props = {
   picks: PilotProblem[];
@@ -511,7 +512,7 @@ export default function ArclightPilot({
                 <li><Link href="/problems">Problems</Link></li>
                 <li><Link href="/collections">Collections</Link></li>
                 <li><Link href="/manim">Manim</Link></li>
-                <li><Link href="/playground">Playground</Link></li>
+                <li><a href={PLAYGROUND_ENTRY_PATH}>Playground</a></li>
                 <li><button type="button" className="a1-text-link" style={{ border: 0, padding: 0, fontSize: 15, color: 'var(--a1-muted)' }} onClick={() => scrollToId('workflow')}>How it works</button></li>
               </ul>
             </nav>

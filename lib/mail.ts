@@ -492,7 +492,7 @@ function welcomeText(name: string): string {
   const base = siteBaseUrl();
   const problems = base + "/problems";
   const manim = base + "/manim";
-  const playground = base + "/playground";
+  const playground = base + "/yours/playground-entry";
   const collections = base + "/collections";
   return (
     "Welcome to intCP\n\n" +
@@ -545,7 +545,7 @@ function welcomeHtml(name: string): string {
     '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:#78716c;padding:16px 8px 0;">' +
     "Or jump straight in: " +
     '<a href="' + escapeHtml(base + "/manim") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Manim</a> &middot; ' +
-    '<a href="' + escapeHtml(base + "/playground") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Playground</a> &middot; ' +
+    '<a href="' + escapeHtml(base + "/yours/playground-entry") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Playground</a> &middot; ' +
     '<a href="' + escapeHtml(base + "/collections") + '" style="color:#1c1917;font-weight:600;text-decoration:underline;">Collections</a>' +
     "</td></tr>" +
     '<tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#a8a29e;border-top:1px solid #e7e5e4;margin-top:36px;padding:22px 8px 0;">' +

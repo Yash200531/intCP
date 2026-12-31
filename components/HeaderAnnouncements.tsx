@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Megaphone, X } from 'lucide-react';
 import { useSession } from '@/components/auth/useSession';
+import { PLAYGROUND_ENTRY_PATH } from '@/lib/playground-entry-path';
 
 type AnnouncementItem = {
   text: string;
@@ -294,7 +295,8 @@ export default function HeaderAnnouncements({
                 {activeAnnouncement.href ? (
                   <Link
                     key={activeIndex}
-                    href={activeAnnouncement.href}
+                    href={activeAnnouncement.href === '/playground' ? PLAYGROUND_ENTRY_PATH : activeAnnouncement.href}
+                    prefetch={activeAnnouncement.href === '/playground' ? false : undefined}
                     data-announcement-link={activeAnnouncement.href}
                     onMouseEnter={() => setLinkHeld(true)}
                     onMouseLeave={() => setLinkHeld(false)}

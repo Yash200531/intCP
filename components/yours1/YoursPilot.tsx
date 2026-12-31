@@ -39,6 +39,7 @@ import {
   X,
 } from 'lucide-react';
 import { getManimByProblemSlug, formatManimDuration } from '@/lib/manim';
+import { PLAYGROUND_ENTRY_PATH } from '@/lib/playground-entry-path';
 import { getProblemBySlug, type ProblemData, type ProblemSection } from '@/lib/problems';
 import AuthGuard from '@/components/auth/AuthGuard';
 import type { AuthUser } from '@/components/auth/useSession';
@@ -515,7 +516,7 @@ function Inner({
     ? new Date(selectedSavedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
     : null;
 
-  const playgroundHref = '/playground';
+  const playgroundHref = PLAYGROUND_ENTRY_PATH; // entry gate: mints the signed pass, then lands on /playground
 
   /* Smooth dark <-> white shift on /yours: shared next-themes class sync
      (ready gate avoids a transition on the initial mount sync). */
@@ -596,13 +597,13 @@ function Inner({
                   aria-hidden="true"
                 />
               </button>
-              <Link
+              <a
                 href={playgroundHref}
                 className="y1-navrow"
                 {...(selectedProblem ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
                 <Terminal size={17} aria-hidden="true" /> Playground
-              </Link>
+              </a>
               <button type="button" className="y1-navrow" onClick={() => scrollToId('y1-inbox')}>
                 <LifeBuoy size={17} aria-hidden="true" /> Support inbox
                 {unread !== null && unread > 0 ? (
@@ -623,13 +624,13 @@ function Inner({
               >
                 <MessagesSquare size={15} aria-hidden="true" /> Walkthroughs <span className="y1-count">{walkthroughTotal}</span>
               </button>
-              <Link
+              <a
                 href={playgroundHref}
                 className="y1-nav-chip"
                 {...(selectedProblem ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
                 <Terminal size={15} aria-hidden="true" /> Playground
-              </Link>
+              </a>
               <button type="button" className="y1-nav-chip" onClick={() => scrollToId('y1-inbox')}>
                 <LifeBuoy size={15} aria-hidden="true" /> Support inbox
               </button>
@@ -890,7 +891,7 @@ function Inner({
                 <p className="y1-d-about">Saved solutions and scenes pin here once a problem is selected.</p>
               )}
 
-              <Link
+              <a
                 href={playgroundHref}
                 className="y1-pin"
                 {...(selectedProblem ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -901,7 +902,7 @@ function Inner({
                   <small>Run Java with Scanner input, in your browser</small>
                 </span>
                 <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
-              </Link>
+              </a>
               <Link href="/studio" className="y1-pin">
                 <span className="y1-pin-ic"><Clapperboard size={18} aria-hidden="true" /></span>
                 <span>

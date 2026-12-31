@@ -1,0 +1,76 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import {
+  PLAYGROUND_DESTINATION,
+  PLAYGROUND_ENTRY_COOKIE,
+} from "@/lib/playground-entry-path";
+import {
+  PLAYGROUND_ENTRY_MAX_AGE_SECONDS,
+  signPlaygroundEntry,
+} from "@/lib/playground-entry";
+
+/**
+ * GET /yours/playground-entry — the only door into /playground.
+ *
+ * Every in-site Playground button links here (plain anchor or
+ * prefetch-disabled Link). Flow:
+ * - Router prefetch must never mint a pass, so a prefetch request
+ *   just lands back on /yours with no cookie set.
+ * - No login session: bounce to /login?next= *   /yours/playground-entry, so after sign-in the user returns here,
+ *   gets the pass, and lands in the playground.
+ * - Signed in: mint the signed entry pass (lib/playground-entry.ts)
+ *   bound to this user + this session, set it as an httpOnly cookie
+ *   scoped to Path=/playground, and redirect to plain /playground.
+ *   The URL carries nothing secret; each browser profile needs its
+ *   own session and its own click here.
+ *
+ * Session lookup fails closed (same idiom as app/api/saved): any
+ * error reads as signed-out. If signing is impossible (no server
+ * secret configured) the gate stays shut and /playground shows 419.
+ */
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function redirectTo(request: NextRequest, path: string): NextResponse {
+  const response = NextResponse.redirect(new URL(path, request.url));
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
+export async function GET(request: NextRequest) {
+  if (request.headers.get("next-router-prefetch") === "1") {
+    return redirectTo(request, "/yours");
+  }
+
+  let userId: string | null = null;
+  let sessionId: string | null = null;
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    userId = session?.user?.id ?? null;
+    const rawSessionId = session?.session?.id;
+    sessionId = rawSessionId ? String(rawSessionId) : null;
+  } catch {
+    userId = null;
+    sessionId = null;
+  }
+
+  if (!userId || !sessionId) {
+    return redirectTo(request, "/login?next=%2Fyours%2Fplayground-entry");
+  }
+
+  const token = signPlaygroundEntry(userId, sessionId);
+  if (!token) {
+    return redirectTo(request, PLAYGROUND_DESTINATION);
+  }
+
+  const response = redirectTo(request, PLAYGROUND_DESTINATION);
+  response.cookies.set(PLAYGROUND_ENTRY_COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: PLAYGROUND_DESTINATION,
+    maxAge: PLAYGROUND_ENTRY_MAX_AGE_SECONDS,
+  });
+  return response;
+}
