@@ -32,8 +32,28 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function siteOrigin(request: NextRequest): string {
+  // Behind the VM proxy request.url carries the internal origin
+  // (localhost), so redirects must be built on the canonical site
+  // URL from the server env (same idiom as lib/mail.ts). Falling
+  // back to request.url is only a last resort for local dev.
+  const configured = process.env.BETTER_AUTH_URL?.trim();
+  if (configured) {
+    try {
+      return new URL(configured).origin;
+    } catch {
+      // fall through to the request origin
+    }
+  }
+  try {
+    return new URL(request.url).origin;
+  } catch {
+    return "https://intcp.online";
+  }
+}
+
 function redirectTo(request: NextRequest, path: string): NextResponse {
-  const response = NextResponse.redirect(new URL(path, request.url));
+  const response = NextResponse.redirect(new URL(path, siteOrigin(request)));
   response.headers.set("Cache-Control", "no-store");
   return response;
 }

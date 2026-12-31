@@ -58,7 +58,7 @@ export default function PlaygroundExpired419() {
     <ErrorPageFrame>
       <section
         aria-label="419 Page Expired"
-        className="relative flex w-full items-center justify-center overflow-hidden px-4 pb-28 pt-32 sm:pt-36"
+        className="relative flex w-full items-center justify-center overflow-hidden px-4 pb-20 pt-28"
         style={{
           background:
             'radial-gradient(1100px 620px at 50% -10%, #2b2d3a 0%, #1f212a 52%, #16171e 100%)',
@@ -131,7 +131,8 @@ export default function PlaygroundExpired419() {
             </p>
             <Link
               href="/yours"
-              className="mt-7 inline-flex min-h-11 items-center justify-center rounded-pill bg-[#efe6d0] px-7 py-3 text-sm font-bold uppercase tracking-[0.14em] text-[#232531] no-underline transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              style={{ color: '#232531' }}
+              className="mt-7 inline-flex min-h-11 items-center justify-center rounded-pill bg-[#efe6d0] px-7 py-3 text-sm font-bold uppercase tracking-[0.14em] no-underline transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               Go to Yours
             </Link>
