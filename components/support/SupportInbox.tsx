@@ -476,7 +476,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
   }
 
   async function submitRating(stars: number) {
-    if (!detail || ratingBusy || detail.status !== 'resolved') return;
+    if (!detail || ratingBusy || detail.rating || detail.status !== 'resolved') return;
     setRatingBusy(true);
     mutationsInFlightRef.current += 1;
     setRatingError(null);
@@ -867,7 +867,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                       onMouseLeave={() => setHoverRating(null)}
                     >
                       {[1, 2, 3, 4, 5].map((n) => {
-                        const active = (hoverRating ?? detail.rating ?? 0) >= n;
+                        const active = (detail.rating ?? hoverRating ?? 0) >= n;
                         return (
                           <button
                             key={n}
@@ -875,9 +875,9 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                             role="radio"
                             aria-checked={detail.rating === n}
                             aria-label={`Rate ${n} star${n === 1 ? '' : 's'}`}
-                            disabled={ratingBusy}
-                            onMouseEnter={() => setHoverRating(n)}
-                            onFocus={() => setHoverRating(n)}
+                            disabled={ratingBusy || !!detail.rating}
+                            onMouseEnter={() => { if (!detail.rating) setHoverRating(n); }}
+                            onFocus={() => { if (!detail.rating) setHoverRating(n); }}
                             onBlur={() => setHoverRating(null)}
                             onClick={() => void submitRating(n)}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
@@ -894,7 +894,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     </div>
                     <p className="m-0 mt-1 text-xs text-ink-muted-80">
                       {detail.rating
-                        ? `You rated ${detail.rating} out of 5. Tap a star to change your rating.`
+                        ? `You rated ${detail.rating} out of 5. Rating locked.`
                         : 'Tap a star to rate this support.'}
                       {ratingBusy ? ' Saving…' : ''}
                     </p>

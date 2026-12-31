@@ -17,7 +17,8 @@ import {
  *   threads are closed for messaging (409; rating only). At most 2 user messages may be sent since
  *   the last admin reply (enforced in lib/inbox.ts).
  * POST /api/support/[id] { action: "rate", rating } - owner star rating,
- *   resolved threads only, integer 1-5, latest wins.
+ *   resolved threads only, integer 1-5. The first rating locks the
+ *   thread: later change attempts are rejected (409).
  * POST /api/support/[id] { action: "notify", notify } - owner bell
  *   opt-in for this thread (boolean, default off): while on, team
  *   reply/resolution copy emails carrying the reply text go to the

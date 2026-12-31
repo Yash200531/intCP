@@ -806,11 +806,22 @@ export async function rateUserThread(
   if (typeof rawRating !== "number" || !Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) {
     throw new SupportError("Please choose a rating from 1 to 5 stars.", 400);
   }
+  // The first rating is final: once a rating exists it is locked, so
+  // a later change attempt is rejected and the stored rating kept.
+  if (ratingOrNull(row.rating) !== null) {
+    throw new SupportError("This rating is locked and cannot be changed.", 409);
+  }
   const updated = await dbPool.query(
-    "update \"supportThread\" set rating = $3 where id = $1 and \"userId\" = $2 and status = 'resolved'",
+    "update \"supportThread\" set rating = $3 where id = $1 and \"userId\" = $2 and status = 'resolved' and rating is null",
     [threadId, userId, rawRating],
   );
   if (!updated.rowCount) {
+    // Lost a race with a concurrent first rating (or the thread
+    // stopped being resolved): a locked rating stays locked.
+    const latest = await loadThreadRow(threadId);
+    if (latest && String(latest.userId) === userId && ratingOrNull(latest.rating) !== null) {
+      throw new SupportError("This rating is locked and cannot be changed.", 409);
+    }
     throw new SupportError("You can rate this support once it is resolved.", 400);
   }
   return getUserThread(userId, threadId);
