@@ -52,7 +52,7 @@ function loadModule(file, cache = new Map()) {
     .replace(/:\s*Record<string,\s*[A-Za-z]+>/g, '')
     .replace(/:\s*[A-Z]\w*\[\]/g, '')
     .replace(/\bexport const /g, 'const ')
-    .replace(/\s+as const\b/g, '');
+    .replace(/:\s*[A-Z]\w*(?=\s*=)/g, '').replace(/\s+as const\b/g, '');
   const loaded = new Function(
     ...Object.keys(values),
     `${source}\nreturn { ${exports.join(', ')} };`,
@@ -90,7 +90,7 @@ function validate(problems, sources) {
     if (!isNonEmptyString(problem.description)) errors.push(`${label}: description is missing`);
     let url = null;
     try { url = new URL(problem.leetcodeUrl); } catch { /* reported below */ }
-    if (!url || url.protocol !== 'https:' || !url.hostname.endsWith('leetcode.com')) {
+    if (!url || url.protocol !== 'https:' || !['leetcode.com', 'www.leetcode.com'].includes(url.hostname)) {
       errors.push(`${label}: leetcodeUrl is not a valid https://leetcode.com URL`);
     }
     if (!Array.isArray(problem.solutions) || problem.solutions.length === 0) {
@@ -115,7 +115,7 @@ function validate(problems, sources) {
     }
     if (problem.annotationTarget !== undefined) {
       const target = problem.annotationTarget;
-      if (!isNonEmptyString(target.language) || !isNonEmptyString(target.codeSnippet)) {
+      if (!LANGUAGES.has(target.language) || !isNonEmptyString(target.codeSnippet)) {
         errors.push(`${label}: annotationTarget needs a language and codeSnippet`);
       }
     }
@@ -127,11 +127,11 @@ if (process.argv.includes('--self-test')) {
   const broken = {
     'bad-entry': {
       slug: 'other-slug', number: 0, title: '', difficulty: 'Extreme', tags: [],
-      description: '', leetcodeUrl: 'not a url', solutions: [], sections: [],
+      description: '', leetcodeUrl: 'https://notleetcode.com/problems/x/', solutions: [], sections: [], annotationTarget: { language: 'python', codeSnippet: 'x' },
     },
   };
   const errors = validate(broken, { baseProblems: broken, dailyWalkthroughs: broken });
-  if (errors.length < 5) {
+  const valid = { 'two-sum': { slug: 'two-sum', number: 1, title: 'Two Sum', difficulty: 'Easy', tags: ['Array'], description: 'Find two numbers.', leetcodeUrl: 'https://leetcode.com/problems/two-sum/', solutions: [{ language: 'java', code: 'class Solution {}' }], sections: [{ id: 'approach', title: 'Approach', content: 'Hash map.' }] } }; if (validate(valid, { baseProblems: valid, dailyWalkthroughs: {} }).length > 0) { console.error('Self-test failed: valid fixture reported errors'); process.exit(1); } if (!errors.some((error) => error.includes('duplicate slug'))) { console.error('Self-test failed: duplicate slug across sources was not reported'); process.exit(1); } if (errors.length < 5) {
     console.error(`Self-test failed: expected several errors, got ${errors.length}`);
     process.exit(1);
   }
