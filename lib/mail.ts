@@ -448,6 +448,10 @@ export async function sendNewsletterMail(mail: {
  */
 
 const WELCOME_FROM = "welcome@intcp.online";
+// Support-inbox / issues notices go from help@intcp.online (Yash order,
+// 31 Dec 2026), unlike auth mail (no-reply@ via fromAddress()) and
+// welcome mail (welcome@ above).
+const SUPPORT_FROM = "help@intcp.online";
 const WELCOME_BCC = "welcome@intcp.online";
 
 let ensureWelcomePromise: Promise<void> | null = null;
@@ -642,6 +646,7 @@ export async function sendWelcomeOnceForUser(userId: string): Promise<boolean> {
 /**
  * Support-inbox notices (lib/inbox.ts): issue notices to the owner for
  * each user message and reply notices to the user for each admin reply.
+ * From help@intcp.online (SUPPORT_FROM); Reply-To is also help@.
  * Like the newsletter send, these are user-triggered from the inbox (the
  * inbox send cap bounds them) and ride the same iCloud SMTP identity and
  * local-test capture transport as the auth mail. Best-effort: returns
@@ -660,7 +665,7 @@ export async function sendSupportNoticeMail(mail: {
     console.error("[intcp-mail] support notice not sent (transport not configured)");
     return false;
   }
-  const from = "intCP <" + fromAddress() + ">";
+  const from = "intCP <" + SUPPORT_FROM + ">";
   try {
     await transporter.sendMail({
       from,
