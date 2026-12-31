@@ -450,3 +450,241 @@ a.y1-pin:hover, button.y1-pin:hover { border-color: color-mix(in srgb, var(--a1-
 .a1-root .y1-shell a.y1-tag { color: var(--a1-ink); }
 .a1-root .y1-shell a.y1-navrow:hover,
 .a1-root .y1-shell a.y1-coll:hover { color: var(--a1-accent-ink); }
+
+/* ---------- BranchedMenu in the Yours rail (31 Dec 2026) ----------
+   Adapted from React Bits BranchedMenu geometry/animation; classes are
+   .bm-* under .a1-root so the menu takes intCP tokens per theme.
+   --bm-line is a solid tone per mode so branch joints never darken;
+   accent is the shared --a1-accent orange. Long sections scroll inside
+   the fold (.bm__scroll); the SVG lines are inside the scrolled tree. */
+.a1-root .bm {
+  --bm-w: 260px;
+  --bm-ink: var(--a1-ink);
+  --bm-accent: var(--a1-accent);
+  --bm-line: #ddd5c9;
+  --bm-font: 14px;
+  --bm-row: 44px;
+  --bm-indent: 40px;
+  --bm-line-w: 1.5;
+  --bm-draw: 400ms;
+  --bm-fold: 300ms;
+  --bm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bm-muted: color-mix(in srgb, var(--bm-ink) 66%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  letter-spacing: -0.015em;
+  padding-left: 14px;
+  color: var(--bm-ink);
+  font-family: inherit;
+  font-size: var(--bm-font);
+  line-height: 1.2;
+}
+.a1-root[data-theme='dark'] .bm { --bm-line: #45403a; }
+.a1-root .bm::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, var(--bm-line) 0%, var(--bm-line) 66%, transparent 100%);
+}
+.a1-root .bm__marker {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--bm-accent);
+  opacity: 0;
+  transition: top 220ms var(--bm-ease-out), opacity 150ms ease;
+}
+.a1-root .bm__marker[data-on] { opacity: 1; }
+.a1-root .bm__section { display: flex; flex-direction: column; }
+.a1-root .bm__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 11px;
+  margin: 0;
+  padding: 9px 10px 9px 6px;
+  border: 0;
+  background: none;
+  color: var(--bm-muted);
+  font: inherit;
+  font-size: calc(var(--bm-font) + 1px);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 200ms ease;
+  min-height: 40px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.a1-root .bm__section[data-open] .bm__head,
+.a1-root .bm__head[data-active],
+.a1-root .bm__head:hover { color: var(--bm-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .a1-root .bm__head:hover { color: var(--bm-ink); }
+}
+.a1-root .bm__head-icon { display: inline-flex; flex: none; color: var(--a1-muted); }
+.a1-root .bm__head-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a1-root .bm__count { flex: none; color: var(--a1-muted); font-size: 12.5px; }
+.a1-root .bm__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--bm-fold) var(--bm-ease-out);
+}
+.a1-root .bm__section[data-open] .bm__body { grid-template-rows: 1fr; }
+.a1-root .bm__fold { min-height: 0; overflow: hidden; }
+.a1-root .bm__scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--a1-line) transparent;
+  border-radius: 10px;
+}
+.a1-root .bm__scroll::-webkit-scrollbar { width: 8px; }
+.a1-root .bm__scroll::-webkit-scrollbar-thumb { background: var(--a1-line); border-radius: 999px; }
+.a1-root .bm__tree { position: relative; padding: 6px 0; box-sizing: border-box; }
+.a1-root .bm__lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.a1-root .bm__section[data-open] .bm__lines { opacity: 1; transition: opacity 250ms ease 100ms; }
+.a1-root .bm__base,
+.a1-root .bm__reach {
+  fill: none;
+  stroke-width: var(--bm-line-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.a1-root .bm__base { stroke: var(--bm-line); }
+.a1-root .bm__reach {
+  stroke: var(--bm-accent);
+  transition: stroke-dashoffset var(--bm-draw) var(--bm-ease-out);
+}
+.a1-root .bm__row { display: flex; align-items: center; }
+.a1-root .bm__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: var(--bm-row);
+  margin: 0;
+  position: relative;
+  padding: 0 8px 0 calc(var(--bm-indent) + 8px);
+  border-radius: 8px;
+  border: 0;
+  background: none;
+  color: var(--bm-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 200ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a1-root .bm__item:hover { color: var(--bm-ink); }
+}
+.a1-root .bm__item[data-active] { color: var(--bm-accent); font-weight: 500; }
+.a1-root .bm__icon { display: inline-flex; flex: none; }
+.a1-root .bm__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.a1-root .bm__label > * { white-space: nowrap; }
+.a1-root .bm__meta {
+  color: var(--a1-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a1-root .bm__trailing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: var(--bm-row);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--a1-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 0 10px 0 2px;
+  border-radius: 8px;
+}
+.a1-root .bm__trailing:hover { color: var(--a1-accent-ink); }
+.a1-root .bm__trailing:disabled { cursor: not-allowed; opacity: 0.6; }
+.a1-root .bm__chevron { display: inline-flex; flex: none; opacity: 0.6; transition: transform 200ms var(--bm-ease-out); }
+.a1-root .bm__section[data-open] .bm__chevron { transform: rotate(180deg); }
+.a1-root .bm__item::before {
+  content: '';
+  position: absolute;
+  inset: 1px 0 1px var(--bm-indent);
+  border-radius: 8px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+@media (hover: hover) {
+  .a1-root .bm__item:hover::before { opacity: 0.055; }
+}
+.a1-root .bm__item[data-active]::before { opacity: 0.095; }
+.a1-root .bm__head:focus-visible,
+.a1-root .bm__item:focus-visible,
+.a1-root .bm__trailing:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--bm-ink) 40%, transparent);
+  outline-offset: 3px;
+}
+.a1-root .bm__item:focus-visible { outline-offset: -1px; }
+.a1-root .bm__empty { padding: 2px 10px 8px; }
+.a1-root .bm__footer { padding: 2px 0 10px 8px; }
+.a1-root .y1-branched { margin-top: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .a1-root .bm__item > span { transition: transform 200ms var(--bm-ease-out); }
+  .a1-root .bm__item:active > span { transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a1-root .bm__marker { transition: opacity 150ms ease; }
+  .a1-root .bm__body { transition: none; }
+  .a1-root .bm__reach { transition: none; }
+  .a1-root .bm__chevron { transition: none; }
+}
+@media (max-width: 719px) {
+  .a1-root .bm__head { min-height: 44px; }
+  .a1-root .bm__item { height: 44px; }
+  .a1-root .bm__trailing { height: 44px; min-width: 44px; }
+}

@@ -34,7 +34,6 @@ import {
   LifeBuoy,
   MessagesSquare,
   Play,
-  Plus,
   Search,
   Terminal,
   X,
@@ -50,6 +49,7 @@ import SupportInbox from '@/components/support/SupportInbox';
 import PilotFooter from '@/components/pilots/PilotFooter';
 import PilotPillNav from '@/components/pilots/PilotPillNav';
 import PilotHoloBackdrop from '@/components/pilots/PilotHoloBackdrop';
+import BranchedMenu, { type BranchedMenuItem } from '@/components/reactbits/BranchedMenu';
 import { useThemeShift } from '@/components/pilots/useThemeShift';
 import { useSharedTheme } from '@/components/pilots/useSharedTheme';
 
@@ -174,6 +174,7 @@ function Inner({
   const [query, setQuery] = useState('');
   const [wsOpen, setWsOpen] = useState(false);
   const [walkOpen, setWalkOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(true);
   const [openCollectionIds, setOpenCollectionIds] = useState<string[]>([]);
   const [openContext, setOpenContext] = useState<string | null>(null);
   const [unread, setUnread] = useState<number | null>(null);
@@ -323,12 +324,6 @@ function Inner({
     }
   }
 
-  function toggleCollection(id: string) {
-    setOpenCollectionIds((current) =>
-      current.includes(id) ? current.filter((c) => c !== id) : [...current, id],
-    );
-  }
-
   function selectFirstSaved() {
     const first = savedProblems[0]?.problem;
     if (first) selectProblem(first.slug);
@@ -364,29 +359,139 @@ function Inner({
 
   const walkListOpen = walkOpen || searching;
 
-  function problemRow(problem: PilotProblemRow, context: string) {
-    const active = selectedProblem?.slug === problem.slug;
+  /* Branched rail menu (31 Dec 2026): Walkthroughs, Saved problems and
+     every collection are branched sections in one menu. Clicking a
+     problem opens exactly what it opened before (centre thread via
+     openProblem/selectProblem, same contexts). Search still forces
+     sections open and filters their rows, as the old lists did. */
+  const visibleCollections = collections.map((collection) => ({
+    ...collection,
+    visibleProblems: searching
+      ? collection.problems.filter((problem) =>
+          [problem.slug, problem.title, String(problem.number), problem.difficulty, ...problem.tags]
+            .join(' ')
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+        )
+      : collection.problems,
+  })).filter((collection) => !searching || collection.visibleProblems.length > 0);
+
+  function branchedChild(problem: PilotProblemRow, trailing?: ReactNode) {
     const saved = savedProblems.some((item) => item.problem.slug === problem.slug);
-    return (
-      <button
-        key={problem.slug}
-        type="button"
-        className={`y1-side-row${active ? ' y1-on' : ''}`}
-        aria-pressed={active}
-        aria-label={`Open ${problem.title} in the thread`}
-        onClick={() => openProblem(problem.slug, context)}
-      >
-        <Hash size={14} aria-hidden="true" />
-        <span className="y1-side-row-main">
-          <span className="y1-side-row-title">{channelLabel(problem)}</span>
-          <small>
-            #{problem.number} · {problem.difficulty}
-            {saved ? ' · Saved' : ''}
-          </small>
-        </span>
-      </button>
-    );
+    return {
+      value: problem.slug,
+      label: channelLabel(problem),
+      icon: <Hash size={14} aria-hidden="true" />,
+      meta: `#${problem.number} \u00b7 ${problem.difficulty}${saved ? ' \u00b7 Saved' : ''}`,
+      ...(trailing ? { trailing } : {}),
+    };
   }
+
+  const branchedItems: BranchedMenuItem[] = [
+    {
+      label: 'Walkthroughs',
+      icon: <MessagesSquare size={16} aria-hidden="true" />,
+      count: walkthroughTotal,
+      children: filteredWalkthroughs.map((problem) => branchedChild(problem)),
+      empty: filteredWalkthroughs.length === 0 ? (
+        <p className="y1-rail-empty">No walkthroughs match \u201c{query.trim()}\u201d.</p>
+      ) : undefined,
+      footer: (
+        <Link href="/problems" className="y1-side-all">
+          Open all walkthroughs <ArrowUpRight size={13} aria-hidden="true" />
+        </Link>
+      ),
+    },
+    {
+      label: 'Saved problems',
+      icon: <Bookmark size={16} aria-hidden="true" />,
+      count: savedProblems.length,
+      children:
+        state === 'ready' && filteredSaved.length > 0
+          ? filteredSaved.map(({ problem }) =>
+              branchedChild(problem, (
+                <button
+                  type="button"
+                  className="bm__trailing"
+                  aria-label={`Remove ${problem.title} from your saved problems`}
+                  disabled={removing === problem.slug}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void remove(problem.slug);
+                  }}
+                >
+                  {removing === problem.slug ? '\u2026' : <X size={14} aria-hidden="true" />}
+                </button>
+              )),
+            )
+          : state === 'ready' && savedProblems.length === 0 && previewProblem
+            ? [branchedChild(previewProblem, <span className="y1-chan-chip">Preview</span>)]
+            : [],
+      empty:
+        state === 'loading' ? (
+          <p className="y1-rail-empty" role="status">Loading your saved problems\u2026</p>
+        ) : state === 'error' ? (
+          <p className="y1-rail-empty">Could not load saved problems.</p>
+        ) : savedProblems.length === 0 && !previewProblem ? (
+          <p className="y1-rail-empty">
+            Nothing saved yet \u2014 open any walkthrough and press Save, and it will wait here.
+          </p>
+        ) : savedProblems.length > 0 ? (
+          <p className="y1-rail-empty">No saved problems match \u201c{query.trim()}\u201d.</p>
+        ) : undefined,
+      footer:
+        state === 'ready' && savedProblems.length === 0 && previewProblem ? (
+          <p className="y1-rail-empty">
+            Nothing saved yet \u2014 open any walkthrough and press Save, and it will wait here.
+          </p>
+        ) : undefined,
+    },
+    ...visibleCollections.map((collection) => ({
+      label: collection.name,
+      icon: <FolderOpen size={16} aria-hidden="true" />,
+      count: collection.count,
+      children: collection.visibleProblems.map((problem) => branchedChild(problem)),
+      footer: (
+        <Link href={`/collections#${collection.id}`} className="y1-side-all">
+          Open collection page <ArrowUpRight size={13} aria-hidden="true" />
+        </Link>
+      ),
+    })),
+  ];
+
+  const branchedOpenSections: number[] = [
+    ...(walkListOpen ? [0] : []),
+    ...(savedOpen ? [1] : []),
+    ...visibleCollections.flatMap((collection, i) =>
+      searching || openCollectionIds.includes(collection.id) ? [i + 2] : [],
+    ),
+  ];
+
+  function handleBranchedToggle(index: number, isOpen: boolean) {
+    if (index === 0) setWalkOpen(isOpen);
+    else if (index === 1) setSavedOpen(isOpen);
+    else {
+      const collection = visibleCollections[index - 2];
+      if (!collection) return;
+      setOpenCollectionIds((current) =>
+        isOpen
+          ? current.includes(collection.id)
+            ? current
+            : [...current, collection.id]
+          : current.filter((id) => id !== collection.id),
+      );
+    }
+  }
+
+  function handleBranchedSelect(value: string, _item: unknown, index: number) {
+    if (index === 0) openProblem(value, 'Walkthroughs');
+    else if (index === 1) selectProblem(value);
+    else {
+      const collection = visibleCollections[index - 2];
+      if (collection) openProblem(value, collection.name);
+    }
+  }
+
 
   const problemSection = selectedProblem ? sectionByPrefix(selectedProblem, ['problem']) : undefined;
   const intuitionSection = selectedProblem ? sectionByPrefix(selectedProblem, ['intuition']) : undefined;
@@ -530,143 +635,20 @@ function Inner({
               </button>
             </div>
 
-            {walkListOpen && (
-              <div className="y1-side-list" role="list" aria-label="All walkthroughs">
-                {filteredWalkthroughs.length === 0 ? (
-                  <p className="y1-rail-empty">No walkthroughs match “{query.trim()}”.</p>
-                ) : (
-                  filteredWalkthroughs.map((problem) => problemRow(problem, 'Walkthroughs'))
-                )}
-                <Link href="/problems" className="y1-side-all">
-                  Open all walkthroughs <ArrowUpRight size={13} aria-hidden="true" />
-                </Link>
-              </div>
-            )}
-
-            <div className="y1-label" style={{ paddingTop: 16 }}>
-              <span>Saved problems</span>
-              <span>{savedProblems.length}</span>
-            </div>
-            <div className="y1-chan-list" role="list">
-              {state === 'loading' ? (
-                <p className="y1-rail-empty" role="status">Loading your saved problems…</p>
-              ) : state === 'error' ? (
-                <p className="y1-rail-empty">Could not load saved problems.</p>
-              ) : filteredSaved.length === 0 ? (
-                savedProblems.length === 0 ? (
-                  <>
-                    {previewProblem && (
-                      <div className={`y1-chan-row${isPreview ? ' y1-on' : ''}`}>
-                        <button
-                          type="button"
-                          className="y1-chan"
-                          aria-pressed={isPreview}
-                          onClick={() => selectProblem(previewProblem.slug)}
-                        >
-                          <Hash size={15} aria-hidden="true" />
-                          <span>{channelLabel(previewProblem)}</span>
-                          <span className="y1-chan-chip">Preview</span>
-                        </button>
-                      </div>
-                    )}
-                    <p className="y1-rail-empty">
-                      Nothing saved yet — open any walkthrough and press Save, and it will wait here.
-                    </p>
-                  </>
-                ) : (
-                  <p className="y1-rail-empty">No saved problems match “{query.trim()}”.</p>
-                )
-              ) : (
-                filteredSaved.map(({ problem }) => (
-                  <div
-                    key={problem.slug}
-                    className={`y1-chan-row${selectedProblem?.slug === problem.slug ? ' y1-on' : ''}`}
-                    role="listitem"
-                  >
-                    <button
-                      type="button"
-                      className="y1-chan"
-                      aria-pressed={selectedProblem?.slug === problem.slug}
-                      aria-label={`Open ${problem.title} in the thread`}
-                      onClick={() => selectProblem(problem.slug)}
-                    >
-                      <Hash size={15} aria-hidden="true" />
-                      <span>{channelLabel(problem)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="y1-chan-remove"
-                      aria-label={`Remove ${problem.title} from your saved problems`}
-                      disabled={removing === problem.slug}
-                      onClick={() => void remove(problem.slug)}
-                    >
-                      {removing === problem.slug ? '…' : <X size={14} aria-hidden="true" />}
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="y1-label">
-              <span>Collections</span>
-              <Link href="/collections" aria-label="Add from all collections">
-                <Plus size={15} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="y1-coll-list">
-              {collections.map((collection) => {
-                const q = query.trim().toLowerCase();
-                const visibleProblems = searching
-                  ? collection.problems.filter((problem) =>
-                      [problem.slug, problem.title, String(problem.number), problem.difficulty, ...problem.tags]
-                        .join(' ')
-                        .toLowerCase()
-                        .includes(q),
-                    )
-                  : collection.problems;
-                if (searching && visibleProblems.length === 0) return null;
-                const expanded = searching || openCollectionIds.includes(collection.id);
-                const active = Boolean(
-                  selectedProblem && collection.tags.some((t) => selectedProblem.tags.includes(t)),
-                );
-                const containsOpen = Boolean(
-                  selectedProblem &&
-                    visibleProblems.some((problem) => problem.slug === selectedProblem.slug),
-                );
-                return (
-                  <div key={collection.id} className="y1-coll-group">
-                    <button
-                      type="button"
-                      className={`y1-coll y1-coll-btn${active || containsOpen ? ' y1-on' : ''}`}
-                      aria-expanded={expanded}
-                      aria-label={`${expanded ? 'Close' : 'Open'} ${collection.name} questions`}
-                      onClick={() => toggleCollection(collection.id)}
-                    >
-                      <FolderOpen size={16} aria-hidden="true" />
-                      <span>{collection.name}</span>
-                      <span className="y1-count">{collection.count}</span>
-                      <ChevronDown
-                        size={15}
-                        className={`y1-chev${expanded ? ' y1-chev-open' : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                    {expanded && (
-                      <div
-                        className="y1-side-list y1-side-list-nested"
-                        role="list"
-                        aria-label={`${collection.name} questions`}
-                      >
-                        {visibleProblems.map((problem) => problemRow(problem, collection.name))}
-                        <Link href={`/collections#${collection.id}`} className="y1-side-all">
-                          Open collection page <ArrowUpRight size={13} aria-hidden="true" />
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <BranchedMenu
+              items={branchedItems}
+              openSections={branchedOpenSections}
+              activeValue={selectedProblem?.slug ?? ''}
+              onToggle={handleBranchedToggle}
+              onSelect={handleBranchedSelect}
+              width={260}
+              rowHeight={44}
+              indent={36}
+              trunk={14}
+              fontSize={14}
+              maxVisibleRows={7}
+              className="y1-branched"
+            />
 
             <div className="y1-user">
               <span className="y1-user-av" aria-hidden="true">{initials(user.name)}</span>
