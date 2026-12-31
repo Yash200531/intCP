@@ -11,7 +11,6 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Maximize, Minimize, Pause, Play, RotateCcw } from 'lucide-react';
-import { INTRO_DURATION, STEP_DURATION } from './studioLogic';
 
 function formatTime(totalSeconds: number): string {
   const seconds = Math.round(totalSeconds);
@@ -31,10 +30,12 @@ interface Props {
   duration: number;
   rate: number;
   autoPlay: boolean;
+  /** Stage ratio like '16 / 9'; the 16:9 scene letterboxes inside it. */
+  aspect?: string;
   render: (time: number) => ReactNode;
 }
 
-export default function StudioPlayer({ title, duration, rate, autoPlay, render }: Props) {
+export default function StudioPlayer({ title, duration, rate, autoPlay, aspect = '16 / 9', render }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef(0);
   const [time, setTime] = useState(0);
@@ -46,8 +47,8 @@ export default function StudioPlayer({ title, duration, rate, autoPlay, render }
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
 
-  // Cover frame: just after the intro, first step on screen.
-  const posterTime = Math.min(INTRO_DURATION + STEP_DURATION * 0.9, duration * 0.45);
+  // Cover frame: early in the first animation step.
+  const posterTime = Math.min(1.2, duration * 0.3);
   const sceneTime = started ? time : posterTime;
 
   useEffect(() => {
@@ -156,7 +157,12 @@ export default function StudioPlayer({ title, duration, rate, autoPlay, render }
       data-studio-player=""
       className={`studio-player relative isolate flex flex-col overflow-hidden bg-black text-white ${isFullscreen ? 'h-full' : ''}`}
     >
-      <div className={`relative w-full ${isFullscreen ? 'min-h-0 flex-1' : 'aspect-video'}`} role="img" aria-label={`${title} animation`}>
+      <div
+        className={`relative w-full ${isFullscreen ? 'min-h-0 flex-1' : ''}`}
+        style={isFullscreen ? undefined : { aspectRatio: aspect }}
+        role="img"
+        aria-label={`${title} animation`}
+      >
         <div className="absolute inset-0">{render(sceneTime)}</div>
         {!playing && (
           <button
