@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, CheckCircle2, Eraser, LifeBuoy, MailPlus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bell, CheckCircle2, Eraser, LifeBuoy, MailPlus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
 import GhostComposer from './GhostComposer';
 import BellNotifyToggle from './BellNotifyToggle';
 
@@ -86,6 +86,16 @@ function fmtTime(value: string | null): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString();
 }
 
+function fmtShort(value: string | null): string {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : d.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: 'numeric' });
+}
+
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
@@ -106,12 +116,6 @@ function threadSignature(thread: ThreadSummary): string {
     thread.notifyOnReply ? 'bell-on' : 'bell-off',
     thread.lastMessagePreview ?? '',
   ].join('|');
-}
-
-function statusLabel(status: string): string {
-  if (status === 'resolved') return 'Resolved';
-  if (status === 'investigating') return 'Investigating';
-  return 'Open';
 }
 
 function Stars({ value, size = 14 }: { value: number; size?: number }) {
@@ -144,7 +148,12 @@ function StatusBadge({ status }: { status: string }) {
       </span>
     );
   }
-  return null;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+      Open
+    </span>
+  );
 }
 
 async function readJson(res: Response): Promise<Record<string, unknown>> {
@@ -611,8 +620,11 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-col gap-4">
-        <div aria-label={isAdmin ? 'Support threads' : 'Your conversations'}>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
+        <div
+          aria-label={isAdmin ? 'Support threads' : 'Your conversations'}
+          className={selectedId ? 'hidden min-w-0 lg:block' : 'min-w-0'}
+        >
           {loading ? (
             <div aria-busy="true" className="flex flex-col gap-2">
               <p role="status" className="sr-only">Loading messages…</p>
@@ -632,7 +644,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 lg:max-h-[720px] lg:overflow-y-auto lg:pr-1">
               {threads.map((thread) => {
                 const name = peerName(thread);
                 const selected = thread.id === selectedId;
@@ -649,26 +661,23 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                         : 'border-hairline bg-surface-pearl hover:border-primary/50'
                     }`}
                   >
-                    {renderAvatar(
-                      isAdmin ? 'user' : thread.lastSenderRole === 'admin' ? 'admin' : 'user',
-                      name,
-                    )}
+                    {renderAvatar(isAdmin ? 'user' : 'admin', name)}
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className={`truncate text-sm ${unread ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>
-                          {name}
+                        <span className={`min-w-0 truncate text-sm ${unread ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>
+                          {thread.subject}
                         </span>
-                        {isAdmin && thread.userEmail ? (
-                          <span className="truncate text-xs font-normal text-ink-muted-48">{thread.userEmail}</span>
-                        ) : null}
-                        <span className="ml-auto shrink-0 text-[11px] text-ink-muted-48">
-                          {fmtTime(thread.lastMessageAt ?? thread.updatedAt)}
+                        <span className="ml-auto shrink-0 text-[11px] text-ink-muted-80">
+                          {fmtShort(thread.lastMessageAt ?? thread.updatedAt)}
                         </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-sm text-ink-muted-80">
-                        <span className={unread ? 'font-medium text-ink' : undefined}>{thread.subject}</span>
+                      <span className="mt-0.5 block truncate text-[13px] text-ink-muted-80">
+                        <span className="font-medium">{name}</span>
+                        {isAdmin && thread.userEmail ? (
+                          <span className="text-ink-muted-80"> · {thread.userEmail}</span>
+                        ) : null}
                         {thread.lastMessagePreview ? (
-                          <span className="text-ink-muted-48"> — {thread.lastMessagePreview}</span>
+                          <span> — {thread.lastMessagePreview}</span>
                         ) : null}
                       </span>
                     </span>
@@ -703,11 +712,21 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
         </div>
 
         {selectedId ? (
-          <div className="overflow-hidden rounded-2xl border border-hairline">
+          <div className="overflow-hidden rounded-2xl border border-hairline lg:sticky lg:top-24">
             <div className="border-b border-hairline bg-canvas-parchment/70 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(null);
+                  setDetail(null);
+                }}
+                className="-mt-0.5 mb-2 inline-flex items-center gap-1 rounded text-xs font-semibold text-primary transition-colors hover:text-primary-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:hidden"
+              >
+                <ArrowLeft size={14} aria-hidden="true" /> All conversations
+              </button>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="m-0 truncate text-sm font-semibold text-ink">
+                  <p className="m-0 truncate text-base font-semibold text-ink">
                     {detail ? detail.subject : 'Conversation'}
                   </p>
                   <p className="m-0 mt-0.5 truncate text-xs text-ink-muted-80">
@@ -718,10 +737,8 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                         : 'You and intCP support'}
                   </p>
                   {detail ? (
-                    <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted-80">
-                      <span>
-                        Status: <span className="font-semibold text-ink">{statusLabel(detail.status)}</span>
-                      </span>
+                    <p className="m-0 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted-80">
+                      <StatusBadge status={detail.status} />
                       {detail.rating ? (
                         <>
                           <span aria-hidden="true">·</span>
@@ -831,16 +848,24 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                         ? message.senderName
                         : 'intCP support';
                     return (
-                      <div key={message.id} className="flex items-start gap-2.5">
-                        {renderAvatar(message.senderRole, message.senderName)}
-                        <div className="min-w-0 max-w-[640px]">
-                          <p className="m-0 text-[13px]">
-                            <span className="font-semibold text-ink">{displayName}</span>
-                            <span className="ml-2 text-[11px] text-ink-muted-48">{fmtTime(message.createdAt)}</span>
-                          </p>
-                          <p className="m-0 mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">
-                            {message.body}
-                          </p>
+                      <div key={message.id} className={`flex ${own ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`flex min-w-0 max-w-[85%] items-start gap-2.5 ${own ? 'flex-row-reverse' : ''}`}>
+                          {renderAvatar(message.senderRole, message.senderName)}
+                          <div className="min-w-0">
+                            <p className={`m-0 text-[12px] ${own ? 'text-right' : ''}`}>
+                              <span className="font-semibold text-ink">{displayName}</span>
+                              <span className="ml-2 text-[11px] text-ink-muted-80">{fmtTime(message.createdAt)}</span>
+                            </p>
+                            <p
+                              className={`m-0 mt-1 whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed ${
+                                own
+                                  ? 'rounded-tr-md bg-primary text-white'
+                                  : 'rounded-tl-md border border-hairline bg-canvas-parchment/60 text-ink'
+                              }`}
+                            >
+                              {message.body}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     );
@@ -848,7 +873,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                 </div>
                 {!isAdmin && detail.status !== 'resolved' && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT ? (
                   <div role="status" className="border-t border-hairline bg-amber-500/10 px-4 py-2.5 text-sm text-ink">
-                    You have sent 2 messages and we are waiting for our reply. You can send more once we reply.
+                    You have sent 2 messages — waiting for our reply. You can send more once we reply.
                   </div>
                 ) : !isAdmin && detail.status !== 'resolved' && detail.userMessagesSinceAdminReply === 1 ? (
                   <p className="m-0 border-t border-hairline px-4 py-2 text-xs text-ink-muted-80">
@@ -969,7 +994,7 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
                     sendLabel={isAdmin ? 'Send reply' : 'Send message'}
                     enforceWordLimit={!isAdmin}
                     disabled={!isAdmin && detail.userMessagesSinceAdminReply >= USER_MESSAGE_LIMIT}
-                    disabledMessage="Waiting for our reply - you can send more once we reply."
+                    disabledMessage="Waiting for our reply."
                   />
                 </div>
                 )}

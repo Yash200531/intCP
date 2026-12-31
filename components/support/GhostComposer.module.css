@@ -48,7 +48,7 @@
   position: relative;
   display: block;
   width: 100%;
-  min-height: 3.4rem;
+  min-height: 2.7rem;
   max-height: 150px;
   resize: none;
   border: none;
@@ -115,7 +115,19 @@
   margin: 0.45rem 0.1rem 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ink-muted-48);
+  color: var(--ink-muted-80);
+}
+
+.sent {
+  margin: 0.45rem 0.1rem 0;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #047857;
+}
+
+:global(.dark) .sent {
+  color: #34d399;
 }
 
 .metaRow {
@@ -139,7 +151,7 @@
   margin: 0.45rem 0.1rem 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ink-muted-48);
+  color: var(--ink-muted-80);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

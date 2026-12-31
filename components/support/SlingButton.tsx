@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Loader2 } from 'lucide-react';
 import styles from './SlingButton.module.css';
 
 /**
@@ -34,6 +34,10 @@ export interface SlingButtonProps {
   /** Visible text beside the pad (omit for an icon-only send pad). */
   label?: string;
   disabled?: boolean;
+  /** In-flight send: spinner pad, aria-busy, further fires refused. */
+  busy?: boolean;
+  /** Keyboard shortcut hint for assistive tech (e.g. "Control+Enter"). */
+  ariaKeyShortcuts?: string;
   className?: string;
 }
 
@@ -49,7 +53,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export default function SlingButton({ onFire, ariaLabel, label, disabled, className }: SlingButtonProps) {
+export default function SlingButton({ onFire, ariaLabel, label, disabled, busy, ariaKeyShortcuts, className }: SlingButtonProps) {
   const reduced = usePrefersReducedMotion();
   const [pull, setPull] = useState(0);
   const [launched, setLaunched] = useState(false);
@@ -63,6 +67,7 @@ export default function SlingButton({ onFire, ariaLabel, label, disabled, classN
   }, []);
 
   const fire = useCallback(() => {
+    if (busy) return;
     if (!reduced) {
       const burst: Particle[] = Array.from({ length: 12 }, () => {
         const angle = (-60 + Math.random() * 120) * (Math.PI / 180); // cone to the right
@@ -80,10 +85,10 @@ export default function SlingButton({ onFire, ariaLabel, label, disabled, classN
       window.setTimeout(() => setLaunched(false), 240);
     }
     onFire();
-  }, [onFire, reduced]);
+  }, [onFire, reduced, busy]);
 
   function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
-    if (disabled || reduced || event.button !== 0) return;
+    if (disabled || busy || reduced || event.button !== 0) return;
     firedByDragRef.current = false;
     dragRef.current = { startX: event.clientX, startY: event.clientY, id: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -120,7 +125,7 @@ export default function SlingButton({ onFire, ariaLabel, label, disabled, classN
   }
 
   function handleClick() {
-    if (disabled || firedByDragRef.current) return;
+    if (disabled || busy || firedByDragRef.current) return;
     fire();
   }
 
@@ -139,6 +144,9 @@ export default function SlingButton({ onFire, ariaLabel, label, disabled, classN
     <button
       type="button"
       aria-label={ariaLabel}
+      aria-busy={busy || undefined}
+      aria-keyshortcuts={ariaKeyShortcuts}
+      data-busy={busy || undefined}
       disabled={disabled}
       onClick={handleClick}
       onPointerDown={handlePointerDown}
@@ -150,7 +158,11 @@ export default function SlingButton({ onFire, ariaLabel, label, disabled, classN
     >
       {label ? <span className={styles.label}>{label}</span> : null}
       <span className={styles.pad} style={padStyle} aria-hidden="true">
-        <ArrowUp className={styles.padIcon} strokeWidth={2.4} />
+        {busy ? (
+          <Loader2 className={`${styles.padIcon} ${styles.spinner}`} strokeWidth={2.4} />
+        ) : (
+          <ArrowUp className={styles.padIcon} strokeWidth={2.4} />
+        )}
       </span>
       {particles ? (
         <span className={styles.burst} aria-hidden="true">

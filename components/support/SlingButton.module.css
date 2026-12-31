@@ -25,7 +25,27 @@
 
 .root:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+
+/* In-flight send stays clearly active (not dead like empty-disabled):
+   full presence, busy cursor, spinning pad icon. */
+.root[data-busy] {
+  cursor: progress;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.spinner {
+  animation-name: sling-spin;
+  animation-duration: 0.9s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes sling-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .root:focus-visible {
@@ -118,6 +138,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
   .pad {
     transition: none;
     transform: none !important;

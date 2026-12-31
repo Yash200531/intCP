@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 
 /**
@@ -13,7 +13,10 @@ import { Bell } from 'lucide-react';
  *
  * Controlled: `pressed` is the server-persisted owner opt-in for the
  * thread (default off). `onToggle` fires with the next value on every
- * press; the parent saves it and owns busy/error state.
+ * press; the parent saves it and owns busy/error state. The label is
+ * the rendered text itself (keyed swap on press) - no measured-width
+ * slot - so the pill always sizes to the full label and cannot clip
+ * it the way the old measurement did before webfonts settled.
  */
 
 const OFF_LABEL = 'Notify me';
@@ -35,24 +38,7 @@ export default function BellNotifyToggle({
 }: BellNotifyToggleProps) {
   const [ringKey, setRingKey] = useState(0);
   const [ringing, setRinging] = useState(false);
-  const [widths, setWidths] = useState<{ off: number; on: number } | null>(null);
-  const offSizerRef = useRef<HTMLSpanElement>(null);
-  const onSizerRef = useRef<HTMLSpanElement>(null);
   const ringTimerRef = useRef<number | null>(null);
-
-  // Measure both labels once (same font classes as the live label) so
-  // the pill can unfurl by animating its label-slot width instead of
-  // jumping. Re-measure once webfonts have settled, best effort.
-  useLayoutEffect(() => {
-    const measure = () => {
-      const off = offSizerRef.current?.getBoundingClientRect().width ?? 0;
-      const on = onSizerRef.current?.getBoundingClientRect().width ?? 0;
-      if (off > 0 && on > 0) setWidths({ off, on });
-    };
-    measure();
-    const t = window.setTimeout(measure, 400);
-    return () => window.clearTimeout(t);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -69,24 +55,8 @@ export default function BellNotifyToggle({
     onToggle(!pressed);
   }
 
-  const labelWidth = widths ? (pressed ? widths.on : widths.off) : undefined;
-
   return (
     <span className="relative inline-flex shrink-0">
-      <span
-        ref={offSizerRef}
-        aria-hidden="true"
-        className="invisible absolute left-0 top-0 whitespace-nowrap text-[13px] font-medium leading-5"
-      >
-        {OFF_LABEL}
-      </span>
-      <span
-        ref={onSizerRef}
-        aria-hidden="true"
-        className="invisible absolute left-0 top-0 whitespace-nowrap text-[13px] font-medium leading-5"
-      >
-        {ON_LABEL}
-      </span>
       <button
         type="button"
         aria-pressed={pressed}
@@ -94,7 +64,7 @@ export default function BellNotifyToggle({
         aria-describedby={describedBy}
         disabled={disabled}
         onClick={handlePress}
-        className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 ${
+        className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 ${
           pressed
             ? 'border-primary bg-primary text-white shadow-sm hover:bg-primary-focus'
             : 'border-hairline bg-surface-pearl text-ink hover:border-primary/60 hover:text-primary'
@@ -125,27 +95,8 @@ export default function BellNotifyToggle({
             </svg>
           ) : null}
         </span>
-        <span
-          className="relative block h-5 overflow-hidden"
-          style={{
-            width: labelWidth,
-            transition: 'width 200ms ease',
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 flex items-center whitespace-nowrap transition-opacity duration-200"
-            style={{ opacity: pressed ? 0 : 1 }}
-          >
-            {OFF_LABEL}
-          </span>
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 flex items-center whitespace-nowrap transition-opacity duration-200"
-            style={{ opacity: pressed ? 1 : 0 }}
-          >
-            {ON_LABEL}
-          </span>
+        <span key={pressed ? 'on' : 'off'} className="block whitespace-nowrap leading-5">
+          {pressed ? ON_LABEL : OFF_LABEL}
         </span>
       </button>
       <style>{`

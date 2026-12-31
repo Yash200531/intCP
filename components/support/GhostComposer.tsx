@@ -81,7 +81,23 @@ export default function GhostComposer({
   const [caretAtEnd, setCaretAtEnd] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentFlash, setSentFlash] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // Latest draft value, read when a send resolves: text typed while a
+  // send was in flight is a newer draft and must survive the clear.
+  const valueRef = useRef(value);
+  const sentTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  useEffect(
+    () => () => {
+      if (sentTimerRef.current !== null) window.clearTimeout(sentTimerRef.current);
+    },
+    [],
+  );
 
   // The limits count the trimmed draft - exactly what send() sends and
   // what the server's cleanBody checks - so the counter, the send
@@ -180,15 +196,25 @@ export default function GhostComposer({
     setError(null);
     try {
       await onSend(draft);
-      onChange('');
+      // Clear only the draft that was actually sent; anything typed
+      // during the flight stays as the next draft.
+      if (valueRef.current.trim() === draft) {
+        valueRef.current = '';
+        onChange('');
+      }
       setGhost('');
       setGhostVisible(false);
+      setSentFlash(true);
+      if (sentTimerRef.current !== null) window.clearTimeout(sentTimerRef.current);
+      sentTimerRef.current = window.setTimeout(() => setSentFlash(false), 2600);
+      requestAnimationFrame(() => textareaRef.current?.focus());
     } catch (sendError) {
       setError(
         sendError instanceof Error && sendError.message
           ? sendError.message
           : 'Could not send. Your draft is still here - try again.',
       );
+      requestAnimationFrame(() => textareaRef.current?.focus());
     } finally {
       setBusy(false);
     }
@@ -230,8 +256,10 @@ export default function GhostComposer({
             ref={textareaRef}
             value={value}
             onChange={(event) => {
+              valueRef.current = event.target.value;
               onChange(event.target.value);
               setError(null);
+              setSentFlash(false);
               syncCaret(event);
             }}
             onKeyDown={handleKeyDown}
@@ -240,15 +268,18 @@ export default function GhostComposer({
             onKeyUp={syncCaret}
             placeholder={placeholder}
             aria-label={ariaLabel}
-            rows={2}
+            rows={1}
             aria-invalid={overLimit || undefined}
-            disabled={busy || disabled}
+            aria-busy={busy || undefined}
+            disabled={disabled}
             className={styles.textarea}
           />
         </div>
         <SlingButton
           onFire={() => void send()}
+          busy={busy}
           ariaLabel={busy ? 'Sending…' : sendLabel}
+          aria-keyshortcuts="Control+Enter"
           disabled={busy || disabled || !value.trim() || overLimit}
         />
       </div>
@@ -264,8 +295,20 @@ export default function GhostComposer({
           <p role="alert" className={styles.error}>
             {limitErrorText}
           </p>
+        ) : busy ? (
+          <p role="status" className={styles.hint}>
+            Sending…
+          </p>
+        ) : sentFlash ? (
+          <p role="status" className={styles.sent}>
+            Message sent
+          </p>
         ) : (
-          <p className={styles.hint}>{disabled && disabledMessage ? disabledMessage : 'Tab finishes a suggestion · Ctrl+Enter sends'}</p>
+          <p className={styles.hint}>
+            {disabled
+              ? disabledMessage || 'Waiting for our reply.'
+              : 'Tab finishes a suggestion · Ctrl+Enter sends'}
+          </p>
         )}
         {enforceWordLimit ? (
           <p
