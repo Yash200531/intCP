@@ -29,6 +29,7 @@ const NEW_UI_LINE =
 
 function readEnvFile(path) {
   const values = {};
+  try {
   for (const line of readFileSync(path, "utf8").split("\n")) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
@@ -42,6 +43,9 @@ function readEnvFile(path) {
     values[key] = value;
   }
   return values;
+  } catch {
+    return values; // unreadable env file (e.g. server .env as another user): skip it
+  }
 }
 
 function envValue(key) {

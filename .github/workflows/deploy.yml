@@ -93,4 +93,4 @@ jobs:
       - name: One-off revised welcome resend (manual dispatch only)
         if: ${{ inputs.resend_welcome == 'dry' || inputs.resend_welcome == 'send' }}
         run: |
-          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && RESEND_WELCOME_MODE='${{ inputs.resend_welcome }}' node scripts/resend-revised-welcome.mjs"
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && sudo -u www-data env HOME=/var/www RESEND_WELCOME_MODE='${{ inputs.resend_welcome }}' node scripts/resend-revised-welcome.mjs"
