@@ -1,78 +1,148 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(join(root, 'lib', 'problems.ts'), 'utf8');
-
 const DIFFICULTIES = new Set(['Easy', 'Medium', 'Hard']);
-const errors = [];
-const warnings = [];
+const LANGUAGES = new Set(['java', 'cpp']);
 
-// Split the PROBLEMS array into one chunk per problem, keyed by its slug.
-// The data file is hand-edited, so validate the source text directly
-// instead of importing TypeScript (which pulls in walkthrough modules).
-const slugPattern = /slug:\s*['"]([^'"]+)['"]/g;
-const starts = [...source.matchAll(slugPattern)];
-if (starts.length === 0) {
-  console.error('No problems found in lib/problems.ts');
-  process.exit(1);
+// lib/problems.ts is plain data plus interfaces. Load it (and the
+// walkthrough modules it imports) by stripping the type syntax and
+// evaluating the result, so validation runs on the real objects
+// instead of on regex matches over the source text.
+function stripInterfaces(source) {
+  let output = '';
+  let index = 0;
+  const pattern = /export interface \w+ \{/g;
+  let match;
+  while ((match = pattern.exec(source)) !== null) {
+    output += source.slice(index, match.index);
+    let depth = 1;
+    let cursor = pattern.lastIndex;
+    while (cursor < source.length && depth > 0) {
+      if (source[cursor] === '{') depth += 1;
+      if (source[cursor] === '}') depth -= 1;
+      cursor += 1;
+    }
+    index = cursor;
+    pattern.lastIndex = cursor;
+  }
+  return output + source.slice(index);
 }
 
-const seenSlugs = new Map();
-const seenNumbers = new Map();
-
-function field(chunk, name) {
-  const match = chunk.match(new RegExp(`${name}:\\s*['"]([^'"]*)['"]`));
-  return match ? match[1] : null;
+function loadModule(file, cache = new Map()) {
+  if (cache.has(file)) return cache.get(file);
+  let source = readFileSync(file, 'utf8');
+  const values = {};
+  const importPattern = /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+'(\.[^']+)';/g;
+  for (const match of source.matchAll(importPattern)) {
+    if (match[0].startsWith('import type')) continue;
+    const imported = loadModule(resolve(dirname(file), `${match[2]}.ts`), cache);
+    for (const name of match[1].split(',').map((part) => part.trim()).filter(Boolean)) {
+      const [original, alias] = name.split(/\s+as\s+/);
+      values[alias ?? original] = imported[original];
+    }
+  }
+  source = source.replace(importPattern, '');
+  const exports = [...source.matchAll(/export const (\w+)/g)].map((match) => match[1]);
+  if (/\bconst baseProblems\b/.test(source)) exports.push('baseProblems');
+  source = stripInterfaces(source)
+    .replace(/export function (\w+)\(([^)]*)\)(?::\s*[^{]+)?\{/g, (whole, name, params) =>
+      `function ${name}(${params.replace(/\?:[^,)]+/g, '').replace(/:[^,)]+/g, '')}) {`)
+    .replace(/:\s*Record<string,\s*[A-Za-z]+>/g, '')
+    .replace(/:\s*[A-Z]\w*\[\]/g, '')
+    .replace(/\bexport const /g, 'const ')
+    .replace(/\s+as const\b/g, '');
+  const loaded = new Function(
+    ...Object.keys(values),
+    `${source}\nreturn { ${exports.join(', ')} };`,
+  )(...Object.values(values));
+  cache.set(file, loaded);
+  return loaded;
 }
 
-starts.forEach((start, index) => {
-  const slug = start[1];
-  const chunk = source.slice(start.index, starts[index + 1]?.index ?? source.length);
-  const label = slug || `problem #${index + 1}`;
-
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-    errors.push(`${label}: slug is not lowercase kebab-case`);
-  }
-  if (seenSlugs.has(slug)) errors.push(`${label}: duplicate slug`);
-  seenSlugs.set(slug, true);
-
-  const numberMatch = chunk.match(/number:\s*(\d+)/);
-  const number = numberMatch ? Number(numberMatch[1]) : null;
-  if (number === null) {
-    errors.push(`${label}: missing numeric "number"`);
-  } else if (seenNumbers.has(number)) {
-    errors.push(`${label}: duplicate number ${number} (also ${seenNumbers.get(number)})`);
-  } else {
-    seenNumbers.set(number, slug);
-  }
-
-  const difficulty = field(chunk, 'difficulty');
-  if (!DIFFICULTIES.has(difficulty)) {
-    errors.push(`${label}: difficulty must be Easy, Medium or Hard (got ${difficulty ?? 'none'})`);
-  }
-
-  const leetcodeUrl = field(chunk, 'leetcodeUrl');
-  if (!leetcodeUrl || !/^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/?$/.test(leetcodeUrl)) {
-    errors.push(`${label}: leetcodeUrl is missing or malformed (${leetcodeUrl ?? 'none'})`);
-  }
-
-  const solutions = [...chunk.matchAll(/language:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
-  if (solutions.length === 0) {
-    errors.push(`${label}: no solutions listed`);
-  } else if (!solutions.includes('Python') && !solutions.includes('Java')) {
-    warnings.push(`${label}: solutions include neither Python nor Java (${solutions.join(', ')})`);
-  }
-
-  const sections = [...chunk.matchAll(/heading:\s*['"]/g)].length;
-  if (sections === 0) warnings.push(`${label}: no explanation sections`);
-});
-
-for (const warning of warnings) console.warn(`warning: ${warning}`);
-if (errors.length > 0) {
-  for (const error of errors) console.error(`error: ${error}`);
-  console.error(`\n${errors.length} problem(s) failed validation.`);
-  process.exit(1);
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim() !== '';
 }
-console.log(`OK: ${starts.length} problems validated, ${warnings.length} warning(s).`);
+
+function validate(problems, sources) {
+  const errors = [];
+  const seen = new Map();
+  for (const [sourceName, entries] of Object.entries(sources)) {
+    for (const slug of Object.keys(entries)) {
+      if (seen.has(slug)) {
+        errors.push(`${slug}: duplicate slug in ${seen.get(slug)} and ${sourceName}`);
+      } else {
+        seen.set(slug, sourceName);
+      }
+    }
+  }
+  for (const [slug, problem] of Object.entries(problems)) {
+    const label = slug || '(empty slug)';
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.push(`${label}: slug is not lowercase kebab-case`);
+    if (problem.slug !== slug) errors.push(`${label}: record key does not match slug '${problem.slug}'`);
+    if (!Number.isInteger(problem.number) || problem.number <= 0) errors.push(`${label}: number must be a positive integer`);
+    if (!isNonEmptyString(problem.title)) errors.push(`${label}: title is missing`);
+    if (!DIFFICULTIES.has(problem.difficulty)) errors.push(`${label}: difficulty '${problem.difficulty}' is not Easy, Medium or Hard`);
+    if (!Array.isArray(problem.tags) || problem.tags.length === 0 || !problem.tags.every(isNonEmptyString)) {
+      errors.push(`${label}: tags must be a non-empty list of strings`);
+    }
+    if (!isNonEmptyString(problem.description)) errors.push(`${label}: description is missing`);
+    let url = null;
+    try { url = new URL(problem.leetcodeUrl); } catch { /* reported below */ }
+    if (!url || url.protocol !== 'https:' || !url.hostname.endsWith('leetcode.com')) {
+      errors.push(`${label}: leetcodeUrl is not a valid https://leetcode.com URL`);
+    }
+    if (!Array.isArray(problem.solutions) || problem.solutions.length === 0) {
+      errors.push(`${label}: solutions must be a non-empty list`);
+    } else {
+      for (const solution of problem.solutions) {
+        if (!LANGUAGES.has(solution.language)) errors.push(`${label}: solution language '${solution.language}' is not java or cpp`);
+        if (!isNonEmptyString(solution.code)) errors.push(`${label}: ${solution.language} solution code is empty`);
+      }
+    }
+    if (!Array.isArray(problem.sections) || problem.sections.length === 0) {
+      errors.push(`${label}: sections must be a non-empty list`);
+    } else {
+      const sectionIds = new Set();
+      for (const section of problem.sections) {
+        if (!isNonEmptyString(section.id) || !isNonEmptyString(section.title) || !isNonEmptyString(section.content)) {
+          errors.push(`${label}: every section needs a non-empty id, title and content`);
+        }
+        if (sectionIds.has(section.id)) errors.push(`${label}: duplicate section id '${section.id}'`);
+        sectionIds.add(section.id);
+      }
+    }
+    if (problem.annotationTarget !== undefined) {
+      const target = problem.annotationTarget;
+      if (!isNonEmptyString(target.language) || !isNonEmptyString(target.codeSnippet)) {
+        errors.push(`${label}: annotationTarget needs a language and codeSnippet`);
+      }
+    }
+  }
+  return errors;
+}
+
+if (process.argv.includes('--self-test')) {
+  const broken = {
+    'bad-entry': {
+      slug: 'other-slug', number: 0, title: '', difficulty: 'Extreme', tags: [],
+      description: '', leetcodeUrl: 'not a url', solutions: [], sections: [],
+    },
+  };
+  const errors = validate(broken, { baseProblems: broken, dailyWalkthroughs: broken });
+  if (errors.length < 5) {
+    console.error(`Self-test failed: expected several errors, got ${errors.length}`);
+    process.exit(1);
+  }
+  console.log(`Self-test passed: broken fixture reported ${errors.length} errors.`);
+} else {
+  const { problems, dailyWalkthroughs, baseProblems } = loadModule(join(root, 'lib', 'problems.ts'));
+  const errors = validate(problems, { baseProblems, dailyWalkthroughs });
+  if (errors.length > 0) {
+    console.error(`Problems data is invalid (${errors.length} error(s)):`);
+    for (const error of errors) console.error(`- ${error}`);
+    process.exit(1);
+  }
+  console.log(`Problems data is valid: ${Object.keys(problems).length} problem(s) checked.`);
+}
