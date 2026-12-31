@@ -46,6 +46,7 @@ function interpolateSpec(a: ShapeSpec, b: ShapeSpec, p: number): ShapeSpec {
     width: lerp(a.width, b.width, p),
     height: lerp(a.height, b.height, p),
     fontSize: lerp(a.fontSize, b.fontSize, p),
+    strokeWidth: lerp(a.strokeWidth ?? 3, b.strokeWidth ?? 3, p),
     points: a.points.map((pt, i) => {
       const bt = b.points[i] ?? pt;
       return [lerp(pt[0], bt[0], p), lerp(pt[1], bt[1], p)] as [number, number];
@@ -53,8 +54,20 @@ function interpolateSpec(a: ShapeSpec, b: ShapeSpec, p: number): ShapeSpec {
   };
 }
 
+function crossfade(a: PlacedObject, b: PlacedObject, p: number): PlacedObject[] {
+  return [
+    { ...a, opacity: a.opacity * (1 - p), scale: a.scale * (1 - 0.35 * p) },
+    { ...b, opacity: b.opacity * p, scale: b.scale * (0.65 + 0.35 * p) },
+  ];
+}
+
 function interpolatePlaced(a: PlacedObject, b: PlacedObject, p: number): PlacedObject[] {
-  if (a.spec.kind === b.spec.kind) {
+  if (a.spec.kind !== b.spec.kind) return crossfade(a, b, p);
+  if (a.spec.kind === 'group') {
+    const ac = a.children ?? [];
+    const bc = b.children ?? [];
+    if (ac.length !== bc.length) return crossfade(a, b, p);
+    const kids = ac.flatMap((child, i) => interpolatePlaced(child, bc[i], p));
     return [
       {
         ...b,
@@ -63,12 +76,22 @@ function interpolatePlaced(a: PlacedObject, b: PlacedObject, p: number): PlacedO
         y: lerp(a.y, b.y, p),
         scale: lerp(a.scale, b.scale, p),
         opacity: lerp(a.opacity, b.opacity, p),
+        rot: lerp(a.rot ?? 0, b.rot ?? 0, p),
+        children: kids,
       },
     ];
   }
+  if (a.spec.points.length !== b.spec.points.length) return crossfade(a, b, p);
   return [
-    { ...a, opacity: a.opacity * (1 - p), scale: a.scale * (1 - 0.35 * p) },
-    { ...b, opacity: b.opacity * p, scale: b.scale * (0.65 + 0.35 * p) },
+    {
+      ...b,
+      spec: interpolateSpec(a.spec, b.spec, p),
+      x: lerp(a.x, b.x, p),
+      y: lerp(a.y, b.y, p),
+      scale: lerp(a.scale, b.scale, p),
+      opacity: lerp(a.opacity, b.opacity, p),
+      rot: lerp(a.rot ?? 0, b.rot ?? 0, p),
+    },
   ];
 }
 
@@ -89,18 +112,25 @@ function renderPlaced(obj: PlacedObject, opts: RenderOpts = {}): React.ReactNode
   const sc = obj.scale * (opts.scaleMul ?? 1);
   const cx = centerX(obj.x + (opts.dx ?? 0));
   const cy = centerY(obj.y + (opts.dy ?? 0));
+  const dashPx = Math.max(2, (spec.dashLength ?? 0.12) * PX * sc);
   const strokeDash =
     drawP < 0.999
       ? { pathLength: 100, strokeDasharray: 100, strokeDashoffset: 100 * (1 - drawP) }
-      : {};
+      : spec.dashed
+        ? { strokeDasharray: `${dashPx} ${dashPx * 0.7}` }
+        : {};
   const fillProgress = drawP >= 0.999 ? 1 : clamp01((drawP - 0.8) / 0.2);
   const common = {
     stroke: spec.color,
-    strokeWidth: 3,
+    strokeWidth: spec.strokeWidth ?? 3,
     fill: spec.fillColor,
     fillOpacity: spec.fillOpacity * fillProgress,
     opacity,
   };
+  const rotDeg = ((obj.rot ?? 0) * 180) / Math.PI;
+  const rotT = rotDeg ? `rotate(${-rotDeg} ${cx} ${cy})` : undefined;
+  const ptX = (mx: number) => centerX(obj.x + (opts.dx ?? 0) + mx * sc);
+  const ptY = (my: number) => centerY(obj.y + (opts.dy ?? 0) + my * sc);
 
   switch (spec.kind) {
     case 'circle': {
@@ -112,7 +142,7 @@ function renderPlaced(obj: PlacedObject, opts: RenderOpts = {}): React.ReactNode
       const w = Math.max(1, spec.width * sc * PX);
       const h = Math.max(1, spec.height * sc * PX);
       return (
-        <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} {...common} {...strokeDash} />
+        <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} transform={rotT} {...common} {...strokeDash} />
       );
     }
     case 'triangle':
@@ -120,7 +150,7 @@ function renderPlaced(obj: PlacedObject, opts: RenderOpts = {}): React.ReactNode
       const sides = spec.kind === 'triangle' ? 3 : spec.sides;
       const r = Math.max(1, spec.radius * sc * PX);
       const pts = Array.from({ length: sides }, (_, i) => {
-        const ang = Math.PI / 2 + (i * 2 * Math.PI) / sides;
+        const ang = Math.PI / 2 + (obj.rot ?? 0) + (i * 2 * Math.PI) / sides;
         return `${cx + r * Math.cos(ang)},${cy - r * Math.sin(ang)}`;
       }).join(' ');
       return <polygon points={pts} {...common} {...strokeDash} />;
@@ -130,18 +160,82 @@ function renderPlaced(obj: PlacedObject, opts: RenderOpts = {}): React.ReactNode
       if (!p1 || !p2) return null;
       return (
         <line
-          x1={centerX(obj.x + p1[0] * sc)}
-          y1={centerY(obj.y + p1[1] * sc)}
-          x2={centerX(obj.x + p2[0] * sc)}
-          y2={centerY(obj.y + p2[1] * sc)}
+          x1={ptX(p1[0])}
+          y1={ptY(p1[1])}
+          x2={ptX(p2[0])}
+          y2={ptY(p2[1])}
           stroke={spec.color}
-          strokeWidth={4}
+          strokeWidth={spec.strokeWidth ?? 4}
           strokeLinecap="round"
           opacity={opacity}
           pathLength={100}
-          strokeDasharray={drawP < 0.999 ? 100 : undefined}
+          strokeDasharray={
+            drawP < 0.999 ? 100 : spec.dashed ? `${dashPx} ${dashPx * 0.7}` : undefined
+          }
           strokeDashoffset={drawP < 0.999 ? 100 * (1 - drawP) : undefined}
         />
+      );
+    }
+    case 'path': {
+      if (spec.points.length < 2) return null;
+      const pts = spec.points.map((pt) => `${ptX(pt[0])},${ptY(pt[1])}`).join(' ');
+      if (spec.closed) {
+        return <polygon points={pts} {...common} {...strokeDash} />;
+      }
+      return (
+        <polyline
+          points={pts}
+          fill="none"
+          stroke={spec.color}
+          strokeWidth={spec.strokeWidth ?? 3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={opacity}
+          {...strokeDash}
+        />
+      );
+    }
+    case 'ellipse': {
+      const rx = Math.max(1, (spec.width * sc * PX) / 2);
+      const ry = Math.max(1, (spec.height * sc * PX) / 2);
+      return <ellipse cx={cx} cy={cy} rx={rx} ry={ry} transform={rotT} {...common} {...strokeDash} />;
+    }
+    case 'arrow': {
+      const [p1, p2] = spec.points;
+      if (!p1 || !p2) return null;
+      const x1 = ptX(p1[0]); const y1 = ptY(p1[1]);
+      const x2 = ptX(p2[0]); const y2 = ptY(p2[1]);
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 1) return null;
+      const ux = (x2 - x1) / len; const uy = (y2 - y1) / len;
+      const tipLen = Math.min(64, Math.max(10, len * (spec.tipRatio ?? 0.18)));
+      const bx = x2 - ux * tipLen; const by = y2 - uy * tipLen;
+      const hw = tipLen * 0.34;
+      const head = `${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}`;
+      return (
+        <g opacity={opacity}>
+          <line x1={x1} y1={y1} x2={bx} y2={by} stroke={spec.color}
+            strokeWidth={spec.strokeWidth ?? 4} strokeLinecap="round" />
+          <polygon points={head} fill={spec.color} />
+        </g>
+      );
+    }
+    case 'group': {
+      return (
+        <g>
+          {(obj.children ?? []).map((child, i) => (
+            <g key={i}>
+              {renderPlaced(child, {
+                opacityMul: (opts.opacityMul ?? 1) * obj.opacity,
+                scaleMul: (opts.scaleMul ?? 1) * obj.scale,
+                drawP,
+                textP: opts.textP,
+                dx: (opts.dx ?? 0) + obj.x,
+                dy: (opts.dy ?? 0) + obj.y,
+              })}
+            </g>
+          ))}
+        </g>
       );
     }
     case 'dot': {
@@ -153,19 +247,26 @@ function renderPlaced(obj: PlacedObject, opts: RenderOpts = {}): React.ReactNode
       const visible =
         textP >= 0.999 ? spec.text : spec.text.slice(0, Math.ceil(textP * spec.text.length));
       if (!visible) return null;
+      const lines = visible.split('\n');
+      const fontPx = spec.fontSize * sc;
       return (
         <text
           x={cx}
           y={cy}
           textAnchor="middle"
           dominantBaseline="central"
-          fontSize={spec.fontSize * sc}
+          fontSize={fontPx}
           fontWeight={600}
           fontFamily="Arial, Helvetica, sans-serif"
           fill={spec.color}
           opacity={opacity}
+          transform={rotT}
         >
-          {visible}
+          {lines.map((ln, i) => (
+            <tspan key={i} x={cx} dy={i === 0 ? 0 : fontPx * 1.25}>
+              {ln || ' '}
+            </tspan>
+          ))}
         </text>
       );
     }
@@ -203,6 +304,9 @@ export default function StudioScene({ program, time }: Props) {
 
   return (
     <Stage>
+      {program.background ? (
+        <rect x={0} y={0} width={1280} height={720} fill={program.background} />
+      ) : null}
       {names.map((name) => {
         const before = beforeByName.get(name);
         const after = afterByName.get(name);

@@ -1,19 +1,18 @@
 /*
- * Studio ( /studio ) — restricted Manim-style code parser.
- *
- * The editor holds a full ManimCE-style program (from manim import *,
- * class X(Scene), construct, shapes, self.play...). Nothing is eval'd
- * and no Python runs: a strict line parser recognises a documented
- * subset — a handful of shapes, methods and animations — and compiles
- * it to a keyframed timeline the existing client SVG renderer draws.
- * Anything outside the subset is a plain-text, line-numbered error.
+ * Studio ( /studio ) — full-code Manim-style scene editor data.
+ * The compiler is the restricted full-scene engine in
+ * studioEngine.ts (classes, helpers, loops, numpy-lite vectors);
+ * it compiles a complete program to a keyframed timeline the
+ * client SVG renderer draws. Nothing is eval'd, no Python runs.
  */
+import { compileStudioProgram, StudioParseError } from './studioEngine';
 
 export type StudioTemplateId =
   | 'shape-transform'
   | 'fade-slide'
   | 'grow-shrink'
-  | 'write-title';
+  | 'write-title'
+  | 'bent-pencil';
 
 export interface StudioTemplate {
   id: StudioTemplateId;
@@ -89,35 +88,281 @@ class WriteTitle(Scene):
         self.play(frame.animate.set_fill(color=BLUE, opacity=0.3))
         self.wait(1)`,
   },
+  {
+    id: 'bent-pencil',
+    name: 'Bent Pencil',
+    blurb: 'Full custom scene: helpers, phases, waits — write the whole program, then Run.',
+    defaultCode: `from manim import *
+import numpy as np
+
+class BentPencilRefraction(Scene):
+    def construct(self):
+        np.random.seed(42)
+        self.camera.background_color = "#1a1a2e"
+        caption = Text("Refraction of Light", font_size=34, color=WHITE)
+        caption.to_edge(DOWN, buff=0.4)
+
+        # === PHASE 1: Question and Phenomenon (~10s) ===
+        self.phase1_sketch()
+
+        # === PHASE 2: Refraction Explanation (~30s) ===
+        self.phase2_diagram(caption)
+
+        # === PHASE 3: Return to Phenomenon and Conclusion (~20s) ===
+        self.phase3_conclusion(caption)
+
+        self.wait(1)
+
+    # helpers
+    def jittered_vmobject(self, points, color=WHITE, stroke_width=5, jitter=0.04):
+        """Return a VMobject with corner points perturbed by jitter."""
+        pts = []
+        for p in points:
+            offset = np.array([
+                (np.random.rand() - 0.5) * 2 * jitter,
+                (np.random.rand() - 0.5) * 2 * jitter,
+                0
+            ])
+            pts.append(p + offset)
+        vm = VMobject(color=color, stroke_width=stroke_width, fill_opacity=0)
+        vm.set_points_as_corners(pts)
+        return vm
+
+    def create_glass_outline(self):
+        """Hand-drawn glass outline (beaker side-view)."""
+        pts = [
+            np.array([-1.8, 2.6, 0]),
+            np.array([-1.9, 1.8, 0]),
+            np.array([-2.0, 0.8, 0]),
+            np.array([-2.0, -0.2, 0]),
+            np.array([-2.0, -1.2, 0]),
+            np.array([-1.9, -2.4, 0]),
+            np.array([-1.4, -2.8, 0]),
+            np.array([-0.6, -3.0, 0]),
+            np.array([0.4, -3.0, 0]),
+            np.array([1.2, -2.8, 0]),
+            np.array([1.9, -2.4, 0]),
+            np.array([2.0, -2.0, 0]),
+            np.array([2.0, -1.2, 0]),
+            np.array([2.0, -0.2, 0]),
+            np.array([2.0, 0.8, 0]),
+            np.array([1.9, 1.8, 0]),
+            np.array([1.8, 2.6, 0]),
+        ]
+        return self.jittered_vmobject(pts, color=WHITE, stroke_width=5, jitter=0.04)
+
+    def create_water(self):
+        """Water fill and hand-drawn water surface line."""
+        water_level_y = -0.3
+        glass_left_x = -1.95
+        glass_right_x = 1.95
+        glass_bottom_y = -2.85
+
+        fill = Polygon(
+            [glass_left_x + 0.1, glass_bottom_y + 0.1, 0],
+            [glass_right_x - 0.1, glass_bottom_y + 0.1, 0],
+            [glass_right_x - 0.1, water_level_y, 0],
+            [glass_left_x + 0.1, water_level_y, 0],
+            color=BLUE_D,
+            fill_opacity=0.25,
+            stroke_width=0,
+        )
+        surface = self.jittered_vmobject(
+            [np.array([glass_left_x, water_level_y, 0]),
+             np.array([glass_right_x, water_level_y, 0])],
+            color=BLUE_C, stroke_width=4, jitter=0.04,
+        )
+        return fill, surface
+
+    def create_bent_pencil(self):
+        """Pencil that appears bent at the water surface."""
+        water_y = -0.3
+        top = np.array([1.5, 2.8, 0])
+        entry = np.array([0.1, water_y, 0])
+        apparent_bottom = np.array([-0.7, -2.4, 0])
+
+        above = self.jittered_vmobject(
+            [top, entry], color=YELLOW, stroke_width=7, jitter=0.025
+        )
+        below = self.jittered_vmobject(
+            [entry, apparent_bottom], color=YELLOW, stroke_width=7, jitter=0.025
+        )
+        tip_dir = normalize(apparent_bottom - entry)
+        tip_angle = np.arctan2(tip_dir[1], tip_dir[0])
+        tip = Triangle(color=YELLOW, fill_opacity=1, stroke_width=0)
+        tip.scale(0.18).move_to(apparent_bottom)
+        tip.rotate(tip_angle - PI/2)
+        return above, below, tip
+
+    def phase1_sketch(self):
+        glass = self.create_glass_outline()
+        water_fill, water_surface = self.create_water()
+        pencil_above, pencil_below, pencil_tip = self.create_bent_pencil()
+
+        self.play(Create(glass), run_time=3.5)
+        self.play(FadeIn(water_fill), Create(water_surface), run_time=1.5)
+        self.play(Create(pencil_above), Create(pencil_below), FadeIn(pencil_tip), run_time=3)
+        self.wait(2)
+
+        self.sketch_group = VGroup(
+            glass, water_fill, water_surface,
+            pencil_above, pencil_below, pencil_tip,
+        )
+        self.water_y_sketch = -0.3
+        self.bend_point_sketch = np.array([0.1, -0.3, 0])
+
+    def phase2_diagram(self, caption):
+        surface_y = 0.0
+        tip = np.array([-1.5, -3.0, 0])
+        refraction_pt = np.array([1.0, surface_y, 0])
+        eye_pos = np.array([5.0, 2.5, 0])
+
+        surface_line = Line(LEFT * 6.5 + UP * surface_y, RIGHT * 6.5 + UP * surface_y,
+                            color=BLUE_C, stroke_width=5)
+        surface_label = Text("Water Surface", font_size=22, color=BLUE_C)
+        surface_label.next_to(surface_line, UP, buff=0.15)
+
+        water_label = Text("Water  (n = 1.33)", font_size=22, color=BLUE_D)
+        water_label.to_corner(DL, buff=0.8).shift(UP * 0.3)
+        air_label = Text("Air  (n = 1.00)", font_size=22, color=GRAY)
+        air_label.to_corner(UL, buff=0.8).shift(DOWN * 0.3)
+
+        pencil_top = np.array([2.5, 2.5, 0])
+        real_pencil = Line(pencil_top, tip, color=YELLOW, stroke_width=7)
+        pencil_label = Text("Pencil", font_size=22, color=YELLOW)
+        pencil_label.next_to(real_pencil, RIGHT, buff=0.3)
+
+        incident_ray = Arrow(tip, refraction_pt, color=RED, stroke_width=3,
+                             buff=0, max_tip_length_to_length_ratio=0.12)
+        refracted_ray = Arrow(refraction_pt, eye_pos, color=RED, stroke_width=3,
+                              buff=0, max_tip_length_to_length_ratio=0.08)
+
+        normal = DashedLine(refraction_pt + UP * 2.5, refraction_pt + DOWN * 3.0,
+                            color=WHITE, stroke_width=2, dash_length=0.15)
+        normal_label = Text("Normal", font_size=20, color=WHITE)
+        normal_label.next_to(normal, RIGHT, buff=0.15)
+
+        arc_r = 0.65
+        normal_down_line = Line(refraction_pt, refraction_pt + DOWN * 1.0)
+        incident_line = Line(refraction_pt, tip)
+        angle_1 = Angle(normal_down_line, incident_line, radius=arc_r,
+                        color=GREEN, stroke_width=3, fill_opacity=0)
+        theta1 = MathTex(r"\\theta_1", font_size=32, color=GREEN)
+        theta1.next_to(angle_1.get_center() + DOWN * 0.2 + LEFT * 0.3, DR, buff=0.1)
+
+        normal_up_line = Line(refraction_pt, refraction_pt + UP * 1.0)
+        refracted_line = Line(refraction_pt, eye_pos)
+        angle_2 = Angle(normal_up_line, refracted_line, radius=arc_r,
+                        color=GREEN, stroke_width=3, fill_opacity=0)
+        theta2 = MathTex(r"\\theta_2", font_size=32, color=GREEN)
+        theta2.next_to(angle_2.get_center() + UP * 0.3 + RIGHT * 0.3, UL, buff=0.1)
+
+        ref_dir = normalize(eye_pos - refraction_pt)
+        apparent_end = refraction_pt - ref_dir * 3.5
+        apparent_line = DashedLine(refraction_pt, apparent_end,
+                                   color=ORANGE, stroke_width=3, dash_length=0.15)
+        apparent_label = Text("Apparent\\nposition", font_size=18, color=ORANGE)
+        apparent_label.next_to(apparent_end, LEFT, buff=0.2)
+
+        eye = self.create_eye_symbol(eye_pos)
+
+        diagram_basic = VGroup(surface_line, surface_label, water_label, air_label,
+                               real_pencil, pencil_label)
+        diagram_rays = VGroup(incident_ray, refracted_ray)
+        diagram_normal = VGroup(normal, normal_label)
+        diagram_angles = VGroup(angle_1, theta1, angle_2, theta2)
+        diagram_apparent = VGroup(apparent_line, apparent_label, eye)
+
+        self.diagram_all = VGroup(
+            diagram_basic, diagram_rays, diagram_normal,
+            diagram_angles, diagram_apparent
+        )
+
+        self.play(
+            FadeOut(self.sketch_group),
+            FadeIn(diagram_basic),
+            FadeIn(caption),
+            run_time=2,
+        )
+        self.wait(1)
+        self.play(Create(incident_ray), Create(refracted_ray), run_time=2)
+        self.wait(2)
+        self.play(Create(normal), Write(normal_label), run_time=1.5)
+        self.wait(2)
+        self.play(Create(angle_1), Write(theta1), run_time=1.5)
+        self.wait(1)
+        self.play(Create(angle_2), Write(theta2), run_time=1.5)
+        self.wait(2)
+        self.play(Create(apparent_line), Write(apparent_label), FadeIn(eye), run_time=2)
+        self.wait(2)
+        self.wait(11)
+
+    def phase3_conclusion(self, caption):
+        self.play(
+            FadeOut(self.diagram_all),
+            FadeIn(self.sketch_group),
+            run_time=2,
+        )
+        self.wait(0.5)
+
+        highlight = Circle(radius=0.28, color=YELLOW, stroke_width=5, fill_opacity=0)
+        highlight.move_to(self.bend_point_sketch)
+
+        self.play(Create(highlight), run_time=0.8)
+        self.play(highlight.animate.scale(1.6).set_stroke(width=2.5), run_time=0.8)
+        self.play(highlight.animate.scale(1/1.6).set_stroke(width=5), run_time=0.8)
+        self.wait(0.5)
+
+        arrow_start = self.bend_point_sketch + LEFT * 2.5 + UP * 0.8
+        arrow_end = self.bend_point_sketch + LEFT * 0.35 + UP * 0.15
+        arrow = Arrow(arrow_start, arrow_end, color=YELLOW, stroke_width=4, buff=0)
+        bend_label = Text("Apparent\\nBend", font_size=22, color=YELLOW)
+        bend_label.next_to(arrow, LEFT, buff=0.2)
+
+        self.play(Create(arrow), Write(bend_label), run_time=2)
+        self.wait(12.5)
+        self.play(FadeOut(caption), run_time=0.5)
+
+    def create_eye_symbol(self, position):
+        """Simple eye icon looking left."""
+        eye_outline = Ellipse(width=0.55, height=0.32, color=WHITE, stroke_width=2.5)
+        pupil = Circle(radius=0.09, color=WHITE, fill_opacity=1)
+        pupil.move_to(eye_outline.get_center() + LEFT * 0.13)
+        eye_grp = VGroup(eye_outline, pupil)
+        eye_grp.move_to(position)
+        return eye_grp`,
+  },
 ];
 
 export function getStudioTemplate(id: StudioTemplateId): StudioTemplate {
   return STUDIO_TEMPLATES.find((t) => t.id === id) ?? STUDIO_TEMPLATES[0];
 }
 
-export const SUPPORTED_SYNTAX: string[] = [
-  'Circle, Square, Rectangle, Triangle, RegularPolygon, Line, Dot, Text',
-  'color=RED/BLUE/GREEN/YELLOW/ORANGE/PURPLE/WHITE/... or "#hex"',
-  '.scale(n) · .shift(RIGHT * 2) · .move_to(...) · .set_color(...) · .set_fill(...)',
-  'Create · Transform · FadeIn · FadeOut · GrowFromCenter · Write',
-  'obj.animate... in self.play, run_time=, self.wait(), self.add(), self.remove()',
+export const SUPPORTED_SYNTAX = [
+  'Write a complete program: a class YourScene(Scene) with def construct(self):',
+  'Helper methods with def name(self, ...):, loops, if/else, tuple returns and self.* storage all work.',
+  'Shapes: Circle, Square, Rectangle, Triangle, RegularPolygon, Ellipse, Dot, Line, DashedLine, Arrow, Polygon, VMobject, Text, MathTex (rendered as text), VGroup, Angle.',
+  'Move shapes with .scale(), .shift(), .move_to(), .rotate(), .next_to(), .to_edge() and .animate.',
+  'Animate with self.play(Create(...), FadeIn(...), FadeOut(...), Write(...), Transform(a, b), run_time=...) and self.wait(...).',
+  'numpy-lite: np.array([x, y, 0]) vectors, np.random.seed/rand, np.arctan2, normalize(), RIGHT/UP/LEFT/DOWN, PI.',
+  'Limits: 400 shapes, 160 steps, 240s total, run_time up to 30s and wait up to 60s, so playback never lags.',
+  'Anything else fails with a plain line-numbered message instead of a frozen page.',
 ];
 
 export type ShapeKind =
-  | 'circle'
-  | 'square'
-  | 'rectangle'
-  | 'triangle'
-  | 'polygon'
-  | 'line'
-  | 'dot'
-  | 'text';
+  | 'circle' | 'square' | 'rectangle' | 'triangle' | 'polygon'
+  | 'line' | 'dot' | 'text' | 'path' | 'ellipse' | 'arrow' | 'group';
 
 export interface ShapeSpec {
   kind: ShapeKind;
   color: string;
   fillColor: string;
   fillOpacity: number;
+  strokeWidth: number;
+  dashed?: boolean;
+  dashLength?: number;
+  tipRatio?: number;
+  closed?: boolean;
   radius: number;
   width: number;
   height: number;
@@ -134,16 +379,12 @@ export interface PlacedObject {
   y: number;
   scale: number;
   opacity: number;
+  rot?: number;
+  children?: PlacedObject[];
 }
 
 export type ActionKind =
-  | 'create'
-  | 'transform'
-  | 'fadein'
-  | 'fadeout'
-  | 'grow'
-  | 'write'
-  | 'add';
+  | 'create' | 'transform' | 'fadein' | 'fadeout' | 'grow' | 'write' | 'add';
 
 export interface StepAction {
   kind: ActionKind;
@@ -163,349 +404,7 @@ export interface StudioProgram {
   title: string;
   steps: StudioStep[];
   duration: number;
-}
-
-const COLORS: Record<string, string> = {
-  RED: '#fc6255',
-  BLUE: '#58c4dd',
-  GREEN: '#83c167',
-  YELLOW: '#ffff00',
-  ORANGE: '#ff862f',
-  PURPLE: '#a741ff',
-  PINK: '#ff69b4',
-  WHITE: '#ffffff',
-  BLACK: '#111111',
-  GREY: '#888888',
-  GRAY: '#888888',
-  MAROON: '#c55a11',
-  TEAL: '#00b5ad',
-  GOLD: '#ffc000',
-  BROWN: '#8b5a2b',
-};
-
-const DIRS: Record<string, [number, number]> = {
-  RIGHT: [1, 0],
-  LEFT: [-1, 0],
-  UP: [0, 1],
-  DOWN: [0, -1],
-  ORIGIN: [0, 0],
-};
-
-class StudioParseError extends Error {}
-function fail(message: string): never {
-  throw new StudioParseError(message);
-}
-
-function stripComment(line: string): string {
-  let inStr = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') inStr = !inStr;
-    if (ch === '#' && !inStr) return line.slice(0, i);
-  }
-  return line;
-}
-
-/** Split on commas that are not inside (), [] or quotes. */
-function splitTopLevel(text: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let inStr = false;
-  let cur = '';
-  for (const ch of text) {
-    if (ch === '"') inStr = !inStr;
-    if (!inStr) {
-      if (ch === '(' || ch === '[') depth++;
-      if (ch === ')' || ch === ']') depth--;
-      if (ch === ',' && depth === 0) {
-        parts.push(cur.trim());
-        cur = '';
-        continue;
-      }
-    }
-    cur += ch;
-  }
-  if (cur.trim()) parts.push(cur.trim());
-  return parts;
-}
-
-function parseNumber(raw: string, ctx: string): number {
-  const t = raw.trim();
-  if (/^-?\d+(?:\.\d+)?$/.test(t)) return Number.parseFloat(t);
-  fail(`${ctx}: expected a plain number like 1.5 — got "${t}".`);
-}
-
-function parseColor(raw: string, ctx: string): string {
-  const t = raw.trim();
-  const quoted = t.match(/^"([^"]+)"$/);
-  const name = (quoted ? quoted[1] : t).trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(name)) return name.toLowerCase();
-  const upper = name.toUpperCase();
-  if (COLORS[upper]) return COLORS[upper];
-  fail(`${ctx}: unknown color "${name}". Try RED, BLUE, GREEN, YELLOW, ORANGE, PURPLE, WHITE or "#ff8800".`);
-}
-
-function parsePoint(raw: string, ctx: string): [number, number] {
-  const t = raw.trim();
-  const tuple = t.match(/^\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*(?:,\s*-?[\d.]+\s*)?\)$/);
-  if (tuple) return [Number.parseFloat(tuple[1]), Number.parseFloat(tuple[2])];
-  // Vector sums like RIGHT * 2 + UP * 1.5 (also LEFT * -1 style terms).
-  const terms = t.split('+').map((s) => s.trim()).filter(Boolean);
-  let x = 0;
-  let y = 0;
-  let ok = terms.length > 0;
-  for (const term of terms) {
-    const m = term.match(/^([A-Z]+)\s*(?:\*\s*(-?[\d.]+))?$/);
-    const m2 = term.match(/^(-?[\d.]+)\s*\*\s*([A-Z]+)$/);
-    const dirName = m ? m[1] : m2 ? m2[2] : '';
-    const mult = m ? (m[2] ? Number.parseFloat(m[2]) : 1) : m2 ? Number.parseFloat(m2[1]) : 1;
-    const dir = DIRS[dirName];
-    if (!dir || Number.isNaN(mult)) {
-      ok = false;
-      break;
-    }
-    x += dir[0] * mult;
-    y += dir[1] * mult;
-  }
-  if (!ok) {
-    fail(`${ctx}: expected a direction like RIGHT * 2, UP, or a point like (1.5, 0) — got "${t}".`);
-  }
-  return [x, y];
-}
-
-function defaultSpec(kind: ShapeKind): ShapeSpec {
-  return {
-    kind,
-    color: COLORS.WHITE,
-    fillColor: COLORS.WHITE,
-    fillOpacity: 0,
-    radius: 1,
-    width: 2,
-    height: 2,
-    sides: 5,
-    points: [],
-    text: '',
-    fontSize: 48,
-  };
-}
-
-function clonePlaced(obj: PlacedObject): PlacedObject {
-  return { ...obj, spec: { ...obj.spec, points: obj.spec.points.map((p) => [...p] as [number, number]) } };
-}
-
-function applyMethod(obj: PlacedObject, method: string, argsRaw: string, ctx: string): void {
-  const args = splitTopLevel(argsRaw);
-  const kwargs = new Map<string, string>();
-  const positional: string[] = [];
-  for (const arg of args) {
-    const m = arg.match(/^([a-z_]+)\s*=\s*(.+)$/);
-    if (m) kwargs.set(m[1], m[2]);
-    else positional.push(arg);
-  }
-  switch (method) {
-    case 'scale': {
-      const f = parseNumber(positional[0] ?? '', ctx);
-      if (!(f > 0) || f > 20) fail(`${ctx}: scale factor must be between 0 and 20.`);
-      obj.scale *= f;
-      return;
-    }
-    case 'shift': {
-      const [dx, dy] = parsePoint(positional.join(', '), ctx);
-      obj.x += dx;
-      obj.y += dy;
-      return;
-    }
-    case 'move_to': {
-      const [px, py] = parsePoint(positional.join(', '), ctx);
-      obj.x = px;
-      obj.y = py;
-      return;
-    }
-    case 'set_color': {
-      const c = parseColor(positional[0] ?? kwargs.get('color') ?? '', ctx);
-      obj.spec.color = c;
-      obj.spec.fillColor = c;
-      return;
-    }
-    case 'set_fill': {
-      const cRaw = kwargs.get('color') ?? positional[0];
-      if (cRaw) {
-        const c = parseColor(cRaw, ctx);
-        obj.spec.fillColor = c;
-        if (!positional.length) obj.spec.color = c;
-      }
-      const opRaw = kwargs.get('opacity') ?? positional[1];
-      if (opRaw !== undefined) {
-        const op = parseNumber(opRaw, ctx);
-        if (op < 0 || op > 1) fail(`${ctx}: fill opacity must be between 0 and 1.`);
-        obj.spec.fillOpacity = op;
-      }
-      return;
-    }
-    case 'set_opacity': {
-      const op = parseNumber(positional[0] ?? '', ctx);
-      if (op < 0 || op > 1) fail(`${ctx}: opacity must be between 0 and 1.`);
-      obj.opacity = op;
-      return;
-    }
-    default:
-      fail(`${ctx}: .${method}() is not in the Studio subset yet. Supported: scale, shift, move_to, set_color, set_fill, set_opacity.`);
-  }
-}
-
-/** Parse a `.method(args).method(args)` chain starting after a dot. */
-function parseMethodChain(text: string, ctx: string): { method: string; args: string }[] {
-  const chain: { method: string; args: string }[] = [];
-  let rest = text;
-  while (rest) {
-    const m = rest.match(/^\.(\w+)\(/);
-    if (!m) fail(`${ctx}: could not read ".${rest.slice(0, 24)}" — methods look like .shift(RIGHT * 2).`);
-    const method = m[1];
-    let i = m[0].length;
-    let depth = 1;
-    let inStr = false;
-    const start = i;
-    while (i < rest.length && depth > 0) {
-      const ch = rest[i];
-      if (ch === '"') inStr = !inStr;
-      if (!inStr) {
-        if (ch === '(') depth++;
-        if (ch === ')') depth--;
-      }
-      i++;
-    }
-    if (depth !== 0) fail(`${ctx}: unbalanced parentheses in .${method}(...).`);
-    chain.push({ method, args: rest.slice(start, i - 1) });
-    rest = rest.slice(i);
-  }
-  return chain;
-}
-
-function extractCallArgs(text: string, openIndex: number, ctx: string): { argsRaw: string; rest: string } {
-  let depth = 0;
-  let inStr = false;
-  for (let i = openIndex; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"') inStr = !inStr;
-    if (inStr) continue;
-    if (ch === '(') depth++;
-    if (ch === ')') {
-      depth--;
-      if (depth === 0) return { argsRaw: text.slice(openIndex + 1, i), rest: text.slice(i + 1) };
-    }
-  }
-  fail(`${ctx}: unbalanced parentheses.`);
-}
-
-const SHAPE_KINDS: Record<string, ShapeKind> = {
-  Circle: 'circle',
-  Square: 'square',
-  Rectangle: 'rectangle',
-  Triangle: 'triangle',
-  RegularPolygon: 'polygon',
-  Line: 'line',
-  Dot: 'dot',
-  Text: 'text',
-};
-
-function parseConstructor(rhs: string, name: string, ctx: string): PlacedObject {
-  const head = rhs.match(/^([A-Z]\w*)\(/);
-  if (!head || !SHAPE_KINDS[head[1]]) {
-    fail(`${ctx}: ${name} must be a shape like Circle(color=BLUE), Square(), Rectangle(width=3, height=2), Triangle(), Line(LEFT, RIGHT), Dot() or Text("hi").`);
-  }
-  const shapeName = head[1];
-  const kind = SHAPE_KINDS[shapeName];
-  const { argsRaw, rest } = extractCallArgs(rhs, head[0].length - 1, ctx);
-  const segments = splitTopLevel(argsRaw);
-  const kwargs = new Map<string, string>();
-  const positional: string[] = [];
-  for (const seg of segments) {
-    const m = seg.match(/^([a-z_]+)\s*=\s*(.+)$/);
-    if (m) kwargs.set(m[1], m[2]);
-    else positional.push(seg);
-  }
-  const spec = defaultSpec(kind);
-  const obj: PlacedObject = { name, spec, x: 0, y: 0, scale: 1, opacity: 1 };
-  const numOf = (key: string, pos: number | undefined, fallback: number): number => {
-    const raw = kwargs.get(key) ?? (pos !== undefined ? positional[pos] : undefined);
-    return raw === undefined ? fallback : parseNumber(raw, ctx);
-  };
-  switch (kind) {
-    case 'circle':
-      spec.radius = numOf('radius', 0, 1);
-      break;
-    case 'square': {
-      const side = numOf('side_length', 0, 2);
-      spec.width = side;
-      spec.height = side;
-      break;
-    }
-    case 'rectangle':
-      spec.width = numOf('width', undefined, 3);
-      spec.height = numOf('height', undefined, 2);
-      break;
-    case 'polygon': {
-      const sides = Math.round(numOf('sides', 0, 5));
-      if (sides < 3 || sides > 12) fail(`${ctx}: RegularPolygon sides must be 3 to 12.`);
-      spec.sides = sides;
-      break;
-    }
-    case 'line': {
-      const startRaw = kwargs.get('start') ?? positional[0];
-      const endRaw = kwargs.get('end') ?? positional[1];
-      if (!startRaw || !endRaw) fail(`${ctx}: Line needs two points like Line(LEFT * 2, RIGHT * 2).`);
-      spec.points = [parsePoint(startRaw, ctx), parsePoint(endRaw, ctx)];
-      break;
-    }
-    case 'dot':
-      spec.radius = numOf('radius', undefined, 0.12);
-      if (positional[0]) {
-        const [px, py] = parsePoint(positional[0], ctx);
-        obj.x = px;
-        obj.y = py;
-      }
-      break;
-    case 'text': {
-      const textRaw = kwargs.get('text') ?? positional[0] ?? '';
-      const quoted = textRaw.match(/^"([^"]*)"$/);
-      if (!quoted) fail(`${ctx}: Text needs quoted words like Text("Hello Studio").`);
-      spec.text = quoted[1];
-      if (spec.text.length > 40) fail(`${ctx}: Text is limited to 40 characters on the Studio stage.`);
-      spec.fontSize = numOf('font_size', undefined, 48);
-      break;
-    }
-    case 'triangle':
-      break;
-  }
-  if (kwargs.has('color')) {
-    const c = parseColor(kwargs.get('color') as string, ctx);
-    spec.color = c;
-    spec.fillColor = c;
-  }
-  if (kwargs.has('fill_color')) {
-    spec.fillColor = parseColor(kwargs.get('fill_color') as string, ctx);
-  }
-  if (kwargs.has('fill_opacity')) {
-    const op = parseNumber(kwargs.get('fill_opacity') as string, ctx);
-    if (op < 0 || op > 1) fail(`${ctx}: fill_opacity must be between 0 and 1.`);
-    spec.fillOpacity = op;
-  }
-  if (kwargs.has('opacity')) {
-    const op = parseNumber(kwargs.get('opacity') as string, ctx);
-    if (op < 0 || op > 1) fail(`${ctx}: opacity must be between 0 and 1.`);
-    obj.opacity = op;
-  }
-  if (rest.trim()) {
-    for (const call of parseMethodChain(rest.trim(), ctx)) {
-      applyMethod(obj, call.method, call.args, ctx);
-    }
-  }
-  return obj;
-}
-
-function prettifyTitle(className: string): string {
-  const spaced = className.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
-  return spaced.trim() || 'Studio Scene';
+  background?: string;
 }
 
 export type StudioParseResult =
@@ -514,217 +413,12 @@ export type StudioParseResult =
 
 export function parseStudioCode(code: string): StudioParseResult {
   try {
-    return { ok: true, program: compileProgram(code) };
-  } catch (error) {
-    if (error instanceof StudioParseError) return { ok: false, error: error.message };
-    return { ok: false, error: 'That scene code could not be read — check it against the supported shapes and animations.' };
+    return { ok: true, program: compileStudioProgram(code.trim()) };
+  } catch (e) {
+    if (e instanceof StudioParseError) return { ok: false, error: e.message };
+    return {
+      ok: false,
+      error: 'That scene code could not be run — check the line for a typo or an unsupported name.',
+    };
   }
-}
-
-function compileProgram(code: string): StudioProgram {
-  if (code.length > 6000) fail('Scene code is too long — keep it under 6000 characters.');
-  const rawLines = code.split('\n');
-  if (rawLines.length > 120) fail('Scene code is too long — 120 lines max.');
-
-  const defs = new Map<string, PlacedObject>();
-  let scene = new Map<string, PlacedObject>();
-  const steps: StudioStep[] = [];
-  let title = 'Studio Scene';
-
-  const snapshot = (m: Map<string, PlacedObject>): PlacedObject[] =>
-    [...m.values()].map(clonePlaced);
-
-  const cloneScene = (m: Map<string, PlacedObject>): Map<string, PlacedObject> =>
-    new Map([...m.entries()].map(([k, v]) => [k, clonePlaced(v)]));
-
-  const needDef = (name: string, ctx: string): PlacedObject => {
-    const def = defs.get(name);
-    if (!def) fail(`${ctx}: "${name}" is not defined yet — create it first like ${name} = Circle(color=BLUE).`);
-    return def;
-  };
-
-  const commitStep = (duration: number, actions: StepAction[], after: Map<string, PlacedObject>) => {
-    if (steps.length >= 40) fail('Too many animation steps — keep self.play lines to 40 or fewer.');
-    const total = steps.reduce((acc, s) => acc + s.duration, 0) + duration;
-    if (total > 120) fail('The scene runs too long — keep the total run_time under 120 seconds.');
-    steps.push({ duration, before: snapshot(scene), after: snapshot(after), actions });
-    scene = after;
-  };
-
-  const parseDuration = (raw: string | undefined, ctx: string): number => {
-    if (raw === undefined) return 1;
-    const v = parseNumber(raw, ctx);
-    if (v < 0.1 || v > 10) fail(`${ctx}: run_time must be between 0.1 and 10 seconds.`);
-    return v;
-  };
-
-  rawLines.forEach((rawLine, i) => {
-    const lineNo = i + 1;
-    const ctx = `Line ${lineNo}`;
-    const line = stripComment(rawLine).trim();
-    if (!line) return;
-
-    if (/^from\s+manim\s+import\s+\*$/.test(line) || /^import\s+manim\s*$/.test(line)) return;
-    const classMatch = line.match(/^class\s+(\w+)\(Scene\)\s*:$/);
-    if (classMatch) {
-      title = prettifyTitle(classMatch[1]);
-      return;
-    }
-    if (/^def\s+construct\(self\)\s*:$/.test(line)) return;
-    if (/^self\.camera\.background_color\s*=/.test(line)) return;
-
-    // self.wait(...)
-    const waitMatch = line.match(/^self\.wait\((.*)\)$/);
-    if (waitMatch) {
-      const dur = waitMatch[1].trim() ? parseDuration(waitMatch[1].trim(), ctx) : 1;
-      commitStep(dur, [], cloneScene(scene));
-      return;
-    }
-
-    // self.add(obj) / self.remove(obj)
-    const addMatch = line.match(/^self\.(add|remove)\((\w+)\)$/);
-    if (addMatch) {
-      const name = addMatch[2];
-      const def = needDef(name, ctx);
-      const after = cloneScene(scene);
-      if (addMatch[1] === 'add') {
-        after.set(name, clonePlaced(def));
-        commitStep(0.5, [{ kind: 'add', name, shiftX: 0, shiftY: 0 }], after);
-      } else {
-        after.delete(name);
-        commitStep(0.5, [{ kind: 'fadeout', name, shiftX: 0, shiftY: 0 }], after);
-      }
-      return;
-    }
-
-    // self.play(...)
-    if (line.startsWith('self.play(') && line.endsWith(')')) {
-      const inner = line.slice('self.play('.length, -1);
-      const segments = splitTopLevel(inner);
-      if (segments.length === 0) fail(`${ctx}: self.play needs an animation like Create(circle).`);
-      let duration: number | undefined;
-      const actions: StepAction[] = [];
-      const after = cloneScene(scene);
-      const seen = new Set<string>();
-
-      const markName = (name: string) => {
-        if (seen.has(name)) fail(`${ctx}: ${name} is animated twice in one self.play — split it into two plays.`);
-        seen.add(name);
-      };
-
-      for (const seg of segments) {
-        const rt = seg.match(/^run_time\s*=\s*(.+)$/);
-        if (rt) {
-          duration = parseDuration(rt[1], ctx);
-          continue;
-        }
-        const animateMatch = seg.match(/^(\w+)\.animate(\..+)$/);
-        if (animateMatch) {
-          const name = animateMatch[1];
-          needDef(name, ctx);
-          markName(name);
-          const target = clonePlaced(scene.get(name) ?? defs.get(name) as PlacedObject);
-          for (const call of parseMethodChain(animateMatch[2], ctx)) {
-            applyMethod(target, call.method, call.args, ctx);
-          }
-          after.set(name, target);
-          actions.push({ kind: 'transform', name, shiftX: 0, shiftY: 0 });
-          continue;
-        }
-        const animMatch = seg.match(/^([A-Z]\w*)\((.*)\)$/);
-        if (!animMatch) {
-          fail(`${ctx}: could not read "${seg.slice(0, 32)}" — animations look like Create(circle) or Transform(a, b).`);
-        }
-        const animName = animMatch[1];
-        const aArgs = splitTopLevel(animMatch[2]);
-        const positionalName = (idx: number) => {
-          const v = aArgs[idx]?.trim();
-          if (!v || !/^\w+$/.test(v)) fail(`${ctx}: ${animName} needs an object name like ${animName}(circle).`);
-          return v;
-        };
-        switch (animName) {
-          case 'Create':
-          case 'GrowFromCenter':
-          case 'Write':
-          case 'FadeIn':
-          case 'FadeOut': {
-            const name = positionalName(0);
-            const def = needDef(name, ctx);
-            markName(name);
-            if (animName === 'FadeOut') {
-              after.delete(name);
-              actions.push({ kind: 'fadeout', name, shiftX: 0, shiftY: 0 });
-            } else {
-              let sx = 0;
-              let sy = 0;
-              if (animName === 'FadeIn') {
-                for (const extra of aArgs.slice(1)) {
-                  const sm = extra.match(/^shift\s*=\s*(.+)$/);
-                  if (sm) [sx, sy] = parsePoint(sm[1], ctx);
-                }
-              }
-              after.set(name, clonePlaced(def));
-              const kind: ActionKind =
-                animName === 'Create' ? 'create'
-                : animName === 'GrowFromCenter' ? 'grow'
-                : animName === 'Write' ? 'write'
-                : 'fadein';
-              actions.push({ kind, name, shiftX: sx, shiftY: sy });
-            }
-            break;
-          }
-          case 'Transform':
-          case 'ReplacementTransform': {
-            const fromName = positionalName(0);
-            const toName = positionalName(1);
-            needDef(fromName, ctx);
-            const toDef = needDef(toName, ctx);
-            markName(fromName);
-            const target = clonePlaced(toDef);
-            target.name = fromName;
-            after.set(fromName, target);
-            actions.push({ kind: 'transform', name: fromName, shiftX: 0, shiftY: 0 });
-            break;
-          }
-          default:
-            fail(`${ctx}: ${animName}() is not in the Studio subset yet. Supported: Create, Transform, FadeIn, FadeOut, GrowFromCenter, Write and obj.animate...`);
-        }
-      }
-      commitStep(duration ?? 1, actions, after);
-      return;
-    }
-
-    // name = Shape(...)
-    const assignMatch = line.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
-    if (assignMatch && /^[A-Z]/.test(assignMatch[2])) {
-      if (defs.size >= 20) fail(`${ctx}: too many objects — Studio stages hold 20 shapes max.`);
-      defs.set(assignMatch[1], parseConstructor(assignMatch[2], assignMatch[1], ctx));
-      return;
-    }
-
-    // name.method(...) standalone — applies instantly, like Manim.
-    const methodMatch = line.match(/^([A-Za-z_]\w*)(\..+)$/);
-    if (methodMatch) {
-      const name = methodMatch[1];
-      needDef(name, ctx);
-      const chain = parseMethodChain(methodMatch[2], ctx);
-      const def = defs.get(name) as PlacedObject;
-      for (const call of chain) applyMethod(def, call.method, call.args, ctx);
-      const inScene = scene.get(name);
-      if (inScene) {
-        const updated = clonePlaced(inScene);
-        for (const call of chain) applyMethod(updated, call.method, call.args, ctx);
-        scene.set(name, updated);
-      }
-      return;
-    }
-
-    fail(`${ctx}: could not read "${line.slice(0, 40)}" — use from manim import *, a class, shapes like Circle(color=BLUE), self.play(...) and self.wait(...).`);
-  });
-
-  if (steps.length === 0) {
-    fail('No animation yet — add a self.play(...) line like self.play(Create(circle)).');
-  }
-  const duration = steps.reduce((acc, s) => acc + s.duration, 0);
-  return { title, steps, duration };
 }
