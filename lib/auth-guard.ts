@@ -35,6 +35,23 @@ import {
  * canonical duplicate blocks the signup. Nothing is silently banned:
  * flags wait for Yash to review/resolve them in the database.
  *
+ * Incorrect-password lockout (existing accounts only): consecutive
+ * sign-in failures whose response code is INVALID_EMAIL_OR_PASSWORD /
+ * INVALID_USERNAME_OR_PASSWORD are counted per account in
+ * authLoginFailure (no resettable per-account counter existed before:
+ * authRateAttempt is a pre-handler per-IP attempt log and authAuditLog
+ * is append-only). A successful sign-in deletes the counter row.
+ * Nonexistent emails, non-credential failures (rate limits, unverified)
+ * and INTCP_ADMIN_EMAILS accounts never count. On the 5th consecutive
+ * failure the account is locked through the existing admin block
+ * (adminBlockedUser row with AUTO_LOCK_REASON, sessions revoked) and
+ * later sign-ins - even correct ones - are refused with code
+ * ACCOUNT_LOCKED (manual admin blocks keep ACCOUNT_BLOCKED); the
+ * login flow redirects ACCOUNT_LOCKED responses to the dedicated
+ * 423 page at /account-locked, on the locking attempt itself too.
+ * Unlock stays admin-side (existing Unblock, which also clears the
+ * failure counter). The admin sign-in exemption above is unchanged.
+ *
  * The route wrapper also writes authAuditLog rows (signup/sign-in
  * success+failure, resets, password changes, verification outcomes,
  * sign-out) with the salted IP hash only. Passwords and tokens are
@@ -69,6 +86,12 @@ export function ensureHardeningTables(): Promise<void> {
       );
       await dbPool.query(
         "create index if not exists \"authFlag_status_score_idx\" on \"authFlag\" (\"status\", \"score\")",
+      );
+      await dbPool.query(
+        "create table if not exists \"authLoginFailure\" (\"id\" text not null primary key, \"userId\" text, email text not null, \"failCount\" integer not null default 0, \"updatedAt\" timestamptz default CURRENT_TIMESTAMP not null)",
+      );
+      await dbPool.query(
+        "create unique index if not exists \"authLoginFailure_email_key\" on \"authLoginFailure\" (lower(email))",
       );
     })().catch((error) => {
       ensurePromise = null;
@@ -142,6 +165,13 @@ function purposeForPath(path: string): GuardPurpose | null {
   if (path === "/change-password") return "change-password";
   return null;
 }
+
+export const LOGIN_FAILURE_LOCK_THRESHOLD = 5;
+export const AUTO_LOCK_REASON = "Locked after 5 incorrect login attempts";
+export const ACCOUNT_LOCKED_MESSAGE =
+  "This account is locked after too many incorrect login attempts. Raise a request at help@intcp.online to unlock it.";
+const ACCOUNT_BLOCKED_MESSAGE =
+  "This account is locked on intCP. Raise a request at help@intcp.online if you think this is a mistake.";
 
 function jsonResponse(
   status: number,
@@ -241,7 +271,7 @@ export async function guardBeforeAuth(
     // not enumerable through those endpoints.
     if ((purpose === "sign-in" || purpose === "sign-up" || purpose === "reset-request" || purpose === "verify-resend") && (info.email || info.username)) {
       const blockedRow = await client.query(
-        'select id from "adminBlockedUser" where ($1::text is not null and lower(email) = $1) or ($2::text is not null and lower(username) = $2) limit 1',
+        'select id, reason from "adminBlockedUser" where ($1::text is not null and lower(email) = $1) or ($2::text is not null and lower(username) = $2) limit 1',
         [info.email, info.username],
       );
       if (blockedRow.rows.length > 0) {
@@ -257,8 +287,14 @@ export async function guardBeforeAuth(
         }
         return commitBlock(
           jsonResponse(403, {
-            code: "ACCOUNT_BLOCKED",
-            message: "This account is blocked on intCP. Contact help@intcp.online if you think this is a mistake.",
+            code:
+              String(blockedRow.rows[0]?.reason ?? "") === AUTO_LOCK_REASON
+                ? "ACCOUNT_LOCKED"
+                : "ACCOUNT_BLOCKED",
+            message:
+              String(blockedRow.rows[0]?.reason ?? "") === AUTO_LOCK_REASON
+                ? ACCOUNT_LOCKED_MESSAGE
+                : ACCOUNT_BLOCKED_MESSAGE,
           }),
         );
       }
@@ -470,6 +506,152 @@ export async function guardBeforeAuth(
   } finally {
     client.release();
   }
+}
+
+/**
+ * Post-handler sign-in outcome accounting for the 5-strike lockout.
+ * Called by the route wrapper only when the Better Auth handler ran
+ * (guard-blocked attempts never reach it). Returns true when this
+ * attempt locked the account, so the wrapper can replace the response
+ * with the ACCOUNT_LOCKED lock message on the locking attempt itself
+ * (the login flow redirects that code to the 423 page).
+ * Failures here never throw into the auth response: counting is
+ * best-effort and only logs a reason-only line on error.
+ *
+ * Counter and lock are server-side per account (authLoginFailure /
+ * adminBlockedUser keyed by the account email in the database) —
+ * never per browser, per IP, cookie-only or localStorage-only. Wrong
+ * attempts from any device/browser/IP aggregate into the same
+ * counter, and a locked account is refused on every later sign-in
+ * attempt from anywhere until an admin unblocks it in /admin.
+ */
+export async function recordSignInOutcome(
+  info: AuthRequestInfo,
+  status: number,
+  errorCode: string | null,
+): Promise<boolean> {
+  if (info.method !== "POST") return false;
+  if (purposeForPath(info.path) !== "sign-in") return false;
+  const ok = status >= 200 && status < 300;
+  const invalidCredentials =
+    errorCode === "INVALID_EMAIL_OR_PASSWORD" ||
+    errorCode === "INVALID_USERNAME_OR_PASSWORD";
+  if (!ok && !invalidCredentials) return false;
+  let locked = false;
+  const client = await dbPool.connect();
+  try {
+    await ensureHardeningTables();
+    await ensureAdminTables();
+    await client.query("begin");
+    const lookup = info.email
+      ? {
+          text: 'select id, email, username from "user" where lower(email) = $1 limit 1',
+          values: [info.email],
+        }
+      : info.username
+        ? {
+            text: 'select id, email, username from "user" where lower(username) = $1 or lower("displayUsername") = $1 limit 1',
+            values: [info.username],
+          }
+        : null;
+    if (!lookup) {
+      await client.query("commit");
+      return false;
+    }
+    const found = await client.query(lookup.text, lookup.values);
+    const userRow = found.rows[0] as { id?: unknown; email?: unknown; username?: unknown } | undefined;
+    if (!userRow?.id || typeof userRow.email !== "string") {
+      // Nonexistent account: never counted (anti-enumeration preserved).
+      await client.query("commit");
+      return false;
+    }
+    const userId = String(userRow.id);
+    const accountEmail = userRow.email.trim().toLowerCase();
+    const accountUsername =
+      typeof userRow.username === "string" && userRow.username
+        ? userRow.username.toLowerCase()
+        : null;
+    await client.query("select pg_advisory_xact_lock(hashtext($1))", [
+      `intcp-login-fail:${accountEmail}`,
+    ]);
+    if (ok) {
+      // Successful login resets the consecutive-failure count. Admin
+      // accounts never accumulate a row, so this is a no-op for them.
+      await client.query('delete from "authLoginFailure" where lower(email) = $1', [accountEmail]);
+      await client.query("commit");
+      return false;
+    }
+    if (isAdminEmail(accountEmail)) {
+      // Admin allowlist accounts are exempt from counting and locking,
+      // matching the sign-in rate-limit exemption in guardBeforeAuth.
+      await client.query("commit");
+      return false;
+    }
+    const alreadyBlocked = await client.query(
+      'select id from "adminBlockedUser" where lower(email) = $1 limit 1',
+      [accountEmail],
+    );
+    if (alreadyBlocked.rows.length > 0) {
+      await client.query("commit");
+      return true;
+    }
+    const counted = await client.query(
+      `insert into "authLoginFailure" (id, "userId", email, "failCount")
+       values ($1, $2, $3, 1)
+       on conflict (lower(email)) do update
+         set "userId" = excluded."userId",
+             "failCount" = "authLoginFailure"."failCount" + 1,
+             "updatedAt" = now()
+       returning "failCount"`,
+      [randomUUID(), userId, accountEmail],
+    );
+    const count = Number((counted.rows[0] as { failCount?: unknown })?.failCount ?? 0);
+    if (count < LOGIN_FAILURE_LOCK_THRESHOLD) {
+      await client.query("commit");
+      return false;
+    }
+    // 5th consecutive incorrect attempt: lock through the existing admin
+    // block (same row blockUser writes), revoke sessions, clear counter.
+    await client.query(
+      `insert into "adminBlockedUser" (id, "userId", email, username, reason, "createdByEmail")
+       values ($1, $2, $3, $4, $5, 'system')
+       on conflict (lower(email)) do update
+         set "userId" = excluded."userId", username = excluded.username, reason = excluded.reason`,
+      [randomUUID(), userId, accountEmail, accountUsername, AUTO_LOCK_REASON],
+    );
+    await client.query('delete from "session" where "userId" = $1', [userId]);
+    await client.query('delete from "authLoginFailure" where lower(email) = $1', [accountEmail]);
+    await client.query(
+      'insert into "adminAuditLog" (id, "adminUserId", "adminEmail", action, "targetUserId", "targetEmail", "targetUsername", detail, "ipHash") values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      [
+        randomUUID(),
+        null,
+        "system",
+        "user_auto_locked",
+        userId,
+        accountEmail,
+        accountUsername,
+        `${LOGIN_FAILURE_LOCK_THRESHOLD} incorrect login attempts`,
+        info.ipHash,
+      ],
+    );
+    await client.query("commit");
+    locked = true;
+  } catch {
+    try {
+      await client.query("rollback");
+    } catch {
+      // connection already broken
+    }
+    console.error("[intcp-auth-guard] login failure counting failed");
+    return false;
+  } finally {
+    client.release();
+  }
+  if (locked) {
+    console.error("[intcp-auth-guard] account locked after 5 incorrect login attempts");
+  }
+  return locked;
 }
 
 function auditEventFor(path: string, method: string, status: number): string | null {

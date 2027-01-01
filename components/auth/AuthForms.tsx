@@ -94,6 +94,16 @@ export function friendlyAuthError(error: unknown, fallback: string): string {
   if (code.includes('EMAIL_DOMAIN_NOT_ALLOWED')) {
     return 'Use a permanent email address. Temporary inboxes cannot be used for signup.';
   }
+  if (code.includes('ACCOUNT_LOCKED')) {
+    return candidate?.message && candidate.message.length <= 180
+      ? candidate.message
+      : 'This account is locked after too many incorrect login attempts. Raise a request at help@intcp.online to unlock it.';
+  }
+  if (code.includes('ACCOUNT_BLOCKED')) {
+    return candidate?.message && candidate.message.length <= 180
+      ? candidate.message
+      : 'This account is locked. Raise a request at help@intcp.online to unlock it.';
+  }
   if (code.includes('RATE_LIMITED') || code.includes('SIGNUP_TEMPORARILY_BLOCKED')) {
     return 'Too many attempts from this network right now. Wait a bit and try again, or contact help@intcp.online.';
   }
@@ -189,6 +199,15 @@ export function LoginForm() {
         password,
       });
       if (error) {
+        // Auto-locked account (5th incorrect attempt, or any later
+        // attempt incl. correct password, from any browser/device):
+        // dedicated 423 page instead of the banner. The lock itself
+        // is server-side per account; manual blocks keep the banner.
+        const errorCode = (error as { code?: string }).code ?? '';
+        if (errorCode.includes('ACCOUNT_LOCKED')) {
+          router.replace('/account-locked');
+          return;
+        }
         setNotice({
           tone: 'error',
           title: "Couldn't log in",

@@ -84,6 +84,14 @@ export function ensureAdminTables(): Promise<void> {
       await dbPool.query(
         'create table if not exists "authFlag" ("id" text not null primary key, "email" text, "username" text, "ipHash" text not null, "score" integer not null, "reasons" text not null, "status" text not null default \'pending\', "createdAt" timestamptz default CURRENT_TIMESTAMP not null, "reviewedAt" timestamptz)',
       );
+      // Consecutive sign-in failure counter (lib/auth-guard.ts); ensured
+      // here too so admin unblock/delete below can clear it safely.
+      await dbPool.query(
+        'create table if not exists "authLoginFailure" ("id" text not null primary key, "userId" text, email text not null, "failCount" integer not null default 0, "updatedAt" timestamptz default CURRENT_TIMESTAMP not null)',
+      );
+      await dbPool.query(
+        'create unique index if not exists "authLoginFailure_email_key" on "authLoginFailure" (lower(email))',
+      );
     })().catch((error) => {
       ensurePromise = null;
       throw error;
@@ -651,6 +659,9 @@ export async function unblockUser(admin: AdminIdentity, targetUserId: string, ip
     const username = str(target.username)?.toLowerCase() ?? null;
     assertNotProtected(admin, { id: String(target.id), email });
     await client.query('delete from "adminBlockedUser" where "userId" = $1 or lower(email) = $2', [String(target.id), email]);
+    // Unblocking (incl. auto-lock unlock) resets the failure counter, so
+    // the next wrong attempt does not instantly re-lock the account.
+    await client.query('delete from "authLoginFailure" where "userId" = $1 or lower(email) = $2', [String(target.id), email]);
     await audit(client, admin, "user_unblocked", { id: String(target.id), email, username }, ipHash);
     await client.query("commit");
     return { id: String(target.id), email };
@@ -685,6 +696,7 @@ export async function deleteUser(admin: AdminIdentity, targetUserId: string, con
       [randomUUID(), String(target.id), email, username, admin.email],
     );
     await audit(client, admin, "user_deleted", { id: String(target.id), email, username }, ipHash);
+    await client.query('delete from "authLoginFailure" where "userId" = $1 or lower(email) = $2', [String(target.id), email]);
     await client.query('delete from "user" where id = $1', [String(target.id)]);
     await client.query("commit");
     return { id: String(target.id), email };

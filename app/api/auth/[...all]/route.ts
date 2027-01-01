@@ -1,9 +1,11 @@
 import { auth } from "@/lib/auth";
 import { toNextJsHandler } from "better-auth/next-js";
 import {
+  ACCOUNT_LOCKED_MESSAGE,
   auditAuthEvent,
   guardBeforeAuth,
   inspectAuthRequest,
+  recordSignInOutcome,
 } from "@/lib/auth-guard";
 
 // Catch-all handler for /api/auth/* (sign-in, sign-up, sign-out, session).
@@ -32,6 +34,19 @@ async function responseUserId(response: Response): Promise<string | null> {
   return null;
 }
 
+async function responseErrorCode(response: Response): Promise<string | null> {
+  try {
+    const parsed: unknown = await response.clone().json();
+    if (parsed && typeof parsed === "object") {
+      const code = (parsed as { code?: unknown }).code;
+      if (typeof code === "string" && code) return code;
+    }
+  } catch {
+    // non-JSON response - no error code to classify
+  }
+  return null;
+}
+
 async function handle(request: Request): Promise<Response> {
   const info = await inspectAuthRequest(request);
   const blocked = await guardBeforeAuth(info);
@@ -41,8 +56,25 @@ async function handle(request: Request): Promise<Response> {
   }
   const dispatch = request.method === "POST" ? handler.POST : handler.GET;
   const response = await dispatch(request);
-  await auditAuthEvent(info, response.status, await responseUserId(response));
-  return response;
+  const userId = await responseUserId(response);
+  // 5-strike sign-in lockout: count only true incorrect-credential
+  // failures for existing non-admin accounts (reset on success). The
+  // locking attempt itself answers with the ACCOUNT_LOCKED lock
+  // message (login flow redirects it to the 423 page); later attempts are refused by guardBeforeAuth.
+  let finalResponse = response;
+  const locked = await recordSignInOutcome(
+    info,
+    response.status,
+    await responseErrorCode(response),
+  );
+  if (locked && !(response.status >= 200 && response.status < 300)) {
+    finalResponse = new Response(
+      JSON.stringify({ code: "ACCOUNT_LOCKED", message: ACCOUNT_LOCKED_MESSAGE }),
+      { status: 403, headers: { "Content-Type": "application/json" } },
+    );
+  }
+  await auditAuthEvent(info, finalResponse.status, userId);
+  return finalResponse;
 }
 
 export const POST = handle;
