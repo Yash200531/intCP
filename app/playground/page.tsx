@@ -73,7 +73,7 @@ export default async function PlaygroundPage() {
   }
   return (
     <PlaygroundTabGate>
-    <div className="mx-auto max-w-container px-6 py-12">
+    <div className="mx-auto max-w-container px-6 pb-12 pt-6">
       <header className="mb-10">
         <h1 className="mt-2 text-[clamp(2.25rem,9vw,5rem)] font-semibold leading-[1.05] tracking-tight text-ink">
           <span className="inline-flex items-baseline">
@@ -100,28 +100,6 @@ export default async function PlaygroundPage() {
       </header>
 
       <JavaPlayground templates={buildPlaygroundTemplates(getAllProblems())} />
-
-      <section aria-label="How the client-side Java engine stays safe" className="mt-10 grid gap-4 md:grid-cols-2">
-        <div className="docs-card h-full p-5">
-          <h2 className="m-0 text-base font-semibold text-ink">How it stays safe</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
-            <li>Your code runs only inside a dedicated Web Worker, never on the main page thread.</li>
-            <li>Every run starts with a fresh in-memory file system. Nothing is saved between runs.</li>
-            <li>A hard timeout stops runaway code and terminates its worker.</li>
-            <li>Code and input sizes are capped, and output is always shown as plain text.</li>
-            <li>Nothing auto-runs from a link. Code runs only when you press Run.</li>
-          </ul>
-        </div>
-        <div className="docs-card h-full p-5">
-          <h2 className="m-0 text-base font-semibold text-ink">Honest limits</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted-80">
-            <li>The first engine download is heavy, especially on slow connections.</li>
-            <li>Each run still pays compile + generate time in your browser.</li>
-            <li>The runtime is a browser subset of Java, anchored to Java 21 APIs even though the compiler takes newer syntax.</li>
-            <li>Logic-mode harness tests are visible on the walkthrough page, so use them for practice, not as an exam judge.</li>
-          </ul>
-        </div>
-      </section>
 
       <p className="m-0 mt-8 text-xs leading-relaxed text-ink-muted-48">
         Java engine:{' '}
