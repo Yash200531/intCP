@@ -24,7 +24,7 @@ import {
 } from './auth-validation';
 import { authClient } from '@/lib/auth-client';
 import { useSession } from './useSession';
-import { AtSign, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AtSign, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -208,6 +208,7 @@ export function SignupForm() {
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [step, setStep] = useState<1 | 2>(1);
 
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -216,8 +217,41 @@ export function SignupForm() {
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  const focusFieldSoon = (id: string) => {
+    window.setTimeout(() => document.getElementById(id)?.focus(), 0);
+  };
+
+  // Step 1 (name, username, email) gates Continue with the same
+  // validators and inline errors the single-page form used; values
+  // stay in state, so Back from step 2 loses nothing.
+  const advanceToStep2 = () => {
+    const step1Errors: FieldErrors = {
+      name: validateName(name),
+      username: validateUsername(username),
+      email: validateEmail(email),
+    };
+    setErrors((current) => ({ ...current, ...step1Errors }));
+    if (Object.values(step1Errors).some(Boolean)) {
+      focusFirstError(step1Errors, ['name', 'username', 'email']);
+      return;
+    }
+    setNotice(null);
+    setStep(2);
+    focusFieldSoon('password');
+  };
+
+  const backToStep1 = () => {
+    setStep(1);
+    focusFieldSoon('name');
+  };
+
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Enter anywhere on step 1 advances to step 2 instead of submitting.
+    if (step === 1) {
+      advanceToStep2();
+      return;
+    }
     const nextErrors: FieldErrors = {
       name: validateName(name),
       username: validateUsername(username),
@@ -226,8 +260,13 @@ export function SignupForm() {
       confirm: validateConfirmPassword(password, confirm),
     };
     setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
-      focusFirstError(nextErrors, ['name', 'username', 'email', 'password', 'confirm']);
+    if (nextErrors.name || nextErrors.username || nextErrors.email) {
+      setStep(1);
+      focusFirstError(nextErrors, ['name', 'username', 'email']);
+      return;
+    }
+    if (nextErrors.password || nextErrors.confirm) {
+      focusFirstError(nextErrors, ['password', 'confirm']);
       return;
     }
     setNotice(null);
@@ -244,8 +283,10 @@ export function SignupForm() {
         const code = (error as { code?: string }).code ?? '';
         if (code.includes('USERNAME_IS_ALREADY_TAKEN')) {
           setErrors((current) => ({ ...current, username: 'That username is already taken.' }));
+          setStep(1);
         } else if (code.includes('USER_ALREADY_EXISTS')) {
           setErrors((current) => ({ ...current, email: 'An account with this email already exists.' }));
+          setStep(1);
         }
         setNotice({
           tone: 'error',
@@ -273,83 +314,116 @@ export function SignupForm() {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <FormNotice notice={notice} />
-      <AuthField coffee id="name" label="Full name" error={errors.name}>
-        <AuthTextInput coffee
-          id="name"
-          name="name"
-          type="text"
-          autoComplete="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          onBlur={() => setErrors((current) => ({ ...current, name: validateName(name) }))}
-          placeholder="Your name"
-          aria-invalid={Boolean(errors.name) || undefined}
-          aria-describedby={errors.name ? 'name-error' : undefined}
-          hasError={Boolean(errors.name)}
-          icon={User}
-        />
-      </AuthField>
-      <AuthField coffee
-        id="username"
-        label="Username"
-        hint="3–20 letters, numbers or underscores. This becomes your intCP identity."
-        error={errors.username}
-      >
-        <AuthTextInput coffee
-          id="username"
-          name="username"
-          type="text"
-          autoComplete="username"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          onBlur={() => setErrors((current) => ({ ...current, username: validateUsername(username) }))}
-          placeholder="yourname"
-          aria-invalid={Boolean(errors.username) || undefined}
-          aria-describedby={errors.username ? 'username-error' : 'username-hint'}
-          hasError={Boolean(errors.username)}
-          icon={AtSign}
-        />
-      </AuthField>
-      <EmailField coffee
-        value={email}
-        onChange={setEmail}
-        autoComplete="email"
-        onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
-        error={errors.email}
-      />
-      <PasswordField coffee
-        id="password"
-        name="password"
-        label="Password"
-        value={password}
-        onChange={setPassword}
-        onBlur={() => setErrors((current) => ({ ...current, password: validateNewPassword(password) }))}
-        autoComplete="new-password"
-        hint="At least 12 characters, with a letter and a number."
-        error={errors.password}
-        strength
-      />
-      <PasswordField coffee
-        id="confirm"
-        name="confirm"
-        label="Confirm password"
-        value={confirm}
-        onChange={setConfirm}
-        onBlur={() =>
-          setErrors((current) => ({ ...current, confirm: validateConfirmPassword(password, confirm) }))
-        }
-        autoComplete="new-password"
-        error={errors.confirm}
-      />
-      <AuthSubmitButton coffee pending={pending} label="Create account" pendingLabel="Creating…" success={done} successLabel="Account created" />
-      <p className="text-center text-xs leading-relaxed text-ink-muted-48">
-        Creating an account will use this email for sign-in and account emails only.
+      <p className="text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted-48">
+        Step {step} of 2
       </p>
-      <SwitchLine prompt="Already have an account?" href="/login" linkLabel="Log in" />
+      {step === 1 ? (
+        <>
+        <AuthField coffee id="name" label="Full name" error={errors.name}>
+          <AuthTextInput coffee
+            id="name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={() => setErrors((current) => ({ ...current, name: validateName(name) }))}
+            placeholder="Your name"
+            aria-invalid={Boolean(errors.name) || undefined}
+            aria-describedby={errors.name ? 'name-error' : undefined}
+            hasError={Boolean(errors.name)}
+            icon={User}
+          />
+        </AuthField>
+        <AuthField coffee
+          id="username"
+          label="Username"
+          hint="3–20 letters, numbers or underscores. This becomes your intCP identity."
+          error={errors.username}
+        >
+          <AuthTextInput coffee
+            id="username"
+            name="username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            onBlur={() => setErrors((current) => ({ ...current, username: validateUsername(username) }))}
+            placeholder="yourname"
+            aria-invalid={Boolean(errors.username) || undefined}
+            aria-describedby={errors.username ? 'username-error' : 'username-hint'}
+            hasError={Boolean(errors.username)}
+            icon={AtSign}
+          />
+        </AuthField>
+        <EmailField coffee
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
+          error={errors.email}
+        />
+        <button
+          type="button"
+          onClick={advanceToStep2}
+          className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-pill bg-[#c2410c] px-5 text-base font-semibold text-white transition-colors hover:bg-[#9a3412] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 sm:text-[15px]"
+        >
+          Continue
+          <ArrowRight size={17} aria-hidden="true" />
+        </button>
+        <p className="text-center text-xs leading-relaxed text-ink-muted-48">
+          Creating an account will use this email for sign-in and account emails only.
+        </p>
+        <SwitchLine prompt="Already have an account?" href="/login" linkLabel="Log in" />
+        </>
+      ) : (
+        <>
+        <PasswordField coffee
+          id="password"
+          name="password"
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          onBlur={() => setErrors((current) => ({ ...current, password: validateNewPassword(password) }))}
+          autoComplete="new-password"
+          hint="At least 12 characters, with a letter and a number."
+          error={errors.password}
+          strength
+        />
+        <PasswordField coffee
+          id="confirm"
+          name="confirm"
+          label="Confirm password"
+          value={confirm}
+          onChange={setConfirm}
+          onBlur={() =>
+            setErrors((current) => ({ ...current, confirm: validateConfirmPassword(password, confirm) }))
+          }
+          autoComplete="new-password"
+          error={errors.confirm}
+        />
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={backToStep1}
+            className="inline-flex h-[52px] shrink-0 items-center gap-2 rounded-pill border border-hairline bg-surface-pearl px-5 text-base font-semibold text-ink transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:text-[15px]"
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            Back
+          </button>
+          <div className="min-w-0 flex-1">
+            <AuthSubmitButton coffee pending={pending} label="Create account" pendingLabel="Creating…" success={done} successLabel="Account created" />
+          </div>
+        </div>
+        <p className="text-center text-xs leading-relaxed text-ink-muted-48">
+          Creating an account will use this email for sign-in and account emails only.
+        </p>
+        <SwitchLine prompt="Already have an account?" href="/login" linkLabel="Log in" />
+        </>
+      )}
     </form>
   );
 }
-
 export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
