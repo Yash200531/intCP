@@ -62,7 +62,7 @@ export function AuthField({ id, label, hint, error, labelAction, coffee, childre
         <p
           id={`${id}-error`}
           role="alert"
-          className="flex items-start gap-1.5 text-xs leading-relaxed text-red-700 dark:text-red-300"
+          className="flex items-start gap-1.5 text-xs leading-relaxed text-red-600 dark:text-red-400"
         >
           <AlertCircle size={13} aria-hidden="true" className="mt-px shrink-0" />
           <span>{error}</span>
@@ -332,24 +332,24 @@ export function AlertBanner({ tone = 'info', title, children }: AlertBannerProps
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
-        'auth-enter flex gap-3 rounded-xl border border-l-[3px] p-4 text-sm leading-relaxed',
+        'auth-enter flex gap-3 rounded-[20px] border p-4 text-sm leading-relaxed',
         tone === 'error'
-          ? 'border-red-300/70 border-l-red-600 bg-red-50 text-red-950 dark:border-red-400/40 dark:bg-red-500/10 dark:text-red-100'
+          ? 'border-red-600/25 bg-red-600/[0.06] dark:border-red-400/25 dark:bg-red-400/10'
           : tone === 'success'
-            ? 'border-emerald-300/70 border-l-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-emerald-100'
-            : 'border-hairline border-l-primary bg-canvas-parchment/70 text-ink-muted-80',
+            ? 'border-emerald-600/25 bg-emerald-600/[0.06] dark:border-emerald-400/25 dark:bg-emerald-400/10'
+            : 'border-hairline bg-canvas-parchment/70',
       )}
     >
       {tone === 'error' ? (
-        <LatticeLoader status="error" size={20} className="mt-0.5 shrink-0 text-red-700 dark:text-red-300" />
+        <LatticeLoader status="error" size={20} className="mt-0.5 shrink-0 text-red-600 dark:text-red-400" />
       ) : tone === 'success' ? (
-        <LatticeLoader status="done" size={20} className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+        <LatticeLoader status="done" size={20} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
       ) : (
         <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
       )}
       <div className="min-w-0">
         {title ? <p className="font-semibold">{title}</p> : null}
-        <div className={title ? 'mt-0.5' : undefined}>{children}</div>
+        <div className={cn('text-ink-muted-80', title && 'mt-0.5')}>{children}</div>
       </div>
     </div>
   );
