@@ -54,6 +54,7 @@ export default function AccountLocked423() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
           <Link
             href="/"
+            style={{ backgroundColor: 'var(--a1-ink)', color: 'var(--a1-bg)' }}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--a1-ink)] px-6 py-3 text-sm font-semibold text-[var(--a1-bg)] no-underline transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--a1-ring)] focus-visible:ring-offset-2"
           >
             <Home size={16} aria-hidden="true" />
@@ -61,6 +62,7 @@ export default function AccountLocked423() {
           </Link>
           <a
             href="mailto:help@intcp.online"
+            style={{ color: 'var(--a1-muted)' }}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--a1-muted)] underline-offset-4 transition-colors hover:text-[var(--a1-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--a1-ring)] focus-visible:ring-offset-2"
           >
             Contact support
