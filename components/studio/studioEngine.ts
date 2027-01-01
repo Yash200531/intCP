@@ -295,10 +295,10 @@ class Interpreter {
     }
     if (s.names) {
       for (const nm of s.names) {
-        if (modName === 'math' || modName === 'numpy') {
+        if (modName === 'math' || modName === 'numpy' || modName === 'random') {
           try {
             env.setLocal(nm.alias, this.moduleAttr(
-              { __mod: true, name: modName === 'math' ? 'math' : 'np' }, nm.name, s.line));
+              { __mod: true, name: modName === 'math' ? 'math' : modName === 'random' ? 'random' : 'np' }, nm.name, s.line));
           } catch { /* unknown name: leave undefined so the error names it */ }
         } else {
           const v = this.globals.get(nm.name);
@@ -310,6 +310,7 @@ class Interpreter {
     if (modName === 'math') env.setLocal(s.alias ?? 'math', { __mod: true, name: 'math' } as ModuleObj);
     else if (modName === 'numpy') env.setLocal(s.alias ?? 'numpy', { __mod: true, name: 'np' } as ModuleObj);
     else if (modName === 'manimlib') env.setLocal(s.alias ?? 'manimlib', { __mod: true, name: 'manimlib' } as ModuleObj);
+    else if (modName === 'random') env.setLocal(s.alias ?? 'random', { __mod: true, name: 'random' } as ModuleObj);
   }
   assignTarget(env: Env, target: Expr, value: Value, line: number): void {
     if (target.t === 'name') { env.setLocal(target.name, value); return; }
@@ -640,6 +641,10 @@ class Interpreter {
       else if (r instanceof Map) found = r.has(l);
       else failAt(line, 'the "in" check needs a list or text on the right.');
       return op === 'in' ? found : !found;
+    }
+    if (op === 'is' || op === 'is not') {
+      const same = l === r || (l == null && r == null);
+      return op === 'is' ? same : !same;
     }
     const a = toNum(l, line, 'a comparison');
     const b = toNum(r, line, 'a comparison');
@@ -1037,7 +1042,7 @@ class Interpreter {
           : typeof args[2] === 'number' ? args[2] : 0.25;
         applyNextTo(mob, tb, dir, buff); return mob;
       }
-      case 'get_center': return centerOf(mob);
+      case 'get_center': case 'center': return centerOf(mob);
       case 'get_width': { const b = bboxOf(mob); return b.maxX - b.minX; }
       case 'get_height': { const b = bboxOf(mob); return b.maxY - b.minY; }
       case 'copy': {
@@ -1249,6 +1254,78 @@ class Interpreter {
       }
       case 'add_coordinates': return mob;
       case 'set_z_index': return mob;
+      case 'add_updater': case 'clear_updaters': case 'suspend_updaters': case 'resume_updaters':
+        // Accepted but not run: Studio builds a static timeline, so an
+        // updater's per-frame function is ignored (approximation) — the
+        // shape stays where construct() puts it.
+        return mob;
+      case 'add_background_rectangle': return mob;
+      case 'x_axis': case 'y_axis': {
+        const b = bboxOf(mob);
+        const axLine = this.makeMob('line');
+        axLine.spec.points = name === 'x_axis'
+          ? [[b.minX, (b.minY + b.maxY) / 2], [b.maxX, (b.minY + b.maxY) / 2]]
+          : [[(b.minX + b.maxX) / 2, b.minY], [(b.minX + b.maxX) / 2, b.maxY]];
+        axLine.spec.color = mob.spec.color;
+        axLine.spec.fillColor = mob.spec.fillColor;
+        axLine.spec.strokeWidth = 2.5;
+        return axLine;
+      }
+      case 'get_x_axis_label': case 'get_y_axis_label': {
+        const labelRaw = kwargs.get('label') ?? args[0];
+        const txt = typeof labelRaw === 'string' ? labelRaw : (name === 'get_x_axis_label' ? 'x' : 'y');
+        const b = bboxOf(mob);
+        const tl = this.makeMob('text');
+        tl.spec.text = txt;
+        tl.spec.fontSize = 30;
+        if (name === 'get_x_axis_label') { tl.x = b.maxX - 0.15; tl.y = (b.minY + b.maxY) / 2 - 0.32; }
+        else { tl.x = (b.minX + b.maxX) / 2 + 0.32; tl.y = b.maxY - 0.15; }
+        const c = kwargs.get('color');
+        if (c !== undefined) { const hex = resolveColor(c, line); tl.spec.color = hex; tl.spec.fillColor = hex; }
+        return tl;
+      }
+      case 'get_axis_labels': {
+        const grp = this.makeMob('group');
+        const kids: Mob[] = [];
+        const fmt = (v: number): string => { const r = Math.round(v * 1000) / 1000; return String(r === 0 ? 0 : r); };
+        const mkLabel = (txt: string, x: number, y: number): Mob => {
+          const tl = this.makeMob('text');
+          tl.spec.text = txt;
+          tl.spec.fontSize = 30;
+          tl.x = x; tl.y = y;
+          const c = kwargs.get('color');
+          if (c !== undefined) { const hex = resolveColor(c, line); tl.spec.color = hex; tl.spec.fillColor = hex; }
+          return tl;
+        };
+        const specAny = mob.spec as unknown as Record<string, unknown>;
+        const xr = specAny.xRange as [number, number, number] | undefined;
+        const yr = specAny.yRange as [number, number, number] | undefined;
+        const xl = typeof specAny.xLength === 'number' ? specAny.xLength : undefined;
+        const yl = typeof specAny.yLength === 'number' ? specAny.yLength : undefined;
+        const sane = (r: [number, number, number]): number => {
+          let step = r[2] > 0 ? r[2] : 1;
+          let guard = 0;
+          while (step > 0 && (r[1] - r[0]) / step > 24 && guard++ < 40) step *= 2;
+          return step;
+        };
+        if (Array.isArray(xr) && xl !== undefined) {
+          const step = sane(xr);
+          for (let v = xr[0]; v <= xr[1] + 1e-9; v += step) {
+            kids.push(mkLabel(fmt(v), mob.x - xl / 2 + ((v - xr[0]) / ((xr[1] - xr[0]) || 1)) * xl, mob.y - (yl ?? 0) / 2 - 0.3));
+          }
+        } else {
+          const b = bboxOf(mob);
+          for (let v = Math.ceil(b.minX); v <= Math.floor(b.maxX); v++) kids.push(mkLabel(fmt(v), v, (b.minY + b.maxY) / 2 - 0.3));
+        }
+        if (Array.isArray(yr) && yl !== undefined) {
+          const step = sane(yr);
+          for (let v = yr[0]; v <= yr[1] + 1e-9; v += step) {
+            kids.push(mkLabel(fmt(v), mob.x - (xl ?? 0) / 2 - 0.32, mob.y - yl / 2 + ((v - yr[0]) / ((yr[1] - yr[0]) || 1)) * yl));
+          }
+        }
+        grp.children = kids;
+        return grp;
+      }
       default: return failAt(line, `.${name}() is not supported in Studio yet.`);
     }
   }
@@ -1776,6 +1853,10 @@ class Interpreter {
             (group.children ??= []).push(mkLine(-0.06, yToPx(v), 0.06, yToPx(v)));
           }
         }
+        (group.spec as unknown as Record<string, unknown>).xRange = xr;
+        (group.spec as unknown as Record<string, unknown>).yRange = yr;
+        (group.spec as unknown as Record<string, unknown>).xLength = width;
+        (group.spec as unknown as Record<string, unknown>).yLength = height;
         const styled = style(group, colorVal());
         for (const ch of group.children ?? []) { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
         return styled;
@@ -1839,6 +1920,62 @@ class Interpreter {
         mob.spec.points = pts;
         mob.spec.closed = false;
         return style(mob, colorVal());
+      }
+      case 'SurroundingRectangle': case 'BackgroundRectangle': {
+        const target = args[0];
+        if (!isMob(target)) failAt(line, `${name} needs a shape to surround.`);
+        const buffRaw = kw('buff');
+        const buff = buffRaw !== undefined ? toNum(buffRaw, line, 'buff') : (typeof args[1] === 'number' ? args[1] : 0.1);
+        const b = bboxOf(target as Mob);
+        const mob = this.makeMob('path');
+        mob.spec.points = [
+          [b.minX - buff, b.minY - buff], [b.maxX + buff, b.minY - buff],
+          [b.maxX + buff, b.maxY + buff], [b.minX - buff, b.maxY + buff],
+        ];
+        mob.spec.closed = true;
+        const styled = style(mob, colorVal());
+        if (name === 'BackgroundRectangle' && kw('fill_opacity') === undefined) styled.spec.fillOpacity = 0.85;
+        return styled;
+      }
+      case 'NumberLine': {
+        const rv = kw('x_range');
+        const xr: [number, number, number] = Array.isArray(rv) && rv.length >= 2
+          ? [toNum(rv[0], line, 'x_range start'), toNum(rv[1], line, 'x_range end'), rv[2] !== undefined ? toNum(rv[2], line, 'x_range step') : 1]
+          : [-6, 6, 1];
+        const len = kwNum('length', 12);
+        const group = this.makeMob('group');
+        const mkLine = (x1: number, y1: number, x2: number, y2: number): Mob => {
+          const m = this.makeMob('line');
+          m.spec.points = [[x1, y1], [x2, y2]];
+          m.spec.strokeWidth = 2.5;
+          return m;
+        };
+        group.children = [mkLine(-len / 2, 0, len / 2, 0)];
+        const xToPx = (v: number): number => (xr[1] - xr[0] > 0 ? -len / 2 + ((v - xr[0]) / (xr[1] - xr[0])) * len : 0);
+        let step = xr[2] > 0 ? xr[2] : 1;
+        let guard = 0;
+        while (step > 0 && (xr[1] - xr[0]) / step > 40 && guard++ < 40) step *= 2;
+        if (kw('include_numbers') === true) {
+          for (let v = xr[0]; v <= xr[1] + 1e-9; v += step) {
+            const tl = this.makeMob('text');
+            const r = Math.round(v * 1000) / 1000;
+            tl.spec.text = String(r === 0 ? 0 : r);
+            tl.spec.fontSize = 30;
+            tl.x = xToPx(v); tl.y = -0.3;
+            (group.children ??= []).push(tl);
+          }
+        }
+        for (let v = xr[0]; v <= xr[1] + 1e-9; v += step) {
+          (group.children ??= []).push(mkLine(xToPx(v), -0.06, xToPx(v), 0.06));
+          if ((group.children?.length ?? 0) > 60) break;
+        }
+        (group.spec as unknown as Record<string, unknown>).xRange = xr;
+        (group.spec as unknown as Record<string, unknown>).xLength = len;
+        const styled = style(group, colorVal());
+        for (const ch of group.children ?? []) {
+          if (ch.spec.kind === 'line') { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
+        }
+        return styled;
       }
       default:
         return failAt(line, `${name} is not supported in Studio yet.`);
@@ -2116,6 +2253,29 @@ class Interpreter {
       if (name === 'isnan') return nat('isnan', (args, _k, ln) => Number.isNaN(toNum(args[0], ln, 'a number')));
       failAt(line, `math.${name} is not supported in Studio yet.`);
     }
+    if (mod.name === 'random') {
+      if (name === 'seed') return nat('seed', (args, _k, ln) => {
+        this.rngState = args[0] !== undefined ? ((Math.floor(toNum(args[0], ln, 'a seed')) >>> 0) || 123456789) : 123456789;
+        return null;
+      });
+      if (name === 'random') return nat('random', () => this.nextRandom());
+      if (name === 'randint') return nat('randint', (args, _k, ln) => {
+        const lo = Math.ceil(toNum(args[0], ln, 'a number'));
+        const hi = Math.floor(toNum(args[1] ?? 0, ln, 'a number'));
+        return lo + Math.floor(this.nextRandom() * (hi - lo + 1));
+      });
+      if (name === 'uniform') return nat('uniform', (args, _k, ln) => {
+        const a = toNum(args[0], ln, 'a number');
+        const b = args[1] !== undefined ? toNum(args[1], ln, 'a number') : 1;
+        return a + this.nextRandom() * (b - a);
+      });
+      if (name === 'choice') return nat('choice', (args, _k, ln) => {
+        const seq = iterableToArray(args[0] ?? null, ln);
+        if (!seq.length) failAt(ln, 'random.choice needs a non-empty sequence.');
+        return seq[Math.floor(this.nextRandom() * seq.length)];
+      });
+      failAt(line, `random.${name} is not supported in Studio yet (seed, random, randint, uniform, choice work).`);
+    }
     if (mod.name === 'manimlib') {
       const v = this.globals.get(name);
       if (v !== undefined) return v;
@@ -2134,6 +2294,8 @@ class Interpreter {
     set('DL', new Vec(-D, -D, 0)); set('DR', new Vec(D, -D, 0));
     set('UL', new Vec(-D, D, 0)); set('UR', new Vec(D, D, 0));
     set('PI', Math.PI); set('E', Math.E); set('TAU', Math.PI * 2);
+    set('BOLD', 'bold'); set('NORMAL', 'normal'); set('LIGHT', 'light');
+    set('random', { __mod: true, name: 'random' } as ModuleObj);
     set('DEGREES', Math.PI / 180); set('RADIANS', 1);
     set('IN', new Vec(0, 0, -1)); set('OUT', new Vec(0, 0, 1));
     set('Scene', { __cls: true, name: 'Scene', methods: new Map() } as UserClass);
@@ -2148,6 +2310,25 @@ class Interpreter {
       const len = Math.hypot(v.x, v.y, v.z);
       if (len === 0) failAt(ln, 'cannot normalize a zero vector.');
       return new Vec(v.x / len, v.y / len, v.z / len);
+    }));
+    const lerpHex = (c1: Value, c2: Value, alpha: number, ln: number): string => {
+      const parse = (v: Value): [number, number, number] => {
+        const hex = resolveColor(v, ln).replace('#', '');
+        return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+      };
+      const ca = parse(c1); const cb = parse(c2);
+      const tt = Math.min(1, Math.max(0, alpha));
+      return '#' + ca.map((x, i) => Math.round(x + (cb[i] - x) * tt).toString(16).padStart(2, '0')).join('');
+    };
+    set('interpolate_color', nat('interpolate_color', (args, _k, ln) => {
+      const alpha = args[2] !== undefined ? toNum(args[2], ln, 'alpha') : 0.5;
+      return lerpHex(args[0], args[1], alpha, ln);
+    }));
+    set('color_gradient', nat('color_gradient', (args, _k, ln) => {
+      const n = Math.max(2, Math.round(toNum(args[2] ?? 2, ln, 'a count')));
+      const out: string[] = [];
+      for (let i = 0; i < n; i++) out.push(lerpHex(args[0], args[1], i / (n - 1), ln));
+      return out;
     }));
     set('ValueTracker', nat('ValueTracker', (args, _k, ln) => ({
       __tracker: true,
@@ -2241,6 +2422,7 @@ class Interpreter {
       'Star', 'Cross', 'Vector', 'DoubleArrow', 'CurvedArrow', 'DashedVMobject',
       'VMobjectFromPoints', 'OpenVMobject', 'ClosedVMobject', 'Axes', 'ThreeDAxes',
       'NumberPlane', 'ParametricFunction', 'FunctionGraph', 'DecimalNumber', 'Integer',
+      'SurroundingRectangle', 'BackgroundRectangle', 'NumberLine',
     ];
     for (const name of shapes) {
       set(name, nat(name, (args, kwargs, ln) => this.constructShape(name, args, kwargs, ln)));
@@ -2254,6 +2436,8 @@ class Interpreter {
     set('ReplacementTransform', this.animConstructor('ReplacementTransform', 'transform'));
     set('ShowCreation', this.animConstructor('ShowCreation', 'create'));
     set('GrowFromEdge', this.animConstructor('GrowFromEdge', 'grow'));
+    set('GrowFromPoint', this.animConstructor('GrowFromPoint', 'grow'));
+    set('Flash', this.animConstructor('Flash', 'create'));
     set('FadeTransform', this.animConstructor('FadeTransform', 'transform'));
     set('TransformFromCopy', this.animConstructor('TransformFromCopy', 'transform'));
     set('ShrinkToCenter', this.animConstructor('ShrinkToCenter', 'shrink'));
@@ -2311,6 +2495,8 @@ const MOB_METHODS = new Set([
   'match_width', 'match_height', 'stretch', 'align_to', 'set_color_by_gradient',
   'get_x', 'get_y', 'get_top', 'get_bottom', 'get_left', 'get_right', 'get_corner',
   'apply_function', 'become', 'fade', 'set_sheen', 'plot', 'c2p', 'p2c', 'add_coordinates',
+  'center', 'add_updater', 'clear_updaters', 'x_axis', 'y_axis', 'get_axis_labels',
+  'get_x_axis_label', 'get_y_axis_label', 'add_background_rectangle',
 ]);
 
 function prettify(name: string): string {

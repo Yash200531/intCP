@@ -269,6 +269,12 @@ class ExprParser {
       if (t.kind === 'name' && t.text === 'not' && this.peek(1)?.text === 'in') {
         this.next(); this.next(); pairs.push(['not in', this.parseAdd()]); continue;
       }
+      if (t.kind === 'name' && t.text === 'is') {
+        this.next();
+        if (this.atName('not')) { this.next(); pairs.push(['is not', this.parseAdd()]); }
+        else pairs.push(['is', this.parseAdd()]);
+        continue;
+      }
       break;
     }
     if (!pairs.length) return first;
@@ -402,7 +408,10 @@ class ExprParser {
             const firstItem = this.parseExpr();
             if (this.atName('for')) {
               this.next();
-              const target = this.parseAdd();
+              const firstTarget = this.parseAdd();
+              const targetItems = [firstTarget];
+              while (this.atOp(',')) { this.next(); targetItems.push(this.parseAdd()); }
+              const target: Expr = targetItems.length === 1 ? firstTarget : { t: 'tuple', items: targetItems, line: this.line };
               if (!this.atName('in')) failAt(this.line, 'expected "in" in this list comprehension.');
               this.next();
               const iter = this.parseOr();
@@ -772,7 +781,10 @@ class BlockParser {
       const h = this.headerOf(l);
       const m = h.match(/^for\s+(.+?)\s+in\s+(.+)$/);
       if (!m) failAt(line, 'could not read this for line — try "for item in items:".');
-      const target = parseExprText(m[1], line);
+      const targetParts = splitTopLevel(m[1].trim());
+      const target: Expr = targetParts.length > 1
+        ? { t: 'tuple', items: targetParts.map((p) => parseExprText(p, line)), line }
+        : parseExprText(m[1], line);
       const iter = parseExprText(m[2], line);
       const body = this.parseSuite(indent, line);
       return { t: 'for', target, iter, body, line };

@@ -41,6 +41,10 @@ export const COLORS: Record<string, string> = {
   LIGHT_BLUE: '#9adcfa', LIGHT_GREEN: '#a5e894', LIGHT_ORANGE: '#ffb26b',
   DARK_BLUE: '#2e88b0', DARK_GREEN: '#409932', GOLD_A: '#ffe9a8', GOLD_B: '#ffd94d',
   GOLD_C: '#ffc000', GOLD_D: '#e0a800', GOLD_E: '#b8860b', BLUE_GREY: '#7b95a8',
+  TEAL_A: '#9be8de', TEAL_B: '#4fd8cb', TEAL_D: '#009e94', TEAL_E: '#007a70',
+  GRAY_A: '#c9c9c9', GRAY_B: '#a8a8a8', GRAY_C: '#7b7b7b', GRAY_D: '#5a5a5a', GRAY_E: '#3d3d3d',
+  GREY_BROWN: '#a8977a', BROWN_A: '#c9a876', BROWN_B: '#a87c4f', BROWN_C: '#8b5a2b', BROWN_D: '#6b4423', BROWN_E: '#4a2f18',
+  LIGHT_BROWN: '#c9a876', DARK_BROWN: '#6b4423',
 };
 
 export function resolveColor(v: unknown, line: number): string {
