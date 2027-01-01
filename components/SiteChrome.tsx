@@ -14,13 +14,16 @@ import { useEffect, useState, type ReactNode } from "react";
  * /yours). `hideOnProblemSlugPaths` additionally skips the wrapped chrome
  * on walkthrough pages (/problems/[slug]) — used for the old Navigation
  * header only, which those pages replace with the shared pill header;
- * their footer stays untouched.
+ * their footer stays untouched. `hideOnProfilePaths` skips the wrapped
+ * chrome on /profile and /@username (the profile page renders its own
+ * pill header via ProfilePageFrame; its footer stays the layout one).
  */
 export default function SiteChrome({
   children,
   hideOnPaths,
   hideOnExactPaths,
   hideOnProblemSlugPaths = false,
+  hideOnProfilePaths = false,
   hideWhenErrorPage = false,
 }: {
   children: ReactNode;
@@ -29,6 +32,8 @@ export default function SiteChrome({
   hideOnExactPaths?: readonly string[];
   /** Skip on walkthrough pages (/problems/[slug], one slug segment). */
   hideOnProblemSlugPaths?: boolean;
+  /** Skip on /profile and /@username (one handle segment). */
+  hideOnProfilePaths?: boolean;
   /** Remove layout chrome on framework 404/403 screens after hydration. */
   hideWhenErrorPage?: boolean;
 }) {
@@ -52,6 +57,12 @@ export default function SiteChrome({
   )
     return null;
   if (hideOnExactPaths && pathname && hideOnExactPaths.includes(pathname))
+    return null;
+  if (
+    hideOnProfilePaths &&
+    pathname &&
+    (pathname === "/profile" || /^\/@[^/]+\/?$/.test(pathname))
+  )
     return null;
   if (
     hideOnProblemSlugPaths &&

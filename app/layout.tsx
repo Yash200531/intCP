@@ -51,7 +51,7 @@ export default function RootLayout({
                 Skip to content
               </a>
             </SiteChrome>
-            <SiteChrome hideWhenErrorPage hideOnProblemSlugPaths hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours", "/studio", "/playground", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"]}>
+            <SiteChrome hideWhenErrorPage hideOnProblemSlugPaths hideOnProfilePaths hideOnExactPaths={["/", "/problems", "/manim", "/collections", "/yours", "/studio", "/playground", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"]}>
               <Navigation />
             </SiteChrome>
             <RouteScrollManager />

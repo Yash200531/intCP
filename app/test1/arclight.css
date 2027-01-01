@@ -822,6 +822,49 @@ html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) input:not([type='che
 html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-ink { color: #f5f4f1 !important; }
 html.dark .a1-root.intcp-auth-page:not([data-theme='dark']) a.text-primary { color: #ff9a68 !important; }
 
+/* Profile page in the new UI (/profile + /@username, wrapped by
+   ProfilePageFrame): the same retokenization as the auth pages above —
+   pilot sans instead of the serif display face, pilot surface cards,
+   link colours that survive the a1-root anchor rule, no double focus
+   outline on the forms, and dark fields readable on the pilot
+   surface. Form behaviour, validation and loaders are unchanged. */
+.a1-root.intcp-profile-page { position: relative; }
+.intcp-profile-page .font-display {
+  font-family: var(--font-geist-a1), var(--font-text), Inter, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+.intcp-profile-page .docs-card {
+  background: var(--a1-surface);
+  border-color: var(--a1-line);
+  border-radius: 20px;
+}
+.intcp-profile-page input:focus-visible,
+.intcp-profile-page button:focus-visible { outline: none; }
+.intcp-profile-page a.text-ink { color: var(--a1-ink); }
+.intcp-profile-page a.text-ink:hover { color: var(--a1-accent-ink); }
+.intcp-profile-page a.text-primary { color: var(--a1-accent-ink); }
+.intcp-profile-page a.text-primary:hover { color: var(--a1-accent); }
+.intcp-profile-page a.text-ink-muted-80 { color: var(--a1-muted); }
+.intcp-profile-page a.text-ink-muted-80:hover { color: var(--a1-ink); }
+.a1-root.intcp-profile-page[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
+  background-color: #2b2825 !important;
+  color: #f5f4f1 !important;
+  border-color: #62574d;
+}
+.a1-root.intcp-profile-page[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='hidden'])::placeholder {
+  color: #c9bbb0 !important;
+  opacity: 1;
+}
+html.dark .a1-root.intcp-profile-page:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
+  background-color: #2b2825 !important;
+  color: #f5f4f1 !important;
+  border-color: #62574d;
+}
+html.dark .a1-root.intcp-profile-page:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='hidden'])::placeholder {
+  color: #c9bbb0 !important;
+  opacity: 1;
+}
+
 /* Walkthrough pill header host (/problems/[slug]): the .a1-root pill
    host is stretched over the whole page wrapper (absolute, inset 0)
    instead of sitting in flow as a 52px strip, so the sticky pill shell
