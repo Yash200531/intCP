@@ -581,6 +581,9 @@ function Inner({
       if (itemTop <= threshold) read += 1;
       else break;
     }
+    if (items.length > 0 && scroller.scrollHeight <= scroller.clientHeight + 1) {
+      read = items.length;
+    }
     setApproachStepRead(read);
   }, []);
 
