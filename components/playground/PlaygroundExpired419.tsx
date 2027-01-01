@@ -1,157 +1,114 @@
-import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import { KeyRound } from 'lucide-react';
+import { ArrowRight, Home } from 'lucide-react';
 import ErrorPageFrame from '@/components/pilots/ErrorPageFrame';
 
 /**
  * 419 Page Expired — shown when a signed-in user opens /playground
- * directly (typed URL, bookmark, another profile) or with a missing,
- * expired or tampered entry pass. Recreates Yash's reference artwork
- * (dark retro scene, cream browser window, red pixel 419, purple grid
- * floor) as a real page: the only way in is the Playground button in
- * /yours, which mints a fresh signed pass via
- * /yours/playground-entry. Guests never see this — they get the
- * login redirect in app/playground/page.tsx.
+ * directly (typed URL, bookmark, new tab) or with a missing, expired
+ * or tampered entry pass. The only way in is the Playground entry in
+ * /yours, which mints a fresh signed pass. Guests never see this —
+ * they get the login redirect in app/playground/page.tsx.
+ *
+ * Layout adapted (own copy, tokens and routes) from a terminal-style
+ * error reference: headline column with pill actions beside a dark
+ * terminal card. The pill header comes from ErrorPageFrame; this
+ * screen has no footer. Gate behaviour is unchanged — only the
+ * presentation here moved.
  */
 
-const GRID_LINES =
-  'linear-gradient(to right, rgba(196,60,214,0.85) 1.5px, transparent 1.5px), linear-gradient(to bottom, rgba(196,60,214,0.85) 1.5px, transparent 1.5px)';
-
-function WireSphere() {
-  return (
-    <svg viewBox="0 0 200 150" className="h-full w-full" fill="none" stroke="#b9b4d8" strokeWidth="1.4" aria-hidden="true">
-      <ellipse cx="100" cy="75" rx="96" ry="70" />
-      <ellipse cx="100" cy="75" rx="62" ry="70" />
-      <ellipse cx="100" cy="75" rx="28" ry="70" />
-      <ellipse cx="100" cy="75" rx="96" ry="34" />
-      <ellipse cx="100" cy="75" rx="96" ry="10" />
-      <line x1="4" y1="75" x2="196" y2="75" />
-    </svg>
-  );
-}
-
-function WireCube() {
-  return (
-    <svg viewBox="0 0 120 110" className="h-full w-full" fill="none" stroke="#a78bfa" strokeWidth="1.4" aria-hidden="true">
-      <polygon points="60,6 108,34 108,82 60,104 12,82 12,34" />
-      <polyline points="60,6 60,58 12,34" />
-      <polyline points="60,58 108,34" />
-      <polyline points="60,58 60,104" />
-    </svg>
-  );
-}
-
-function Zigzag({ color }: { color: string }) {
-  return (
-    <svg viewBox="0 0 96 24" className="h-full w-full" fill="none" stroke={color} strokeWidth="4" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="2,20 14,4 26,20 38,4 50,20 62,4 74,20 86,4 94,16" />
-    </svg>
-  );
-}
-
-function Dot({ className, style }: { className: string; style: CSSProperties }) {
-  return <span aria-hidden="true" className={`absolute rounded-full ${className}`} style={style} />;
-}
+const NEAREST_ROUTES = [
+  { href: '/yours', label: '/yours', note: 'tap Playground for a fresh pass' },
+  { href: '/', label: '/', note: 'intCP home' },
+  { href: '/problems', label: '/problems', note: 'browse the walkthroughs' },
+  { href: '/studio', label: '/studio', note: 'animate your own scenes' },
+];
 
 export default function PlaygroundExpired419() {
   return (
     <ErrorPageFrame>
       <section
         aria-label="419 Page Expired"
-        className="relative flex w-full items-center justify-center overflow-hidden px-4 pb-20 pt-28"
-        style={{
-          background:
-            'radial-gradient(1100px 620px at 50% -10%, #2b2d3a 0%, #1f212a 52%, #16171e 100%)',
-        }}
+        className="w-full px-4 pb-20 pt-28 sm:px-6 sm:pt-32"
       >
-        <h1 className="sr-only">419 Page Expired</h1>
-
-        {/* scattered retro shapes and dots */}
-        <div aria-hidden="true" className="absolute right-[4%] top-16 hidden w-52 rotate-12 opacity-80 md:block">
-          <WireSphere />
-        </div>
-        <div aria-hidden="true" className="absolute left-[4%] top-24 hidden w-32 -rotate-6 opacity-70 md:block">
-          <WireCube />
-        </div>
-        <div aria-hidden="true" className="absolute bottom-[34%] left-[7%] hidden w-24 md:block">
-          <Zigzag color="#f2c230" />
-        </div>
-        <div aria-hidden="true" className="absolute right-[9%] top-[46%] hidden w-20 md:block">
-          <Zigzag color="#2dd4bf" />
-        </div>
-        <Dot className="" style={{ width: 10, height: 10, background: '#ef4444', top: '14%', right: '34%' }} />
-        <Dot className="" style={{ width: 8, height: 8, background: '#2dd4bf', top: '22%', left: '16%' }} />
-        <Dot className="" style={{ width: 12, height: 12, background: '#f472b6', top: '58%', left: '8%' }} />
-        <Dot className="" style={{ width: 9, height: 9, background: '#facc15', top: '30%', right: '12%' }} />
-        <Dot className="" style={{ width: 7, height: 7, background: '#2dd4bf', top: '66%', right: '20%' }} />
-        <Dot className="" style={{ width: 8, height: 8, background: '#e879f9', top: '20%', left: '38%' }} />
-        <Dot className="" style={{ width: 6, height: 6, background: '#facc15', top: '12%', left: '24%' }} />
-        <Dot className="" style={{ width: 6, height: 6, background: '#ef4444', top: '54%', right: '30%' }} />
-
-        {/* the cream retro window */}
-        <div className="relative z-10 w-[min(94vw,620px)] rounded-[10px] bg-[#efe6d0] p-[10px] shadow-[0_36px_90px_rgba(0,0,0,0.6)] ring-1 ring-black/50">
-          <div className="flex items-center justify-between px-1 pb-2 pt-0.5" aria-hidden="true">
-            <span className="flex gap-1.5">
-              <span className="block h-[10px] w-[10px] border border-[#8a7f63]" />
-              <span className="block h-[10px] w-[10px] border border-[#8a7f63]" />
-              <span className="block h-[10px] w-[10px] border border-[#8a7f63]" />
-            </span>
-            <span className="flex items-center gap-2 text-[#6b6250]">
-              <span className="block h-[10px] w-[10px] border border-[#8a7f63]" />
-              <span className="block h-[10px] w-[10px] border border-[#8a7f63]" />
-              <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <path d="M2 2 L10 10 M10 2 L2 10" />
-              </svg>
-            </span>
-          </div>
-
-          <div className="relative overflow-hidden rounded-[4px] bg-[#232531] px-6 py-9 text-center sm:px-10 sm:py-11">
-            <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
-              <span
-                aria-hidden="true"
-                className="font-mono font-black leading-none text-[#e83a2a]"
-                style={{ fontSize: 'clamp(4.2rem, 15vw, 7.5rem)', textShadow: '4px 4px 0 rgba(0,0,0,0.45)' }}
-              >
-                419
-              </span>
-              <span className="text-left">
-                <span aria-hidden="true" className="mb-1 flex items-center gap-1.5 text-[#e83a2a]">
-                  <KeyRound size={20} className="-rotate-12" />
-                  <KeyRound size={15} className="rotate-6" />
-                </span>
-                <span aria-hidden="true" className="block font-serif text-3xl leading-[1.05] text-[#e86a5e] sm:text-4xl">
-                  Page
-                  <span className="block">Expired</span>
-                </span>
-              </span>
-            </div>
-            <p className="mx-auto mt-6 max-w-[42ch] text-sm leading-relaxed text-white/65 sm:text-[15px]">
-              This playground pass has expired — or the playground was opened directly.
-              Head to Yours and tap <strong className="text-white/85">Playground</strong> to come back in.
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+          <div className="min-w-0">
+            <p className="font-mono text-xs tracking-[0.18em] text-[var(--a1-muted)]">
+              {'// 419 · PAGE EXPIRED'}
             </p>
-            <Link
-              href="/yours"
-              style={{ color: '#232531' }}
-              className="mt-7 inline-flex min-h-11 items-center justify-center rounded-pill bg-[#efe6d0] px-7 py-3 text-sm font-bold uppercase tracking-[0.14em] no-underline transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-            >
-              Go to Yours
-            </Link>
+            <h1 className="mt-4 text-4xl font-bold leading-[1.05] tracking-tight text-[var(--a1-ink)] sm:text-5xl">
+              This playground
+              <span className="block">entry has expired.</span>
+            </h1>
+            <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-[var(--a1-muted)]">
+              Direct links do not open the playground — not typed,
+              bookmarked, or opened in a new tab. Sign in, head to
+              Yours, and tap Playground to mint a fresh pass.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                href="/yours"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--a1-ink)] px-6 py-3 text-sm font-semibold text-[var(--a1-bg)] no-underline transition-opacity hover:opacity-85"
+              >
+                Go to Yours
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--a1-line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--a1-ink)] no-underline transition-colors hover:border-[var(--a1-muted)]"
+              >
+                <Home size={16} aria-hidden="true" />
+                Back home
+              </Link>
+            </div>
           </div>
-        </div>
 
-        {/* purple perspective grid floor */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[26vh] overflow-hidden">
-          <div
-            className="absolute inset-x-[-25%] bottom-[-30%] h-[240%]"
-            style={{
-              backgroundImage: GRID_LINES,
-              backgroundSize: '46px 30px',
-              transform: 'perspective(340px) rotateX(62deg)',
-              transformOrigin: 'bottom center',
-              maskImage: 'linear-gradient(to top, black 45%, transparent 96%)',
-              WebkitMaskImage: 'linear-gradient(to top, black 45%, transparent 96%)',
-            }}
-          />
+          <div className="min-w-0 overflow-hidden rounded-2xl bg-[#0e0f12] text-[#e8e6e1] shadow-[var(--a1-shadow)] ring-1 ring-black/40">
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-5">
+              <span className="flex gap-1.5" aria-hidden="true">
+                <span className="block h-2.5 w-2.5 rounded-full bg-white/25" />
+                <span className="block h-2.5 w-2.5 rounded-full bg-white/25" />
+                <span className="block h-2.5 w-2.5 rounded-full bg-white/25" />
+              </span>
+              <span className="font-mono text-xs text-white/50">
+                intcp: playground-entry
+              </span>
+              <span className="font-mono text-xs text-white/35">bash</span>
+            </div>
+            <div className="px-5 py-5 font-mono text-[13px] leading-relaxed sm:px-6 sm:py-6">
+              <p className="break-all">
+                <span className="text-white/40">$ </span>
+                curl -I https://intcp.online/playground
+              </p>
+              <p className="mt-3">
+                HTTP/2 <span className="font-bold text-[var(--a1-accent)]">419</span>
+              </p>
+              <p className="text-white/55">content-type: text/html; charset=utf-8</p>
+              <p className="text-white/55">cache-control: no-store</p>
+              <p className="text-white/55">x-intcp-gate: entry-expired</p>
+              <p aria-hidden="true" className="py-3 text-7xl font-bold leading-none tracking-tight text-[var(--a1-accent)] sm:text-8xl">
+                419
+              </p>
+              <p className="text-white/45">entry expired, nearest live routes:</p>
+              <ul className="mt-1 space-y-1">
+                {NEAREST_ROUTES.map((route) => (
+                  <li key={route.href}>
+                    <Link
+                      href={route.href}
+                      className="text-white/75 no-underline transition-colors hover:text-white hover:underline hover:underline-offset-4"
+                    >
+                      {'→ '}{route.label}
+                      <span className="text-white/40"> — {route.note}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-white/85">
+                <span className="text-white/40">$ </span>
+                <span aria-hidden="true" className="inline-block h-4 w-2 translate-y-0.5 bg-white/85 motion-safe:animate-pulse" />
+                <span className="sr-only">prompt</span>
+              </p>
+            </div>
+          </div>
         </div>
       </section>
     </ErrorPageFrame>
