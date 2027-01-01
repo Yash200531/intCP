@@ -26,14 +26,27 @@ import { extractClientIp, hashIp } from "./client-ip";
  * A suppressed request sends nothing, throws nothing, and never invalidates
  * mail that was already sent - callers (Better Auth hooks) keep returning
  * their generic success responses, so addresses are never enumerable.
- * The slot is reserved (row inserted) before sending. A DEFINITE
- * transport failure (no transporter configured, or sendMail throws)
- * releases that reservation by id - mirroring the welcome mail below -
- * so a transient failure does not burn the cooldown or the daily/IP
- * caps, and the next attempt (e.g. resend) can retry immediately. A
- * successful hand-off keeps the slot and counts normally. If the guard
- * table/DB is unavailable the guard fails closed and suppresses the
- * send (nothing was reserved, so nothing to release).
+ * The slot is reserved (row inserted) before sending, keeping its own
+ * reservation id for this attempt only. Outcomes after that:
+ * - confirmed SMTP acceptance (sendMail resolves): the reservation is
+ *   kept and counts normally (cooldown + daily/IP caps).
+ * - DEFINITE failure (the message was never accepted: no transporter,
+ *   auth/envelope/recipient rejection, an explicit SMTP rejection
+ *   reply, or a failure before the DATA stage): only THIS attempt's
+ *   reservation row (by its id) is released - mirroring the welcome
+ *   mail below - so the failure does not burn cooldown/cap budget and
+ *   a resend can retry immediately. A newer concurrent reservation
+ *   for the same email/IP is a different row and is never touched.
+ * - AMBIGUOUS outcome (timeout/disconnect during or after DATA, or an
+ *   error with no stage evidence - the server may have accepted the
+ *   message): the reservation is KEPT (counts like a sent mail) and
+ *   the outcome is logged distinctly as ambiguous for follow-up. It
+ *   is never blindly released, so we cannot double-send into a
+ *   possibly-accepted message. Registration still succeeds either
+ *   way: none of these paths throws into the auth flow.
+ * If the guard table/DB is unavailable the guard fails closed and
+ * suppresses the send (nothing was reserved, so nothing to release);
+ * a cap/cooldown suppression likewise reserves nothing."
  *
  * Local testing only: when AUTH_MAIL_CAPTURE_FILE is set and the server
  * is not production - or is a production-mode build pointed at a loopback
@@ -179,7 +192,9 @@ async function releaseMailSlot(reservationId: string, purpose: MailPurpose) {
       [reservationId, purpose],
     );
   } catch {
-    console.error("[intcp-mail] could not release " + purpose + " mail reservation");
+    console.error(
+      "[intcp-mail] could not release " + purpose + " mail reservation (reservation=" + reservationId + ")",
+    );
   }
 }
 
@@ -256,6 +271,53 @@ type OutgoingMail = {
   bcc?: string;
 };
 
+type SmtpFailureKind = "definite" | "ambiguous";
+
+/**
+ * Classify a sendMail throw as a DEFINITE failure (SMTP never accepted
+ * the message, so releasing this attempt's reservation cannot cause a
+ * duplicate) or AMBIGUOUS (timeout/disconnect around DATA, QUIT after
+ * acceptance, or no stage evidence - the message may have been
+ * accepted, so the reservation must be kept). Only the error's code /
+ * numeric SMTP response code / current command stage are read - never
+ * the message text, addresses, or any secret - and codes are only
+ * logged if they match a safe character set.
+ */
+function classifySmtpFailure(error: unknown): {
+  kind: SmtpFailureKind;
+  code: string;
+  responseCode: number | null;
+} {
+  const e = error as { code?: unknown; responseCode?: unknown; command?: unknown } | null;
+  const code =
+    typeof e?.code === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(e.code) ? e.code : "";
+  const responseCode =
+    typeof e?.responseCode === "number" && Number.isFinite(e.responseCode)
+      ? e.responseCode
+      : null;
+  const command = typeof e?.command === "string" ? e.command.toUpperCase() : "";
+
+  // An explicit SMTP reply (4xx/5xx): the server answered and did not
+  // accept this message - definite, whatever stage it was.
+  if (responseCode !== null) return { kind: "definite", code, responseCode };
+  // Failure while sending DATA (or disconnects with no earlier stage):
+  // acceptance is uncertain - ambiguous, keep the reservation.
+  if (command.includes("DATA")) return { kind: "ambiguous", code, responseCode };
+  // Auth / envelope / connection establishment failures happen before
+  // any message could be accepted - definite.
+  if (code === "EAUTH" || code === "EENVELOPE" || code === "ECONNREFUSED" || code === "ECONNECTION") {
+    return { kind: "definite", code, responseCode };
+  }
+  // Failed at a named pre-DATA stage (connect/auth/MAIL FROM/RCPT TO):
+  // DATA was never sent, so nothing could be accepted - definite.
+  // QUIT is excluded: it only runs after acceptance, so a QUIT failure
+  // falls through to ambiguous below.
+  if (command && command !== "QUIT") return { kind: "definite", code, responseCode };
+  // Timeouts, socket drops, QUIT failures, and shapeless errors: we
+  // cannot prove non-acceptance, so treat as ambiguous and keep.
+  return { kind: "ambiguous", code, responseCode };
+}
+
 /**
  * Guard, then send. Never throws: Better Auth hooks must keep their
  * generic responses even when mail transport is down or unconfigured.
@@ -273,7 +335,11 @@ async function sendGuardedMail(mail: OutgoingMail) {
 
   const transporter = createTransporter();
   if (!transporter) {
-    console.error("[intcp-mail] " + mail.purpose + " mail not sent (transport not configured)");
+    // Definite failure: no transport exists, so no SMTP acceptance was
+    // possible. Release only this attempt's reservation (by its id).
+    console.error(
+      "[intcp-mail] " + mail.purpose + " mail not sent (transport not configured) reservation=" + reservationId + "; releasing reservation (definite failure)",
+    );
     await releaseMailSlot(reservationId, mail.purpose);
     return false;
   }
@@ -289,12 +355,28 @@ async function sendGuardedMail(mail: OutgoingMail) {
       html: mail.html,
     });
   } catch (error) {
-    const code = (error as { code?: string } | null)?.code ?? "";
-    console.error("[intcp-mail] " + mail.purpose + " mail failed" + (code ? " (" + code + ")" : ""));
-    // Definite failure: release the reservation so this attempt does
-    // not burn cooldown/cap budget (mirrors welcome mail). A later
-    // resend/retry can then send immediately when transport recovers.
-    await releaseMailSlot(reservationId, mail.purpose);
+    const failure = classifySmtpFailure(error);
+    const detail =
+      "(" +
+      (failure.code || "unknown") +
+      (failure.responseCode !== null ? " SMTP " + failure.responseCode : "") +
+      ")";
+    if (failure.kind === "definite") {
+      // SMTP never accepted the message: release ONLY this attempt's
+      // reservation (by id) so it does not burn cooldown/cap budget
+      // (mirrors welcome mail). Newer reservations are other rows.
+      console.error(
+        "[intcp-mail] " + mail.purpose + " mail failed definite " + detail + " reservation=" + reservationId + "; releasing reservation",
+      );
+      await releaseMailSlot(reservationId, mail.purpose);
+    } else {
+      // Ambiguous: the server may have accepted the message. Keep this
+      // attempt's reservation (it counts like a send) and log it
+      // distinctly instead of blindly releasing / risking a duplicate.
+      console.error(
+        "[intcp-mail] " + mail.purpose + " mail outcome ambiguous " + detail + " reservation=" + reservationId + "; keeping reservation",
+      );
+    }
     return false;
   }
 
