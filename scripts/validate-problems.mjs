@@ -58,7 +58,7 @@ function loadModule(file, cache = new Map()) {
     `${source}\nreturn { ${exports.join(', ')} };`,
   )(...Object.values(values));
   cache.set(file, loaded);
-  return loaded;
+  return { ...values, ...loaded };
 }
 
 function isNonEmptyString(value) {
@@ -137,8 +137,8 @@ if (process.argv.includes('--self-test')) {
   }
   console.log(`Self-test passed: broken fixture reported ${errors.length} errors.`);
 } else {
-  const { problems, dailyWalkthroughs, baseProblems } = loadModule(join(root, 'lib', 'problems.ts'));
-  const errors = validate(problems, { baseProblems, dailyWalkthroughs });
+  const { problems, dailyWalkthroughs, dec23Walkthroughs, dec24Walkthroughs, dec25Walkthroughs, dec26Walkthroughs, dec27Walkthroughs, dec28Walkthroughs, dec29Walkthroughs, dec30Walkthroughs, baseProblems } = loadModule(join(root, 'lib', 'problems.ts'));
+  const errors = validate(problems, { baseProblems, dailyWalkthroughs, dec23Walkthroughs, dec24Walkthroughs, dec25Walkthroughs, dec26Walkthroughs, dec27Walkthroughs, dec28Walkthroughs, dec29Walkthroughs, dec30Walkthroughs });
   if (errors.length > 0) {
     console.error(`Problems data is invalid (${errors.length} error(s)):`);
     for (const error of errors) console.error(`- ${error}`);
