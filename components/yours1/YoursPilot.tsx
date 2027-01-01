@@ -78,7 +78,6 @@ interface SavedEntry {
 type LoadState = 'loading' | 'ready' | 'error';
 
 const PREVIEW_SLUG = 'target-pair-match';
-const APPROACH_DIALOG_SLUG = 'valid-palindrome';
 const AVATAR_COLORS = ['#0f766e', '#65a30d', '#b45309', '#0369a1', '#7c3aed', '#be123c', '#a16207'];
 
 /** "# target-pair" style channel label: trim generic trailing words. */
@@ -559,8 +558,7 @@ function Inner({
   const manim = selectedProblem ? getManimByProblemSlug(selectedProblem.slug) : undefined;
   const manimDuration = manim ? formatManimDuration(manim.durationSeconds) : null;
   const approachTitle = approachSection?.title ?? 'Approach';
-  const isApproachDialoguePilot =
-    selectedProblem?.slug === APPROACH_DIALOG_SLUG && Boolean(approachSection);
+  const hasApproachDialogue = Boolean(selectedProblem && approachSection);
   const approachDialogOpen =
     approachDialogForSlug !== null && approachDialogForSlug === selectedProblem?.slug;
 
@@ -819,7 +817,7 @@ function Inner({
 
                     <MessageBlock avatar="PS" color="#0f766e" name="Problem statement" time={threadTime(selectedSavedAt, 0)} id="y1-problem">
                       <p className="y1-msg-text">{selectedProblem.description}</p>
-                      {isApproachDialoguePilot ? (
+                      {hasApproachDialogue ? (
                         <button
                           type="button"
                           ref={approachCardRef}
@@ -1083,7 +1081,7 @@ function Inner({
 
         <PilotFooter />
       </div>
-        {isApproachDialoguePilot && approachDialogOpen && approachSection ? (
+        {hasApproachDialogue && approachDialogOpen && approachSection ? (
           <div
             className="y1-approach-dialog-backdrop"
             onClick={(event) => {
