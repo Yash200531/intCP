@@ -619,9 +619,24 @@ export async function recordSignInOutcome(
   if (info.method !== "POST") return false;
   if (purposeForPath(info.path) !== "sign-in") return false;
   const ok = status >= 200 && status < 300;
-  const invalidCredentials =
-    errorCode === "INVALID_EMAIL_OR_PASSWORD" ||
-    errorCode === "INVALID_USERNAME_OR_PASSWORD";
+  const normalizedCode = errorCode?.trim().toUpperCase() ?? null;
+  const codeInvalidCredentials =
+    normalizedCode === "INVALID_EMAIL_OR_PASSWORD" ||
+    normalizedCode === "INVALID_USERNAME_OR_PASSWORD";
+  // A sign-in 401 from the handler is an incorrect-credentials failure
+  // even when the wrapper could not extract a matching error code from
+  // the response body (nonexistent accounts take the same 401 path and
+  // are still excluded by the account lookup below; correct-password
+  // but unverified sign-ins answer 403, never 401, so they cannot be
+  // counted by this fallback). Counting must never silently depend on
+  // body-shape extraction alone: log (reason only, no identifier) when
+  // the fallback fires so a future mismatch is visible in the journal.
+  const invalidCredentials = codeInvalidCredentials || status === 401;
+  if (!ok && status === 401 && !codeInvalidCredentials) {
+    console.error(
+      "[intcp-auth-guard] sign-in 401 counted by status fallback (code missing or mismatched)",
+    );
+  }
   if (!ok && !invalidCredentials) return false;
   let locked = false;
   const client = await dbPool.connect();
