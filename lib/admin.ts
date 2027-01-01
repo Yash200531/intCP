@@ -761,7 +761,24 @@ export async function reviewFlag(admin: AdminIdentity, flagId: string, ipHash: s
 
 export const NEWSLETTER_CAP = 200;
 
+/**
+ * Newsletter is deferred (Phase 2 R1): campaign creation and sending
+ * stay disabled unless the server env explicitly opts in with
+ * NEWSLETTER_ENABLED=true. Missing, empty, "false" or any other
+ * invalid value fails closed, so a dropped/garbled env var can never
+ * re-enable sending. Read-only history (listCampaigns) and the
+ * newsletter tables are preserved untouched for a later phase.
+ */
+export function isNewsletterEnabled(): boolean {
+  return process.env.NEWSLETTER_ENABLED?.trim().toLowerCase() === "true";
+}
+
+export function assertNewsletterEnabled(): void {
+  if (!isNewsletterEnabled()) throw new AdminActionError("feature_disabled", 403);
+}
+
 export async function createCampaign(admin: AdminIdentity, subject: string, bodyText: string, ipHash: string) {
+  assertNewsletterEnabled();
   await ensureAdminTables();
   const cleanSubject = subject.trim().slice(0, 200);
   const cleanBody = bodyText.trim().slice(0, 20000);
@@ -788,6 +805,7 @@ export async function createCampaign(admin: AdminIdentity, subject: string, body
 }
 
 export async function sendCampaign(admin: AdminIdentity, campaignId: string, ipHash: string) {
+  assertNewsletterEnabled();
   await ensureAdminTables();
   const found = await dbPool.query('select * from "newsletterCampaign" where id = $1', [campaignId]);
   const campaign = found.rows[0] as AnyRow | undefined;

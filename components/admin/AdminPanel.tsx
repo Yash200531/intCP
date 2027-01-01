@@ -20,7 +20,6 @@ import SupportInbox from '@/components/support/SupportInbox';
 import type {
   AdminOverview,
   AdminUserRow,
-  CampaignRow,
   AnnouncementSettings,
   AnnouncementItem,
   CookieSettings,
@@ -35,10 +34,8 @@ type Props = {
   users: AdminUserRow[];
   welcome: WelcomeRow[];
   flags: FlagRow[];
-  campaigns: CampaignRow[];
   cookieSettings: CookieSettings;
   announcementSettings: AnnouncementSettings;
-  audienceCount: number;
 };
 
 function fmtDate(value: string | null): string {
@@ -79,9 +76,6 @@ export default function AdminPanel(props: Props) {
   const [confirmBlockId, setConfirmBlockId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteText, setDeleteText] = useState('');
-  const [sendId, setSendId] = useState<string | null>(null);
-  const [subject, setSubject] = useState('');
-  const [bodyText, setBodyText] = useState('');
   const [cookie, setCookie] = useState<CookieSettings>(props.cookieSettings);
   const [announce, setAnnounce] = useState<AnnouncementSettings>(props.announcementSettings);
   const [newAnnouncement, setNewAnnouncement] = useState('');
@@ -117,7 +111,6 @@ export default function AdminPanel(props: Props) {
     ['Saved problems', props.overview.savedProblems],
     ['Active sessions', props.overview.activeSessions],
     ['Pending flags', props.overview.pendingFlags],
-    ['Newsletter campaigns', props.overview.campaigns],
   ];
 
   return (
@@ -331,90 +324,6 @@ export default function AdminPanel(props: Props) {
               >
                 <Check size={15} aria-hidden="true" /> Mark reviewed
               </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section aria-label="Newsletter" className="docs-card auth-enter mt-6 p-6 sm:p-8" id="newsletter">
-        <h2 className={sectionTitle}>
-          <MailCheck size={20} aria-hidden="true" className="mr-2 inline-block" />
-          Newsletter
-        </h2>
-        <p className="mt-1 max-w-[640px] text-sm leading-relaxed text-ink-muted-80">
-          Audience: {props.audienceCount} verified users (admins and blocked accounts excluded). Sends are capped at 200 per
-          campaign and every recipient is recorded. There is no per-user newsletter opt-in switch yet — do not send marketing
-          mail to people who did not agree to it; replies with “Unsubscribe” land at help@intcp.online.
-        </p>
-        <form
-          className="mt-4 flex max-w-[640px] flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act(
-              'create-campaign',
-              async () => {
-                const res = await fetch('/api/admin/newsletter', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  credentials: 'same-origin',
-                  body: JSON.stringify({ subject, bodyText }),
-                });
-                const data = (await res.json().catch(() => ({}))) as { error?: string };
-                if (!res.ok) return { ok: false, error: data.error ?? 'Could not create draft' };
-                setSubject('');
-                setBodyText('');
-                return { ok: true };
-              },
-              'Newsletter draft created',
-            );
-          }}
-        >
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className={inputCls} maxLength={200} required aria-label="Newsletter subject" />
-          <textarea value={bodyText} onChange={(e) => setBodyText(e.target.value)} placeholder={'Message…\n\nPlain text is sent as-is, with the intCP footer added for you.'} className={textareaCls + ' min-h-[140px]'} maxLength={20000} required aria-label="Newsletter message" />
-          <div>
-            <button type="submit" className={btn} disabled={busy === 'create-campaign'}>
-              <Mail size={15} aria-hidden="true" /> Save as draft
-            </button>
-          </div>
-        </form>
-
-        <div className="mt-5 flex flex-col gap-3">
-          {props.campaigns.length === 0 && <p className="text-sm text-ink-muted-80">No campaigns yet.</p>}
-          {props.campaigns.map((c) => (
-            <div key={c.id} className="rounded-xl border border-hairline bg-canvas-parchment/50 px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-medium text-ink">{c.subject}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted-80">
-                    {c.status} · drafted {fmtDate(c.createdAt)}
-                    {c.sentAt ? ` · sent ${fmtDate(c.sentAt)}` : ''}
-                    {c.recipientCount > 0 ? ` · ${c.sentCount} sent, ${c.failedCount} failed of ${c.recipientCount}` : ''}
-                  </p>
-                </div>
-                {c.status === 'draft' && sendId !== c.id && (
-                  <button type="button" className={btn} onClick={() => setSendId(c.id)}>
-                    <MailCheck size={15} aria-hidden="true" /> Send…
-                  </button>
-                )}
-              </div>
-              {sendId === c.id && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-surface-pearl p-3 text-sm">
-                  <span>Send “{c.subject}” to {props.audienceCount} verified users now? A sent campaign cannot be resent.</span>
-                  <button
-                    type="button"
-                    className={btn}
-                    disabled={busy === c.id}
-                    onClick={() =>
-                      void act(c.id, () => postJson(`/api/admin/newsletter/${c.id}/send`, {}), 'Newsletter sending finished').then((ok) => {
-                        if (ok) setSendId(null);
-                      })
-                    }
-                  >
-                    <MailCheck size={15} aria-hidden="true" /> Yes, send it
-                  </button>
-                  <button type="button" className={btn} onClick={() => setSendId(null)}>Cancel</button>
-                </div>
-              )}
             </div>
           ))}
         </div>

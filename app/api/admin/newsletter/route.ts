@@ -5,6 +5,7 @@ import {
   createCampaign,
   listCampaigns,
   newsletterAudience,
+  isNewsletterEnabled,
   originMismatch,
   requireAdmin,
 } from "@/lib/admin";
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const gate = await requireAdmin(request);
   if (!gate.admin) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  if (!isNewsletterEnabled()) return NextResponse.json({ error: "feature_disabled" }, { status: 403 });
   if (originMismatch(request)) return NextResponse.json({ error: "bad_origin" }, { status: 403 });
   let body: Record<string, unknown> = {};
   try {

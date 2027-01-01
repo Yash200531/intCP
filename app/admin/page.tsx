@@ -7,11 +7,9 @@ import {
   getAnnouncementSettings,
   getOverview,
   isAdminEmail,
-  listCampaigns,
   listPendingFlags,
   listUsers,
   listWelcomeHistory,
-  newsletterAudience,
 } from '@/lib/admin';
 import AdminPanel from '@/components/admin/AdminPanel';
 
@@ -61,7 +59,7 @@ export default async function AdminPage() {
       </div>
     );
   }
-  const { overview, users, welcome, flags, campaigns, cookieSettings, announcementSettings, audience } = data;
+  const { overview, users, welcome, flags, cookieSettings, announcementSettings } = data;
   return (
     <AdminPanel
       ownId={session.user.id}
@@ -70,24 +68,20 @@ export default async function AdminPage() {
       users={users}
       welcome={welcome}
       flags={flags}
-      campaigns={campaigns}
       cookieSettings={cookieSettings}
       announcementSettings={announcementSettings}
-      audienceCount={audience.length}
     />
   );
 }
 
 async function loadAdminData() {
-  const [overview, users, welcome, flags, campaigns, cookieSettings, announcementSettings, audience] = await Promise.all([
+  const [overview, users, welcome, flags, cookieSettings, announcementSettings] = await Promise.all([
     getOverview(),
     listUsers(),
     listWelcomeHistory(),
     listPendingFlags(),
-    listCampaigns(),
     getCookieSettings(),
     getAnnouncementSettings(),
-    newsletterAudience(),
   ]);
-  return { overview, users, welcome, flags, campaigns, cookieSettings, announcementSettings, audience };
+  return { overview, users, welcome, flags, cookieSettings, announcementSettings };
 }

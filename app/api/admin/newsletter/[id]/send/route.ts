@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AdminActionError, adminIpHash, originMismatch, requireAdmin, sendCampaign } from "@/lib/admin";
+import { AdminActionError, adminIpHash, isNewsletterEnabled, originMismatch, requireAdmin, sendCampaign } from "@/lib/admin";
 import { extractClientIp } from "@/lib/client-ip";
 
 export const runtime = "nodejs";
@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const gate = await requireAdmin(request);
   if (!gate.admin) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  if (!isNewsletterEnabled()) return NextResponse.json({ error: "feature_disabled" }, { status: 403 });
   if (originMismatch(request)) return NextResponse.json({ error: "bad_origin" }, { status: 403 });
   const { id } = await context.params;
   try {
