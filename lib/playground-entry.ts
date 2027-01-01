@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { PLAYGROUND_ENTRY_COOKIE } from "./playground-entry-path";
 
 /**
@@ -29,8 +29,12 @@ import { PLAYGROUND_ENTRY_COOKIE } from "./playground-entry-path";
  */
 export { PLAYGROUND_ENTRY_COOKIE };
 export const PLAYGROUND_ENTRY_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+/** Nav pass lifetime: covers the entry redirect -> /playground/enter hop
+ *  (and a slow phone on that single hop), nothing more. */
+export const PLAYGROUND_NAV_MAX_AGE_SECONDS = 120;
 
 const PURPOSE = "playground-entry";
+const NAV_PURPOSE = "playground-nav";
 
 function entrySecret(): string | null {
   const secret = process.env.BETTER_AUTH_SECRET?.trim();
@@ -115,6 +119,84 @@ export function verifyPlaygroundEntry(
   if (payload.p !== PURPOSE) return false;
   if (typeof payload.exp !== "number" || payload.exp <= nowSeconds) return false;
   if (typeof payload.u !== "string" || typeof payload.s !== "string") return false;
+  if (!sameText(payload.u, userId)) return false;
+  if (!sameText(payload.s, sessionBinding(sessionId))) return false;
+  return true;
+}
+
+type NavPayload = {
+  p: string;
+  u: string;
+  s: string;
+  iat: number;
+  exp: number;
+  j: string;
+};
+
+/**
+ * Mint the short-lived navigation pass for (userId, sessionId), or
+ * null when signing is impossible. Same HMAC format and binding as
+ * the entry pass, plus a random jti and a 120s expiry.
+ */
+export function signPlaygroundNav(
+  userId: string,
+  sessionId: string,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): string | null {
+  const secret = entrySecret();
+  if (!secret || !userId || !sessionId) return null;
+  const payload: NavPayload = {
+    p: NAV_PURPOSE,
+    u: userId,
+    s: sessionBinding(sessionId),
+    iat: nowSeconds,
+    exp: nowSeconds + PLAYGROUND_NAV_MAX_AGE_SECONDS,
+    j: randomUUID(),
+  };
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const signature = createHmac("sha256", secret).update(body).digest("base64url");
+  return body + "." + signature;
+}
+
+/**
+ * Verify a nav pass against the caller's current login session.
+ * Any malformation, signature mismatch, wrong purpose, expiry
+ * (120s), or user/session mismatch reads as invalid.
+ */
+export function verifyPlaygroundNav(
+  token: string | undefined | null,
+  userId: string,
+  sessionId: string,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): boolean {
+  const secret = entrySecret();
+  if (!secret || !token || !userId || !sessionId) return false;
+  const dot = token.indexOf(".");
+  if (dot <= 0 || dot !== token.lastIndexOf(".")) return false;
+  const body = token.slice(0, dot);
+  const signature = token.slice(dot + 1);
+  if (!body || !signature) return false;
+
+  const expected = createHmac("sha256", secret).update(body).digest();
+  let given: Buffer;
+  try {
+    given = Buffer.from(signature, "base64url");
+  } catch {
+    return false;
+  }
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false;
+
+  let payload: NavPayload;
+  try {
+    payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as NavPayload;
+  } catch {
+    return false;
+  }
+  if (!payload || typeof payload !== "object") return false;
+  if (payload.p !== NAV_PURPOSE) return false;
+  if (typeof payload.exp !== "number" || payload.exp <= nowSeconds) return false;
+  if (typeof payload.u !== "string" || typeof payload.s !== "string") return false;
+  if (typeof payload.j !== "string" || !payload.j) return false;
   if (!sameText(payload.u, userId)) return false;
   if (!sameText(payload.s, sessionBinding(sessionId))) return false;
   return true;

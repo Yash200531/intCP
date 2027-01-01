@@ -8,6 +8,7 @@ import { getAllProblems } from '@/lib/problems';
 import { buildPlaygroundTemplates } from '@/lib/playgroundTemplates';
 import TextType from '@/components/reactbits/TextType';
 import PlaygroundExpired419 from '@/components/playground/PlaygroundExpired419';
+import PlaygroundTabGate from '@/components/playground/PlaygroundTabGate';
 import { PLAYGROUND_ENTRY_COOKIE } from '@/lib/playground-entry-path';
 import { verifyPlaygroundEntry } from '@/lib/playground-entry';
 
@@ -17,6 +18,23 @@ export const metadata: Metadata = {
     'Write, compile and run Java entirely in your browser. Full-code mode with Scanner input, plus just-logic practice inside walkthroughs. No server execution, no upload.',
   robots: { index: false, follow: false },
 };
+
+/**
+ * True only for a browser-initiated document navigation with no
+ * initiator: Sec-Fetch-Site "none" (typed URL, bookmark, new tab)
+ * and no Referer. Fetch Metadata is a secondary navigation-context
+ * signal only — it never replaces the session + entry-pass checks
+ * above it, and browsers that send no Fetch Metadata fall through
+ * to the client tab gate (PlaygroundTabGate) for the final call.
+ * Non-navigate requests (RSC/API fetches) are never judged here.
+ */
+function isClearlyDirectNavigation(requestHeaders: Headers): boolean {
+  const mode = requestHeaders.get('sec-fetch-mode')?.toLowerCase();
+  if (mode && mode !== 'navigate') return false;
+  const site = requestHeaders.get('sec-fetch-site')?.toLowerCase();
+  if (site !== 'none') return false;
+  return !requestHeaders.get('referer');
+}
 
 /**
  * Server-side gate, same pattern as /profile: the playground is for
@@ -31,8 +49,9 @@ export const metadata: Metadata = {
  * only the full-code page.)
  */
 export default async function PlaygroundPage() {
+  const requestHeaders = await headers();
   const session = await auth.api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
   });
 
   if (!session?.user) {
@@ -44,7 +63,16 @@ export default async function PlaygroundPage() {
   if (!verifyPlaygroundEntry(entryToken, session.user.id, sessionId)) {
     return <PlaygroundExpired419 />;
   }
+  // Tightening: a valid 7-day pass alone no longer opens direct
+  // navigations. Typed/bookmark/new-tab hits (Fetch Metadata
+  // "none", no Referer) get 419 right here; every other case is
+  // decided per-tab by PlaygroundTabGate below (entry chain or
+  // same-tab refresh/back-forward).
+  if (isClearlyDirectNavigation(requestHeaders)) {
+    return <PlaygroundExpired419 />;
+  }
   return (
+    <PlaygroundTabGate>
     <div className="mx-auto max-w-container px-6 py-12">
       <header className="mb-10">
         <h1 className="mt-2 text-[clamp(2.25rem,9vw,5rem)] font-semibold leading-[1.05] tracking-tight text-ink">
@@ -123,5 +151,6 @@ export default async function PlaygroundPage() {
         .
       </p>
     </div>
+    </PlaygroundTabGate>
   );
 }

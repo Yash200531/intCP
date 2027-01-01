@@ -2,11 +2,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import {
   PLAYGROUND_DESTINATION,
+  PLAYGROUND_ENTER_PATH,
   PLAYGROUND_ENTRY_COOKIE,
+  PLAYGROUND_NAV_COOKIE,
 } from "@/lib/playground-entry-path";
 import {
   PLAYGROUND_ENTRY_MAX_AGE_SECONDS,
+  PLAYGROUND_NAV_MAX_AGE_SECONDS,
   signPlaygroundEntry,
+  signPlaygroundNav,
 } from "@/lib/playground-entry";
 
 /**
@@ -80,17 +84,31 @@ export async function GET(request: NextRequest) {
   }
 
   const token = signPlaygroundEntry(userId, sessionId);
-  if (!token) {
+  const navToken = signPlaygroundNav(userId, sessionId);
+  if (!token || !navToken) {
+    // Gate stays shut: /playground shows 419 without a valid pass.
     return redirectTo(request, PLAYGROUND_DESTINATION);
   }
 
-  const response = redirectTo(request, PLAYGROUND_DESTINATION);
+  // Land on the enter hop, not straight on /playground: it consumes
+  // the 120s nav pass, marks this tab (sessionStorage), then does a
+  // full replace navigation to /playground — so a later typed or
+  // bookmarked /playground in any tab reads as direct and gets 419,
+  // even though this 7-day entry pass is present in the browser.
+  const response = redirectTo(request, PLAYGROUND_ENTER_PATH);
   response.cookies.set(PLAYGROUND_ENTRY_COOKIE, token, {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
     path: PLAYGROUND_DESTINATION,
     maxAge: PLAYGROUND_ENTRY_MAX_AGE_SECONDS,
+  });
+  response.cookies.set(PLAYGROUND_NAV_COOKIE, navToken, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: PLAYGROUND_NAV_MAX_AGE_SECONDS,
   });
   return response;
 }

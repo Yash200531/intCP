@@ -15,3 +15,9 @@
 export const PLAYGROUND_ENTRY_COOKIE = "intcp-pg-entry";
 export const PLAYGROUND_ENTRY_PATH = "/yours/playground-entry";
 export const PLAYGROUND_DESTINATION = "/playground";
+/** Short-lived (120s) signed nav pass minted with the entry pass; only
+ *  the /playground/enter hop may consume it. */
+export const PLAYGROUND_NAV_COOKIE = "intcp-pg-nav";
+export const PLAYGROUND_ENTER_PATH = "/playground/enter";
+/** sessionStorage key the enter hop sets in this tab only. */
+export const PLAYGROUND_TAB_MARKER_KEY = "intcp-pg-tab";
