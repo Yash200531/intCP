@@ -312,7 +312,7 @@ export function SignupForm() {
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       <FormNotice notice={notice} />
       <p className="text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted-48">
         Step {step} of 2

@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default function SignupPage() {
   return (
     <AuthPageFrame><CoffeeAuthShell
+      compact
       title="Create your account"
       description="One account for your walkthroughs, saved problems and progress across devices."
       switchPrompt="Already have an account?"

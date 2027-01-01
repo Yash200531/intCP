@@ -14,6 +14,8 @@ interface CoffeeAuthShellProps {
   switchLabel: string;
   /** When true, the switch href is resolved on the client from ?next= so the page can stay static (used by /login only). */
   switchUsesNext?: boolean;
+  /** Tighter vertical rhythm so a multi-step form's primary action stays above the fold without scrolling (used by /signup). */
+  compact?: boolean;
   children: ReactNode;
 }
 
@@ -31,10 +33,11 @@ export default function CoffeeAuthShell({
   switchHref,
   switchLabel,
   switchUsesNext = false,
+  compact = false,
   children,
 }: CoffeeAuthShellProps) {
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6 sm:py-12">
+    <div className={compact ? "mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8" : "mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6 sm:py-12"}>
       <div className="auth-enter overflow-hidden rounded-[28px] border border-hairline bg-surface-pearl shadow-[0_32px_70px_-32px_rgba(28,20,12,0.35)] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
         {/* Brand panel — desktop only; mobile reads as one calm column. */}
         <aside className="relative hidden flex-col bg-[#c2410c] p-10 text-white lg:flex">
@@ -80,7 +83,7 @@ export default function CoffeeAuthShell({
         </aside>
 
         {/* Form panel */}
-        <div className="relative px-6 py-8 sm:px-10 sm:py-10">
+        <div className={compact ? "relative px-6 py-6 sm:px-10 sm:py-7" : "relative px-6 py-8 sm:px-10 sm:py-10"}>
           <div className="flex items-center justify-between gap-4 lg:justify-end">
             {/* Brand row — visible below lg where the orange panel is hidden. */}
             <SiteLogo kind="wordmark" tone="auto" height={30} alt="" />
@@ -117,15 +120,15 @@ export default function CoffeeAuthShell({
             )}
           </div>
 
-          <div className="mx-auto mt-10 w-full max-w-[420px] sm:mt-14">
+          <div className={compact ? "mx-auto mt-6 w-full max-w-[420px] sm:mt-8" : "mx-auto mt-10 w-full max-w-[420px] sm:mt-14"}>
             <h1 className="font-display text-[32px] font-bold leading-tight tracking-tight text-ink">
               {title}
             </h1>
             <p className="mt-2.5 text-[15px] leading-relaxed text-ink-muted-80">{description}</p>
-            <div className="mt-8">{children}</div>
+            <div className={compact ? "mt-6" : "mt-8"}>{children}</div>
           </div>
 
-          <p className="mx-auto mt-10 max-w-[420px] text-center text-xs leading-relaxed text-ink-muted-48">
+          <p className={compact ? "mx-auto mt-6 max-w-[420px] text-center text-xs leading-relaxed text-ink-muted-48" : "mx-auto mt-10 max-w-[420px] text-center text-xs leading-relaxed text-ink-muted-48"}>
             Problems and animations need no account — signing in adds saved problems, the
             playground and your progress across devices.{' '}
             <Link
