@@ -23,7 +23,6 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
   Bookmark,
-  BookmarkCheck,
   ChevronDown,
   Clapperboard,
   Code2,
@@ -311,8 +310,10 @@ function Inner({
     }
   }
 
-  /* Centre Save toggle (1 Jan 2027): save/unsave the problem open in
-     the centre thread via the same POST /api/saved the problem-page
+  /* Right-panel save-icon toggle (1 Jan 2027, moved same day from the
+     centre title row to the Patterns row at Yash's correction):
+     save/unsave the problem open in the centre thread via the same
+     POST /api/saved the problem-page
      Save button uses -- problem reference only, no code sync. Unlike
      the rail X (remove() above), this keeps the open problem in the
      centre; only the left Saved list/count and this button sync. */
@@ -722,24 +723,6 @@ function Inner({
                 )}
               </div>
               {selectedProblem && (
-                <button
-                  type="button"
-                  className={`y1-save-btn${isSavedOpen ? ' is-saved' : ''}`}
-                  aria-pressed={isSavedOpen}
-                  aria-label={isSavedOpen ? `Remove ${selectedProblem.title} from your saved problems` : `Save ${selectedProblem.title}`}
-                  title={isSavedOpen ? 'Saved \u2014 press to remove' : 'Save this walkthrough to Saved problems'}
-                  disabled={state !== 'ready' || saving !== null || removing !== null}
-                  onClick={() => void toggleCentreSave()}
-                >
-                  {isSavedOpen ? (
-                    <BookmarkCheck size={15} aria-hidden="true" />
-                  ) : (
-                    <Bookmark size={15} aria-hidden="true" />
-                  )}
-                  {isSavedOpen ? 'Saved' : 'Save'}
-                </button>
-              )}
-              {selectedProblem && (
                 <div className="y1-head-avs" aria-label="Jump to a section">
                   <button type="button" className="y1-head-av" style={{ background: '#65a30d' }} title="Intuition" aria-label="Jump to Intuition" onClick={() => scrollToId('y1-intuition')}>I</button>
                   <button type="button" className="y1-head-av" style={{ background: '#0e7490' }} title="Dry run" aria-label="Jump to Dry run" onClick={() => scrollToId('y1-dryrun')}>DR</button>
@@ -892,15 +875,32 @@ function Inner({
           {/* ------- right pane: Patterns, Pinned, Account ------- */}
           <aside className="y1-details" aria-label="Problem patterns and pinned links">
             <div>
-              {selectedProblem && selectedProblem.tags.length > 0 && (
+              {selectedProblem && (
                 <>
                   <p className="y1-d-label">Patterns</p>
-                  <div className="y1-tags">
-                    {selectedProblem.tags.map((tag) => (
-                      <Link key={tag} href={`/problems?pattern=${encodeURIComponent(tag)}`} className="y1-tag">
-                        {tag}
-                      </Link>
-                    ))}
+                  <div className="y1-tags-row">
+                    <div className="y1-tags">
+                      {selectedProblem.tags.map((tag) => (
+                        <Link key={tag} href={`/problems?pattern=${encodeURIComponent(tag)}`} className="y1-tag">
+                          {tag}
+                        </Link>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className={`y1-save-icon${isSavedOpen ? ' is-saved' : ''}`}
+                      aria-pressed={isSavedOpen}
+                      aria-label={isSavedOpen ? `Remove ${selectedProblem.title} from your saved problems` : `Save ${selectedProblem.title}`}
+                      title={isSavedOpen ? 'Saved \u2014 press to remove' : 'Save this walkthrough to Saved problems'}
+                      disabled={state !== 'ready' || saving !== null || removing !== null}
+                      onClick={() => void toggleCentreSave()}
+                    >
+                      {isSavedOpen ? (
+                        <Bookmark size={18} fill="currentColor" aria-hidden="true" />
+                      ) : (
+                        <Bookmark size={18} aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                 </>
               )}
