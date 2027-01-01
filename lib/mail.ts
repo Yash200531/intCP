@@ -26,9 +26,14 @@ import { extractClientIp, hashIp } from "./client-ip";
  * A suppressed request sends nothing, throws nothing, and never invalidates
  * mail that was already sent - callers (Better Auth hooks) keep returning
  * their generic success responses, so addresses are never enumerable.
- * The slot is reserved (row inserted) before sending, so a failed SMTP
- * attempt still counts; if the guard table/DB is unavailable the guard
- * fails closed and suppresses the send.
+ * The slot is reserved (row inserted) before sending. A DEFINITE
+ * transport failure (no transporter configured, or sendMail throws)
+ * releases that reservation by id - mirroring the welcome mail below -
+ * so a transient failure does not burn the cooldown or the daily/IP
+ * caps, and the next attempt (e.g. resend) can retry immediately. A
+ * successful hand-off keeps the slot and counts normally. If the guard
+ * table/DB is unavailable the guard fails closed and suppresses the
+ * send (nothing was reserved, so nothing to release).
  *
  * Local testing only: when AUTH_MAIL_CAPTURE_FILE is set and the server
  * is not production - or is a production-mode build pointed at a loopback
@@ -86,8 +91,10 @@ function sanitizeMailSubject(value: string): string {
 
 /**
  * Reserve one mail slot inside a transaction (per-email then per-IP
- * advisory locks, always in that order). Returns true only when the
- * send may proceed. Fails closed (false) on any DB error.
+ * advisory locks, always in that order). Returns the new row id only
+ * when the send may proceed, or null when suppressed/failed closed.
+ * The caller releases this id on definite transport failure (see
+ * releaseMailSlot) and keeps it on a successful hand-off.
  */
 async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: string) {
   const client = await dbPool.connect();
@@ -109,7 +116,7 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
       // daily cap not reached - fall through to cooldown/IP checks below
     } else {
       await client.query("commit");
-      return false;
+      return null;
     }
 
     const recent = await client.query(
@@ -123,7 +130,7 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
       const lastAt = new Date(lastAtRaw).getTime();
       if (lastAt + cooldownSeconds * 1000 > Date.now()) {
         await client.query("commit");
-        return false;
+        return null;
       }
     }
 
@@ -134,15 +141,16 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
     const ipCount = Number(ipRecent.rows[0]?.count ?? 0);
     if (ipCount >= HOURLY_MAX_PER_IP) {
       await client.query("commit");
-      return false;
+      return null;
     }
 
+    const reservationId = randomUUID();
     await client.query(
       "insert into \"authMailSend\" (id, email, purpose, \"ipHash\") values ($1, $2, $3, $4)",
-      [randomUUID(), email, purpose, ipHash],
+      [reservationId, email, purpose, ipHash],
     );
     await client.query("commit");
-    return true;
+    return reservationId;
   } catch {
     try {
       await client.query("rollback");
@@ -150,9 +158,28 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
       // connection already broken; nothing to roll back
     }
     console.error("[intcp-mail] guard unavailable; suppressing " + purpose + " mail");
-    return false;
+    return null;
   } finally {
     client.release();
+  }
+}
+
+/**
+ * Release one reserved slot after a definite transport failure, so the
+ * failed attempt does not consume cooldown/daily/IP cap budget (the
+ * welcome-mail path below does the same with its reservation). Best
+ * effort only: a release failure is logged and the slot simply counts
+ * as before - the send already failed either way, and mail callers
+ * must never throw into the auth flow.
+ */
+async function releaseMailSlot(reservationId: string, purpose: MailPurpose) {
+  try {
+    await dbPool.query(
+      'delete from "authMailSend" where id = $1 and purpose = $2',
+      [reservationId, purpose],
+    );
+  } catch {
+    console.error("[intcp-mail] could not release " + purpose + " mail reservation");
   }
 }
 
@@ -241,12 +268,13 @@ async function sendGuardedMail(mail: OutgoingMail) {
     return false;
   }
   const ipHash = hashIp(extractClientIp(mail.request));
-  const allowed = await reserveMailSlot(email, mail.purpose, ipHash);
-  if (!allowed) return false;
+  const reservationId = await reserveMailSlot(email, mail.purpose, ipHash);
+  if (!reservationId) return false;
 
   const transporter = createTransporter();
   if (!transporter) {
     console.error("[intcp-mail] " + mail.purpose + " mail not sent (transport not configured)");
+    await releaseMailSlot(reservationId, mail.purpose);
     return false;
   }
   const cleanSubject = sanitizeMailSubject(mail.subject);
@@ -263,6 +291,10 @@ async function sendGuardedMail(mail: OutgoingMail) {
   } catch (error) {
     const code = (error as { code?: string } | null)?.code ?? "";
     console.error("[intcp-mail] " + mail.purpose + " mail failed" + (code ? " (" + code + ")" : ""));
+    // Definite failure: release the reservation so this attempt does
+    // not burn cooldown/cap budget (mirrors welcome mail). A later
+    // resend/retry can then send immediately when transport recovers.
+    await releaseMailSlot(reservationId, mail.purpose);
     return false;
   }
 

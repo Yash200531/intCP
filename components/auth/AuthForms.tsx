@@ -29,6 +29,47 @@ import { cn } from '@/lib/utils';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Cross-browser verification detection: the signup browser has no
+ * session (requireEmailVerification), so the verify page cannot rely
+ * on getSession() alone. Right after signup we ask the server for a
+ * signed poll token (real only for a just-created unverified account,
+ * fake otherwise - see lib/verify-poll.ts) and keep it in
+ * sessionStorage only, never in the URL. The verify page polls it
+ * after the session check; a manual refresh in the same tab keeps
+ * sessionStorage, so it is checked there too.
+ */
+const VERIFY_POLL_STORAGE_KEY = 'intcp-verify-poll-token';
+
+function storeVerifyPollToken(token: unknown) {
+  if (typeof token !== 'string' || !token) return;
+  try {
+    window.sessionStorage.setItem(VERIFY_POLL_STORAGE_KEY, token);
+  } catch {
+    // Storage unavailable (private mode etc.): session polling still applies.
+  }
+}
+
+function readVerifyPollToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(VERIFY_POLL_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Post-verification landing is home by default. safeNextPath's fallback
+ * is /profile (kept for login flows that map it themselves), so the
+ * verify handlers map /profile - default or explicit, e.g. old resend
+ * mails - to / here. External/unsafe targets still fall back via
+ * safeNextPath into that same /profile -> / mapping.
+ */
+function verifyHomeCallback(value: string | null | undefined): string {
+  const validated = safeNextPath(value);
+  return validated === '/profile' ? '/' : validated;
+}
+
 export type Notice = { tone: 'info' | 'error' | 'success'; title: string; message: string };
 
 /** Map a Better Auth client error to a safe, user-facing line. */
@@ -296,6 +337,25 @@ export function SignupForm() {
         return;
       }
       setDone(true);
+      // Signed poll token for cross-browser verify detection (see
+      // VERIFY_POLL_STORAGE_KEY above). Best-effort only: any failure
+      // here just falls back to the session check on the verify page
+      // and must never block the signup flow.
+      try {
+        const pollResponse = await fetch('/api/verify-poll/issue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim() }),
+        });
+        if (pollResponse.ok) {
+          const pollBody = (await pollResponse.json().catch(() => null)) as
+            | { token?: unknown }
+            | null;
+          storeVerifyPollToken(pollBody?.token);
+        }
+      } catch {
+        // No poll token: verify page still checks the session as before.
+      }
       await wait(350);
       // Pending until verified: no session exists yet, so send the user
       // to the verify page (with the address prefilled for resend).
@@ -607,7 +667,7 @@ export function VerifyEmailTokenHandler() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get('token');
-  const callbackURL = safeNextPath(searchParams.get('callbackURL'));
+  const callbackURL = verifyHomeCallback(searchParams.get('callbackURL'));
   const [notice, setNotice] = useState<Notice | null>(null);
   const started = useRef(false);
 
@@ -666,7 +726,7 @@ export function VerifyEmailAutoRedirect() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get('token');
-  const callbackURL = safeNextPath(searchParams.get('callbackURL'));
+  const callbackURL = verifyHomeCallback(searchParams.get('callbackURL'));
   const started = useRef(false);
 
   useEffect(() => {
@@ -686,10 +746,37 @@ export function VerifyEmailAutoRedirect() {
           started.current = true;
           router.replace(callbackURL);
           router.refresh();
+          return;
         }
       } catch {
-        // Session check failed (network/DB): keep waiting and retry on
-        // the next poll/focus — never redirect on an unverified guess.
+        // Session check failed (network/DB): fall through to the poll
+        // token below, and keep retrying on the next poll/focus.
+      }
+      // No verified session in THIS browser. After signup here there is
+      // never a session (requireEmailVerification), so also poll the
+      // signed token from signup: it answers true only once the address
+      // was verified in any browser/device. Fake/tampered/expired
+      // tokens always answer false - never redirect on a guess.
+      if (cancelled || started.current) return;
+      const pollToken = readVerifyPollToken();
+      if (!pollToken) return;
+      try {
+        const pollResponse = await fetch('/api/verify-poll/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: pollToken }),
+        });
+        if (!pollResponse.ok || cancelled || started.current) return;
+        const pollBody = (await pollResponse.json().catch(() => null)) as
+          | { verified?: unknown }
+          | null;
+        if (pollBody?.verified === true && !cancelled && !started.current) {
+          started.current = true;
+          router.replace(callbackURL);
+          router.refresh();
+        }
+      } catch {
+        // Poll failed (network): keep waiting for the next cycle.
       }
     };
 
@@ -741,7 +828,7 @@ export function ResendVerificationForm() {
     try {
       const { error } = await authClient.sendVerificationEmail({
         email: email.trim(),
-        callbackURL: '/profile',
+        callbackURL: '/',
       });
       if (error) {
         setNotice({
