@@ -30,11 +30,11 @@ export default function AccountLocked423() {
     <ErrorPageFrame>
       <section
         aria-label="423 Account locked"
-        className="flex w-full flex-col items-center px-4 pb-24 pt-32 text-center sm:px-6 sm:pt-40"
+        className="flex w-full flex-col items-center px-4 pb-8 pt-8 text-center sm:px-6 sm:pb-10 sm:pt-10"
       >
         <p
           aria-hidden="true"
-          className="relative select-none text-[8.5rem] font-bold leading-none tracking-tight text-[var(--a1-ink)] sm:text-[12rem] lg:text-[15rem]"
+          className="relative select-none text-[7rem] font-bold leading-none tracking-tight text-[var(--a1-ink)] sm:text-[9rem] lg:text-[11rem]"
         >
           <span
             aria-hidden="true"
@@ -45,15 +45,13 @@ export default function AccountLocked423() {
           </span>
           <span className="relative">423</span>
         </p>
-        <h1 className="mt-8 text-3xl font-bold tracking-tight text-[var(--a1-ink)] sm:text-4xl">
+        <h1 className="mt-5 text-3xl font-bold tracking-tight text-[var(--a1-ink)] sm:mt-6 sm:text-4xl">
           Account locked.
         </h1>
-        <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-[var(--a1-muted)]">
-          Too many incorrect login attempts locked this account. Raise a
-          request at help@intcp.online and we will review it and unlock
-          it for you.
+        <p className="mt-3 max-w-[76ch] text-base leading-relaxed text-[var(--a1-muted)]">
+          Too many incorrect login attempts locked this account; contact help@intcp.online to request an unlock.
         </p>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--a1-ink)] px-6 py-3 text-sm font-semibold text-[var(--a1-bg)] no-underline transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--a1-ring)] focus-visible:ring-offset-2"
@@ -69,7 +67,7 @@ export default function AccountLocked423() {
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </div>
-        <p className="mt-16 font-mono text-xs tracking-wide text-[var(--a1-muted)]">
+        <p className="mt-10 font-mono text-xs tracking-wide text-[var(--a1-muted)]">
           Locked · 423 · intCP auth guard
         </p>
       </section>
