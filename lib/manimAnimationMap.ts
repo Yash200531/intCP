@@ -73,6 +73,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'slowest-button-press': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.SlowestButtonPressScene })),
   'middle-counts-double': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.MiddleCountsDoubleScene })),
   'star-center-in-two-edges': () => import('@/components/manim/scenes/Dec31AcceptedPoolScenes').then((m) => ({ default: m.StarCenterInTwoEdgesScene })),
+  'lift-each-column-into-order': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.LiftEachColumnIntoOrderScene })),
+  'one-star-two-anchors': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.OneStarTwoAnchorsScene })),
+  'when-product-meets-lcm': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.WhenProductMeetsLcmScene })),
+  'zigzag-every-other-skipped': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.ZigzagEveryOtherSkippedScene })),
+  'around-the-circle-biggest-jump': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.AroundTheCircleBiggestJumpScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

@@ -98,6 +98,11 @@ const POSTER_TIMES: Record<string, number> = {
   'slowest-button-press': 8.0,
   'middle-counts-double': 8.0,
   'star-center-in-two-edges': 8.0,
+  'lift-each-column-into-order': 8.0,
+  'one-star-two-anchors': 8.0,
+  'when-product-meets-lcm': 8.0,
+  'zigzag-every-other-skipped': 8.0,
+  'around-the-circle-biggest-jump': 8.0,
 };
 
 interface ManimPlayerProps {

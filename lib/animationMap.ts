@@ -97,6 +97,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'slowest-button-press': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
   'middle-counts-double': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
   'star-center-in-two-edges': () => import('@/components/animations/Dec31AcceptedPoolAnimation'),
+  'lift-each-column-into-order': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
+  'one-star-two-anchors': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
+  'when-product-meets-lcm': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
+  'zigzag-every-other-skipped': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
+  'around-the-circle-biggest-jump': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
 };
 
 /**

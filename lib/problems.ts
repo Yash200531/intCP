@@ -36,6 +36,7 @@ import { dec28Walkthroughs } from './dec28Walkthroughs';
 import { dec29Walkthroughs } from './dec29Walkthroughs';
 import { dec30Walkthroughs } from './dec30Walkthroughs';
 import { dec31Walkthroughs } from './dec31Walkthroughs';
+import { jan1Walkthroughs } from './jan1Walkthroughs';
 
 const baseProblems: Record<string, ProblemData> = {
   'target-pair-match': {
@@ -3723,6 +3724,7 @@ export const problems: Record<string, ProblemData> = {
   ...dec29Walkthroughs,
   ...dec30Walkthroughs,
   ...dec31Walkthroughs,
+  ...jan1Walkthroughs,
 };
 
 export function getProblemBySlug(slug: string): ProblemData | undefined {
