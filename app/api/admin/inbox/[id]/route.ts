@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { originMismatch, requireAdmin } from "@/lib/admin";
+import { adminIpHash, originMismatch, requireAdmin, writeAdminAudit } from "@/lib/admin";
+import { extractClientIp } from "@/lib/client-ip";
 import {
   clearThreadHistory,
   deleteResolvedThread,
@@ -83,11 +84,21 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (action === "clear_history" || action === "clear-history" || action === "clear") {
       const thread = await clearThreadHistory(id);
       if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      try {
+        await writeAdminAudit(gate.admin, "support_history_cleared", {}, adminIpHash(extractClientIp(request)), id);
+      } catch (error) {
+        console.error("[admin-inbox] audit write failed", error);
+      }
       return NextResponse.json({ status: "ok", thread });
     }
     if (action === "delete_thread" || action === "delete-thread" || action === "delete") {
       const deleted = await deleteResolvedThread(id);
       if (!deleted) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      try {
+        await writeAdminAudit(gate.admin, "support_thread_deleted", {}, adminIpHash(extractClientIp(request)), id);
+      } catch (error) {
+        console.error("[admin-inbox] audit write failed", error);
+      }
       return NextResponse.json({ status: "ok", deleted: true, id });
     }
     if (action) return NextResponse.json({ error: "unknown_action" }, { status: 400 });

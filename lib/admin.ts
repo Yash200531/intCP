@@ -585,6 +585,23 @@ async function audit(client: any, admin: AdminIdentity, action: string, target: 
   );
 }
 
+/**
+ * Audit an admin action taken by a route outside this module's own
+ * transactions (the support-inbox destructive actions). Same table and
+ * shape as every other admin audit row; callers wrap it so an audit
+ * failure never hides a completed action from the admin.
+ */
+export async function writeAdminAudit(
+  admin: AdminIdentity,
+  action: string,
+  target: { id?: string | null; email?: string | null; username?: string | null },
+  ipHash: string,
+  detail?: string,
+): Promise<void> {
+  await ensureAdminTables();
+  await audit(dbPool, admin, action, target, ipHash, detail);
+}
+
 /* ---------------- user actions ---------------- */
 
 function assertNotProtected(admin: AdminIdentity, target: { id: string; email: string }) {
