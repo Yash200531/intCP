@@ -1080,6 +1080,9 @@ function Inner({
           </div>
         </div>
 
+
+        <PilotFooter />
+      </div>
         {isApproachDialoguePilot && approachDialogOpen && approachSection ? (
           <div
             className="y1-approach-dialog-backdrop"
@@ -1140,9 +1143,6 @@ function Inner({
             </div>
           </div>
         ) : null}
-
-        <PilotFooter />
-      </div>
     </div>
   );
 }
