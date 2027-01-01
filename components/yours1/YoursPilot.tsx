@@ -78,6 +78,7 @@ interface SavedEntry {
 type LoadState = 'loading' | 'ready' | 'error';
 
 const PREVIEW_SLUG = 'target-pair-match';
+const APPROACH_DIALOG_SLUG = 'valid-palindrome';
 const AVATAR_COLORS = ['#0f766e', '#65a30d', '#b45309', '#0369a1', '#7c3aed', '#be123c', '#a16207'];
 
 /** "# target-pair" style channel label: trim generic trailing words. */
@@ -183,6 +184,12 @@ function Inner({
   const searchRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const threadScrollRef = useRef<HTMLDivElement>(null);
+  const [approachDialogForSlug, setApproachDialogForSlug] = useState<string | null>(null);
+  const [approachStepTotal, setApproachStepTotal] = useState(0);
+  const [approachStepRead, setApproachStepRead] = useState(0);
+  const approachCardRef = useRef<HTMLButtonElement>(null);
+  const approachCloseRef = useRef<HTMLButtonElement>(null);
+  const approachScrollRef = useRef<HTMLDivElement>(null);
 
   const fetchEntries = useCallback(async (): Promise<SavedEntry[]> => {
     const res = await fetch('/api/saved', { credentials: 'same-origin' });
@@ -552,6 +559,51 @@ function Inner({
   const manim = selectedProblem ? getManimByProblemSlug(selectedProblem.slug) : undefined;
   const manimDuration = manim ? formatManimDuration(manim.durationSeconds) : null;
   const approachTitle = approachSection?.title ?? 'Approach';
+  const isApproachDialoguePilot =
+    selectedProblem?.slug === APPROACH_DIALOG_SLUG && Boolean(approachSection);
+  const approachDialogOpen =
+    approachDialogForSlug !== null && approachDialogForSlug === selectedProblem?.slug;
+
+  const closeApproachDialogue = useCallback(() => {
+    setApproachDialogForSlug(null);
+  }, []);
+
+  const updateApproachProgress = useCallback(() => {
+    const scroller = approachScrollRef.current;
+    if (!scroller) return;
+    const items = Array.from(scroller.querySelectorAll<HTMLElement>('.y1-approach-dialog-body li'));
+    setApproachStepTotal(items.length);
+    const scrollerRect = scroller.getBoundingClientRect();
+    const threshold = scroller.scrollTop + scroller.clientHeight * 0.65;
+    let read = 0;
+    for (const item of items) {
+      const itemTop = item.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
+      if (itemTop <= threshold) read += 1;
+      else break;
+    }
+    setApproachStepRead(read);
+  }, []);
+
+  useEffect(() => {
+    if (!approachDialogOpen) return;
+    const cardButton = approachCardRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = requestAnimationFrame(() => {
+      updateApproachProgress();
+      approachCloseRef.current?.focus();
+    });
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') closeApproachDialogue();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      cardButton?.focus();
+    };
+  }, [approachDialogOpen, closeApproachDialogue, updateApproachProgress]);
   const savedDateLabel = selectedSavedAt
     ? new Date(selectedSavedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
     : null;
@@ -764,13 +816,35 @@ function Inner({
 
                     <MessageBlock avatar="PS" color="#0f766e" name="Problem statement" time={threadTime(selectedSavedAt, 0)} id="y1-problem">
                       <p className="y1-msg-text">{selectedProblem.description}</p>
-                      <Link href={`/problems/${selectedProblem.slug}`} className="y1-attach">
-                        <span className="y1-attach-ic"><FileText size={16} aria-hidden="true" /></span>
-                        <span>
-                          <strong>{approachTitle}</strong>
-                          <small>Walkthrough · Java + C++ · {selectedProblem.difficulty}</small>
-                        </span>
-                      </Link>
+                      {isApproachDialoguePilot ? (
+                        <button
+                          type="button"
+                          ref={approachCardRef}
+                          className="y1-attach y1-approach-card"
+                          aria-haspopup="dialog"
+                          aria-expanded={approachDialogOpen}
+                          aria-controls="y1-approach-dialog"
+                          onClick={() => {
+                            setApproachStepTotal(0);
+                            setApproachStepRead(0);
+                            setApproachDialogForSlug(selectedProblem.slug);
+                          }}
+                        >
+                          <span className="y1-attach-ic"><FileText size={16} aria-hidden="true" /></span>
+                          <span>
+                            <strong>{approachTitle}</strong>
+                            <small>Walkthrough · Java + C++ · {selectedProblem.difficulty}</small>
+                          </span>
+                        </button>
+                      ) : (
+                        <Link href={`/problems/${selectedProblem.slug}`} className="y1-attach">
+                          <span className="y1-attach-ic"><FileText size={16} aria-hidden="true" /></span>
+                          <span>
+                            <strong>{approachTitle}</strong>
+                            <small>Walkthrough · Java + C++ · {selectedProblem.difficulty}</small>
+                          </span>
+                        </Link>
+                      )}
                       {problemSection && (
                         <details className="y1-details-more">
                           <summary>Examples &amp; constraints</summary>
@@ -1002,6 +1076,67 @@ function Inner({
             <SupportInbox mode="user" />
           </div>
         </div>
+
+        {isApproachDialoguePilot && approachDialogOpen && approachSection ? (
+          <div
+            className="y1-approach-dialog-backdrop"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) closeApproachDialogue();
+            }}
+          >
+            <div
+              id="y1-approach-dialog"
+              className="y1-approach-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="y1-approach-dialog-title"
+            >
+              <div className="y1-approach-dialog-head">
+                <div className="y1-approach-dialog-headtext">
+                  <h2 id="y1-approach-dialog-title">{approachSection.title}</h2>
+                  <p>{selectedProblem.title} · Approach</p>
+                </div>
+                <button
+                  type="button"
+                  ref={approachCloseRef}
+                  className="y1-approach-close"
+                  aria-label="Close approach"
+                  onClick={closeApproachDialogue}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              {approachStepTotal > 0 ? (
+                <div
+                  className="y1-approach-marks"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={approachStepTotal}
+                  aria-valuenow={approachStepRead}
+                  aria-label="Approach steps read"
+                >
+                  {Array.from({ length: approachStepTotal }, (_, index) => (
+                    <span
+                      key={index}
+                      className={`y1-approach-mark${index < approachStepRead ? ' is-read' : ''}`}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              <div
+                ref={approachScrollRef}
+                className="y1-approach-dialog-scroll"
+                tabIndex={0}
+                onScroll={updateApproachProgress}
+              >
+                <div
+                  className="y1-prose y1-approach-dialog-body"
+                  dangerouslySetInnerHTML={{ __html: approachSection.content }}
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <PilotFooter />
       </div>

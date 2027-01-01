@@ -713,3 +713,136 @@ a.y1-pin:hover, button.y1-pin:hover { border-color: color-mix(in srgb, var(--a1-
   .a1-root .bm__item { height: 44px; }
   .a1-root .bm__trailing { height: 44px; min-width: 44px; }
 }
+
+/* ---------- Approach dialogue pilot (Valid Palindrome on /yours only) ---------- */
+.a1-root button.y1-attach {
+  font: inherit;
+  color: var(--a1-ink);
+  cursor: pointer;
+  text-align: left;
+}
+.a1-root .y1-approach-card:focus-visible {
+  outline: 2px solid var(--a1-accent);
+  outline-offset: 2px;
+}
+.a1-root .y1-approach-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--a1-ink) 42%, transparent);
+  backdrop-filter: blur(3px);
+  animation: y1ApproachFade 360ms ease both;
+}
+.a1-root .y1-approach-dialog {
+  width: min(640px, 100%);
+  max-height: min(82dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--y1-shell);
+  color: var(--a1-ink);
+  border: 1px solid var(--a1-line);
+  border-radius: 24px;
+  box-shadow: var(--a1-shadow);
+  animation: y1ApproachIn 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes y1ApproachFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes y1ApproachIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.a1-root .y1-approach-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 18px 8px 20px;
+  flex: none;
+}
+.a1-root .y1-approach-dialog-headtext { min-width: 0; flex: 1; }
+.a1-root .y1-approach-dialog-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.a1-root .y1-approach-dialog-head p {
+  margin: 3px 0 0;
+  color: var(--a1-muted);
+  font-size: 13px;
+}
+.a1-root .y1-approach-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  padding: 0;
+  border: 1px solid var(--a1-line);
+  background: var(--a1-surface);
+  color: var(--a1-ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.a1-root .y1-approach-close:hover {
+  border-color: var(--a1-accent);
+  color: var(--a1-accent-ink);
+  transform: translateY(-1px);
+}
+.a1-root .y1-approach-close:focus-visible {
+  outline: 2px solid var(--a1-accent);
+  outline-offset: 2px;
+}
+.a1-root .y1-approach-marks {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  padding: 6px 20px 12px;
+}
+.a1-root .y1-approach-mark {
+  flex: 1 1 0;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--a1-ink) 10%, transparent);
+  transition: background 0.25s ease;
+}
+.a1-root .y1-approach-mark.is-read { background: var(--a1-accent); }
+.a1-root .y1-approach-dialog-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  padding: 2px 20px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--a1-line) transparent;
+}
+.a1-root .y1-approach-dialog-scroll::-webkit-scrollbar { width: 8px; }
+.a1-root .y1-approach-dialog-scroll::-webkit-scrollbar-thumb {
+  background: var(--a1-line);
+  border-radius: 999px;
+}
+.a1-root .y1-approach-dialog-body { max-width: none; width: 100%; }
+.a1-root .y1-approach-dialog-body div { max-width: 100%; }
+@media (max-width: 719px) {
+  .a1-root .y1-approach-dialog-backdrop { padding: 12px; }
+  .a1-root .y1-approach-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px;
+  }
+  .a1-root .y1-approach-close { width: 44px; height: 44px; }
+  .a1-root .y1-approach-dialog-scroll { padding: 2px 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a1-root .y1-approach-dialog-backdrop,
+  .a1-root .y1-approach-dialog { animation: none; }
+}
