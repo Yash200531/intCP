@@ -46,7 +46,10 @@ import { extractClientIp, hashIp } from "./client-ip";
  *   way: none of these paths throws into the auth flow.
  * If the guard table/DB is unavailable the guard fails closed and
  * suppresses the send (nothing was reserved, so nothing to release);
- * a cap/cooldown suppression likewise reserves nothing."
+ * a cap/cooldown suppression likewise reserves nothing. Suppressions
+ * are logged server-side with reason + purpose only (daily-cap /
+ * cooldown / ip-cap) so journalctl can diagnose a missing mail
+ * without enumerating anybody; user-facing responses are unchanged."
  *
  * Local testing only: when AUTH_MAIL_CAPTURE_FILE is set and the server
  * is not production - or is a production-mode build pointed at a loopback
@@ -129,6 +132,7 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
       // daily cap not reached - fall through to cooldown/IP checks below
     } else {
       await client.query("commit");
+      console.error("[intcp-mail] suppressed " + purpose + " mail (daily-cap)");
       return null;
     }
 
@@ -143,6 +147,7 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
       const lastAt = new Date(lastAtRaw).getTime();
       if (lastAt + cooldownSeconds * 1000 > Date.now()) {
         await client.query("commit");
+        console.error("[intcp-mail] suppressed " + purpose + " mail (cooldown)");
         return null;
       }
     }
@@ -154,6 +159,7 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
     const ipCount = Number(ipRecent.rows[0]?.count ?? 0);
     if (ipCount >= HOURLY_MAX_PER_IP) {
       await client.query("commit");
+      console.error("[intcp-mail] suppressed " + purpose + " mail (ip-cap)");
       return null;
     }
 
