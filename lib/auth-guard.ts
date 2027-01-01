@@ -52,6 +52,19 @@ import {
  * Unlock stays admin-side (existing Unblock, which also clears the
  * failure counter). The admin sign-in exemption above is unchanged.
  *
+ * Limiter ordering: the sign-in rate blocks run before credential
+ * verification, so a tripped limiter used to mask the lockout (the
+ * attempt never reached the handler or the failure counter). For an
+ * EXISTING non-admin account the IP+identifier block (>=5/15min) no
+ * longer stops the handler: the per-account 5-strike lock is the
+ * stronger, global bound for that pair (consecutive wrong guesses
+ * lock at 5 from any IP, correct passwords reset). The per-IP block
+ * (>=30/15min, shared/NAT) still rejects first except for the
+ * decisive attempt (failCount >= 4), preserving spray protection
+ * across accounts; nonexistent emails always keep the 429 and are
+ * never counted. Already-locked accounts are refused by the block
+ * check above before any limiter runs.
+ *
  * The route wrapper also writes authAuditLog rows (signup/sign-in
  * success+failure, resets, password changes, verification outcomes,
  * sign-out) with the salted IP hash only. Passwords and tokens are
@@ -234,6 +247,40 @@ async function countAttemptsForIpIdentifier(
   };
 }
 
+type SignInAccountRow = { id: string; email: string; username: string | null };
+
+async function resolveSignInAccount(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any,
+  info: AuthRequestInfo,
+): Promise<SignInAccountRow | null> {
+  const lookup = info.email
+    ? {
+        text: 'select id, email, username from "user" where lower(email) = $1 limit 1',
+        values: [info.email],
+      }
+    : info.username
+      ? {
+          text: 'select id, email, username from "user" where lower(username) = $1 or lower("displayUsername") = $1 limit 1',
+          values: [info.username],
+        }
+      : null;
+  if (!lookup) return null;
+  const found = await client.query(lookup.text, lookup.values);
+  const row = found.rows[0] as
+    | { id?: unknown; email?: unknown; username?: unknown }
+    | undefined;
+  if (!row?.id || typeof row.email !== "string") return null;
+  return {
+    id: String(row.id),
+    email: row.email.trim().toLowerCase(),
+    username:
+      typeof row.username === "string" && row.username
+        ? row.username.toLowerCase()
+        : null,
+  };
+}
+
 export async function guardBeforeAuth(
   info: AuthRequestInfo,
 ): Promise<Response | null> {
@@ -364,11 +411,18 @@ export async function guardBeforeAuth(
 
     let blockedRetry: number | null = null;
     let genericMailSuccess = false;
+    let signInPerIdentifierBlocked = false;
+    let signInPerIpBlocked = false;
     if (purpose === "sign-in") {
       const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 15 * 60);
       const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 15 * 60);
-      if (perIdentifier.count >= 5) blockedRetry = retryAfterFrom(perIdentifier.oldest, 15 * 60);
-      else if (perIp.count >= 30) blockedRetry = retryAfterFrom(perIp.oldest, 15 * 60);
+      if (perIdentifier.count >= 5) {
+        blockedRetry = retryAfterFrom(perIdentifier.oldest, 15 * 60);
+        signInPerIdentifierBlocked = true;
+      } else if (perIp.count >= 30) {
+        blockedRetry = retryAfterFrom(perIp.oldest, 15 * 60);
+        signInPerIpBlocked = true;
+      }
     } else if (purpose === "sign-up") {
       const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 60 * 60);
       const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 60 * 60);
@@ -381,6 +435,36 @@ export async function guardBeforeAuth(
       // reset-complete / change-password: 5 per 15 min per IP.
       const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 15 * 60);
       if (perIp.count >= 5) blockedRetry = retryAfterFrom(perIp.oldest, 15 * 60);
+    }
+
+    // Lockout ordering: a tripped sign-in limiter must not mask the
+    // per-account lock. Existing non-admin accounts still reach the
+    // handler when the IP+identifier block tripped (the 5-strike
+    // lock bounds that pair globally), and for the decisive attempt
+    // under the per-IP block (failCount already >= 4). The handler
+    // outcome is then counted by recordSignInOutcome: a 5th wrong
+    // attempt locks and answers ACCOUNT_LOCKED (423 redirect), a
+    // correct one succeeds and resets the counter. Nonexistent
+    // emails keep the 429 below and are never counted.
+    if (blockedRetry !== null && purpose === "sign-in") {
+      const account = await resolveSignInAccount(client, info);
+      if (account && !isAdminEmail(account.email)) {
+        let allowHandler = signInPerIdentifierBlocked;
+        if (!allowHandler && signInPerIpBlocked) {
+          const failure = await client.query(
+            'select "failCount" from "authLoginFailure" where lower(email) = $1',
+            [account.email],
+          );
+          allowHandler =
+            Number(failure.rows[0]?.failCount ?? 0) >=
+            LOGIN_FAILURE_LOCK_THRESHOLD - 1;
+        }
+        if (allowHandler) {
+          await recordAttempt();
+          await client.query("commit");
+          return null;
+        }
+      }
     }
 
     if (blockedRetry !== null) {
@@ -511,7 +595,9 @@ export async function guardBeforeAuth(
 /**
  * Post-handler sign-in outcome accounting for the 5-strike lockout.
  * Called by the route wrapper only when the Better Auth handler ran
- * (guard-blocked attempts never reach it). Returns true when this
+ * (limiter-blocked attempts for nonexistent accounts never reach it;
+ * existing-account attempts tripping the sign-in limiter still do,
+ * per the ordering exception in guardBeforeAuth). Returns true when this
  * attempt locked the account, so the wrapper can replace the response
  * with the ACCOUNT_LOCKED lock message on the locking attempt itself
  * (the login flow redirects that code to the 423 page).
