@@ -23,6 +23,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
   Bookmark,
+  BookmarkCheck,
   ChevronDown,
   Clapperboard,
   Code2,
@@ -171,6 +172,7 @@ function Inner({
   const [state, setState] = useState<LoadState>('loading');
   const [entries, setEntries] = useState<SavedEntry[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [wsOpen, setWsOpen] = useState(false);
@@ -306,6 +308,43 @@ function Inner({
       setEntries(previous);
     } finally {
       setRemoving(null);
+    }
+  }
+
+  /* Centre Save toggle (1 Jan 2027): save/unsave the problem open in
+     the centre thread via the same POST /api/saved the problem-page
+     Save button uses -- problem reference only, no code sync. Unlike
+     the rail X (remove() above), this keeps the open problem in the
+     centre; only the left Saved list/count and this button sync. */
+  async function toggleCentreSave() {
+    if (!selectedProblem || saving || removing) return;
+    const slug = selectedProblem.slug;
+    const next = !isSavedOpen;
+    const previous = entries;
+    if (!selectedSlug) setSelectedSlug(slug);
+    setSaving(slug);
+    setEntries((current) =>
+      next
+        ? current.some((entry) => entry.slug === slug)
+          ? current
+          : [{ slug, savedAt: new Date().toISOString() }, ...current]
+        : current.filter((entry) => entry.slug !== slug),
+    );
+    try {
+      const res = await fetch('/api/saved', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ slug, saved: next }),
+      });
+      const data = (await res.json().catch(() => null)) as { saved?: unknown } | null;
+      if (!res.ok || data?.saved !== next) {
+        setEntries(previous);
+      }
+    } catch {
+      setEntries(previous);
+    } finally {
+      setSaving(null);
     }
   }
 
@@ -683,6 +722,24 @@ function Inner({
                 )}
               </div>
               {selectedProblem && (
+                <button
+                  type="button"
+                  className={`y1-save-btn${isSavedOpen ? ' is-saved' : ''}`}
+                  aria-pressed={isSavedOpen}
+                  aria-label={isSavedOpen ? `Remove ${selectedProblem.title} from your saved problems` : `Save ${selectedProblem.title}`}
+                  title={isSavedOpen ? 'Saved \u2014 press to remove' : 'Save this walkthrough to Saved problems'}
+                  disabled={state !== 'ready' || saving !== null || removing !== null}
+                  onClick={() => void toggleCentreSave()}
+                >
+                  {isSavedOpen ? (
+                    <BookmarkCheck size={15} aria-hidden="true" />
+                  ) : (
+                    <Bookmark size={15} aria-hidden="true" />
+                  )}
+                  {isSavedOpen ? 'Saved' : 'Save'}
+                </button>
+              )}
+              {selectedProblem && (
                 <div className="y1-head-avs" aria-label="Jump to a section">
                   <button type="button" className="y1-head-av" style={{ background: '#65a30d' }} title="Intuition" aria-label="Jump to Intuition" onClick={() => scrollToId('y1-intuition')}>I</button>
                   <button type="button" className="y1-head-av" style={{ background: '#0e7490' }} title="Dry run" aria-label="Jump to Dry run" onClick={() => scrollToId('y1-dryrun')}>DR</button>
@@ -809,7 +866,7 @@ function Inner({
                     )}
 
                     <div className="y1-thread-end">
-                      <Link href={`/problems/${selectedProblem.slug}`} className="y1-btn y1-btn-primary">
+                      <Link href={`/problems/${selectedProblem.slug}`} className="y1-btn y1-btn-primary" target="_blank" rel="noopener noreferrer">
                         Open full walkthrough
                       </Link>
                       <a href={selectedProblem.leetcodeUrl} target="_blank" rel="noopener noreferrer" className="y1-btn">
@@ -860,25 +917,15 @@ function Inner({
                       <small>#{selectedProblem.number} · {selectedProblem.difficulty}</small>
                     </span>
                   </button>
-                  {manim ? (
-                    <button type="button" className="y1-pin" onClick={() => scrollToId('y1-manim')}>
-                      <span className="y1-pin-ic"><Clapperboard size={18} aria-hidden="true" /></span>
-                      <span>
-                        <strong>Manim scene</strong>
-                        <small>Drawn live{manimDuration ? ` · ${manimDuration}` : ''}</small>
-                      </span>
-                    </button>
-                  ) : (
-                    <Link href="/manim" className="y1-pin">
-                      <span className="y1-pin-ic"><Clapperboard size={18} aria-hidden="true" /></span>
-                      <span>
-                        <strong>Manim scene</strong>
-                        <small>No scene yet — browse all</small>
-                      </span>
-                      <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
-                    </Link>
-                  )}
-                  <Link href={`/problems/${selectedProblem.slug}`} className="y1-pin">
+                  <Link href="/manim" className="y1-pin" target="_blank" rel="noopener noreferrer">
+                    <span className="y1-pin-ic"><Clapperboard size={18} aria-hidden="true" /></span>
+                    <span>
+                      <strong>Manim scene</strong>
+                      <small>{manim ? <>Drawn live{manimDuration ? ` \u00b7 ${manimDuration}` : ''}</> : 'No scene yet \u2014 browse all'}</small>
+                    </span>
+                    <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
+                  </Link>
+                  <Link href={`/problems/${selectedProblem.slug}`} className="y1-pin" target="_blank" rel="noopener noreferrer">
                     <span className="y1-pin-ic"><FileText size={18} aria-hidden="true" /></span>
                     <span>
                       <strong>Full walkthrough</strong>
@@ -903,7 +950,7 @@ function Inner({
                 </span>
                 <ArrowUpRight size={15} className="y1-pin-arrow" aria-hidden="true" />
               </a>
-              <Link href="/studio" className="y1-pin">
+              <Link href="/studio" className="y1-pin" target="_blank" rel="noopener noreferrer">
                 <span className="y1-pin-ic"><Clapperboard size={18} aria-hidden="true" /></span>
                 <span>
                   <strong>Studio</strong>
