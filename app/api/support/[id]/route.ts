@@ -12,7 +12,9 @@ import {
 
 /**
  * GET /api/support/[id]  - one of the signed-in user's own threads.
- *   Opening it marks it read for the user. Other users' threads 404.
+ *   Pure read: it never moves the read marker. Other users' threads 404.
+ * POST /api/support/[id] { action: "mark_read" } - mark the thread read
+ *   for the user (the client sends this right after opening it).
  * POST /api/support/[id] { body } - append a user message. Resolved
  *   threads are closed for messaging (409; rating only). At most 2 user messages may be sent since
  *   the last admin reply (enforced in lib/inbox.ts).
@@ -55,7 +57,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   }
   const { id } = await context.params;
   try {
-    const thread = await getUserThread(user.id, id);
+    const thread = await getUserThread(user.id, id, { markRead: false });
     if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
     return NextResponse.json(
       { status: "ok", thread },
@@ -89,6 +91,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
   try {
     const action = typeof body.action === "string" ? body.action : "";
+    if (action === "mark_read") {
+      const thread = await getUserThread(user.id, id, { markRead: true });
+      if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });
+      return NextResponse.json(
+        { status: "ok", thread },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     if (action === "rate") {
       const thread = await rateUserThread(user.id, id, body.rating);
       if (!thread) return NextResponse.json({ status: "not_found" }, { status: 404 });

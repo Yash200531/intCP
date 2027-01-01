@@ -37,6 +37,7 @@ export default async function AdminPage() {
 
   const email = session.user.email.trim().toLowerCase();
   if (!isAdminEmail(email)) {
+    console.error("[admin-authz] denied status=403 reason=forbidden_page");
     // True HTTP 403 with the generic forbidden page (app/forbidden.tsx).
     // Nothing about admin setup is ever shown to a non-admin.
     forbidden();

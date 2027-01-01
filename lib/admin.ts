@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { auth } from "./auth";
 import { dbPool } from "./db";
-import { hashIp } from "./client-ip";
+import { extractClientIp, hashIp } from "./client-ip";
 import { sendNewsletterMail } from "./mail";
 
 /**
@@ -113,57 +113,76 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 }
 
 /**
- * True when Origin is present and is not a trusted same-site origin.
+ * True when a present Origin is not the canonical same-site origin.
  *
- * Production sits behind Cloudflare -> Caddy -> Next on 127.0.0.1:3000, so
- * `request.url` can carry the loopback/internal host (localhost:3000) while
- * the browser Origin is the public https://intcp.online. Comparing Origin
- * only to request.url therefore falsely rejects every real admin POST
- * (bad_origin) in production, even though local tests pass.
+ * Fail-closed rule for browser requests (Origin present): the Origin
+ * host must exactly equal the host of the canonical BETTER_AUTH_URL
+ * from the server env (/opt/intcp/.env sets
+ * BETTER_AUTH_URL=https://intcp.online in production). When
+ * BETTER_AUTH_URL is missing or invalid (unparseable or non-http(s)),
+ * every present-Origin sensitive request is rejected. X-Forwarded-Host,
+ * Host and request.url are NEVER trusted to widen or replace the
+ * canonical host: direct callers can spoof all three to match a forged
+ * Origin, which is exactly the CSRF bypass this check exists to stop.
+ * A forged Origin plus matching forwarded headers therefore still
+ * mismatches whenever a canonical URL is configured, and cannot pass
+ * at all when it is not.
  *
- * Accept the Origin when its host exactly matches any expected host:
- * the first X-Forwarded-Host token (set/overwritten by the trusted local
- * Caddy proxy), the Host header, request.url's host, or the canonical
- * BETTER_AUTH_URL host from the server env. Mismatched, unparseable and
- * opaque ("null") origins are still rejected. Requests with no Origin
- * (non-browser clients) keep the previous behaviour and are not rejected
- * here; authentication + admin gating still apply in requireAdmin.
+ * Requests with no Origin keep the previous behaviour and are not
+ * rejected here: browsers always send Origin on POST fetch/form
+ * submissions, so a missing Origin is a non-browser client whose
+ * authentication and admin gating still apply in requireAdmin and the
+ * callers (session cookie required, admin allowlist re-checked).
+ * Opaque ("null") and unparseable origins are rejected.
+ * Denial logs are reason-only: the origin host at most, never cookies,
+ * bodies, credentials, tokens, emails or IPs.
  */
 export function originMismatch(request: Request): boolean {
   const origin = request.headers.get("origin")?.trim();
   if (!origin) return false;
-  if (origin === "null") return true;
+  if (origin === "null") {
+    console.error("[origin-check] mismatch reason=opaque_origin");
+    return true;
+  }
   let originHost: string;
   try {
     originHost = new URL(origin).host.toLowerCase();
   } catch {
+    console.error("[origin-check] mismatch reason=unparseable_origin");
     return true;
   }
-  if (!originHost) return true;
-
-  const expected = new Set<string>();
-  const addHost = (value: string | null | undefined) => {
-    if (!value) return;
-    const first = value.split(",")[0]?.trim().toLowerCase();
-    if (!first) return;
-    try {
-      const host = first.includes("://") ? new URL(first).host.toLowerCase() : first.split("/")[0];
-      if (host) expected.add(host);
-    } catch {
-      // Ignore malformed candidate values; other expected hosts still apply.
-    }
-  };
-
-  addHost(request.headers.get("x-forwarded-host"));
-  addHost(request.headers.get("host"));
-  try {
-    expected.add(new URL(request.url).host.toLowerCase());
-  } catch {
-    // request.url is always parseable for a real Request; ignore defensively.
+  if (!originHost) {
+    console.error("[origin-check] mismatch reason=empty_origin_host");
+    return true;
   }
-  addHost(process.env.BETTER_AUTH_URL);
 
-  return !expected.has(originHost);
+  const canonicalRaw = process.env.BETTER_AUTH_URL?.trim();
+  let canonicalHost: string | null = null;
+  if (canonicalRaw) {
+    try {
+      const canonical = new URL(canonicalRaw);
+      if (
+        (canonical.protocol === "http:" || canonical.protocol === "https:") &&
+        canonical.host
+      ) {
+        canonicalHost = canonical.host.toLowerCase();
+      }
+    } catch {
+      canonicalHost = null;
+    }
+  }
+  if (!canonicalHost) {
+    console.error(
+      `[origin-check] mismatch reason=canonical_missing_or_invalid originHost=${originHost}`,
+    );
+    return true;
+  }
+
+  const mismatch = originHost !== canonicalHost;
+  if (mismatch) {
+    console.error(`[origin-check] mismatch originHost=${originHost}`);
+  }
+  return mismatch;
 }
 
 type RequireResult =
@@ -179,10 +198,19 @@ export async function requireAdmin(request: Request): Promise<RequireResult> {
   }
   const user = session?.user;
   if (!user?.id || !user?.email) {
+    // Sanitized authz-denial log for monitoring (hashed IP only; never
+    // emails, tokens or credentials). Repeated lines support future
+    // threat detection on unauthorized admin API calls.
+    console.error(
+      `[admin-authz] denied status=401 reason=unauthenticated ipHash=${adminIpHash(extractClientIp(request))}`,
+    );
     return { admin: null, status: 401, error: "unauthenticated" };
   }
   const email = user.email.trim().toLowerCase();
   if (!isAdminEmail(email)) {
+    console.error(
+      `[admin-authz] denied status=403 reason=forbidden ipHash=${adminIpHash(extractClientIp(request))}`,
+    );
     return { admin: null, status: 403, error: "forbidden" };
   }
   return { admin: { id: user.id, email, name: user.name ?? email } };

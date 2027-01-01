@@ -282,7 +282,12 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
         return;
       }
       if (threadSignature(summary) === detailSignature) return;
-      const res = await fetch(`${base}/${selId}`, { credentials: 'same-origin' });
+      const res = await fetch(`${base}/${selId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'mark_read' }),
+      });
       if (!res.ok) return;
       const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       const thread = data?.thread as ThreadDetail | undefined;
@@ -344,7 +349,13 @@ export default function SupportInbox({ mode }: { mode: 'user' | 'admin' }) {
     setNotifyError(null);
     setHoverRating(null);
     try {
-      const res = await fetch(`${base}/${id}`, { credentials: 'same-origin' });
+      // Opening marks the thread read via POST; GET stays a pure read.
+      const res = await fetch(`${base}/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'mark_read' }),
+      });
       const data = await readJson(res);
       const thread = data.thread as ThreadDetail | undefined;
       if (thread) {

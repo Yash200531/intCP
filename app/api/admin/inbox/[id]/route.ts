@@ -11,8 +11,10 @@ import {
 } from "@/lib/inbox";
 
 /**
- * GET  /api/admin/inbox/[id] - full thread; opening marks it read for
- *   the admin side.
+ * GET  /api/admin/inbox/[id] - full thread. Pure read: it never moves
+ *   the admin read marker.
+ * POST /api/admin/inbox/[id] { action: "mark_read" } - mark the thread
+ *   read for the admin side (the client sends this after opening it).
  * POST /api/admin/inbox/[id] { body } - admin reply (emails the user).
  * POST /api/admin/inbox/[id] { action: "resolve" | "reopen" |
  *   "investigating" } - status (resolve emails the owner).
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   }
   const { id } = await context.params;
   try {
-    const thread = await getAdminThread(id);
+    const thread = await getAdminThread(id, { markRead: false });
     if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json(
       { status: "ok", thread },
@@ -76,9 +78,23 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       investigating: "investigating",
       open: "open",
     };
+    const ipHash = adminIpHash(extractClientIp(request));
+    if (action === "mark_read") {
+      const thread = await getAdminThread(id, { markRead: true });
+      if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      return NextResponse.json(
+        { status: "ok", thread },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     if (action in statusByAction) {
       const thread = await setThreadStatus(id, statusByAction[action]);
       if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      try {
+        await writeAdminAudit(gate.admin, "support_status_changed", {}, ipHash, `${id}:${action}`);
+      } catch (error) {
+        console.error("[admin-inbox] audit write failed", error);
+      }
       return NextResponse.json({ status: "ok", thread });
     }
     if (action === "clear_history" || action === "clear-history" || action === "clear") {
@@ -108,6 +124,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       body.body,
     );
     if (!thread) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    try {
+      await writeAdminAudit(gate.admin, "support_reply_sent", {}, ipHash, id);
+    } catch (error) {
+      console.error("[admin-inbox] audit write failed", error);
+    }
     return NextResponse.json(
       { status: "ok", thread },
       { headers: { "Cache-Control": "private, no-store" } },

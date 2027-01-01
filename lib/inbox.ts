@@ -462,28 +462,40 @@ function detailFromRow(
 export async function getUserThread(
   userId: string,
   threadId: string,
+  options?: { markRead?: boolean },
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
   const row = await loadThreadRow(threadId);
   if (!row || String(row.userId) !== userId) return null;
-  await dbPool.query(
-    'update "supportThread" set "userReadAt" = now() where id = $1 and "userId" = $2',
-    [threadId, userId],
-  );
+  // GET reads stay pure: the read marker only moves when the caller
+  // explicitly asks (the POST mark_read action after opening, and the
+  // internal send/rate/notify returns below). Default true preserves
+  // those internal callers.
+  if (options?.markRead !== false) {
+    await dbPool.query(
+      'update "supportThread" set "userReadAt" = now() where id = $1 and "userId" = $2',
+      [threadId, userId],
+    );
+  }
   const messages = await loadMessages(threadId);
   return detailFromRow(row, messages, false);
 }
 
 export async function getAdminThread(
   threadId: string,
+  options?: { markRead?: boolean },
 ): Promise<SupportThreadDetail | null> {
   await ensureSupportTables();
   const row = await loadThreadRow(threadId);
   if (!row) return null;
-  await dbPool.query(
-    'update "supportThread" set "adminReadAt" = now() where id = $1',
-    [threadId],
-  );
+  // Same rule as getUserThread: GET reads stay pure; only explicit
+  // mark_read POSTs (and internal write returns) move the marker.
+  if (options?.markRead !== false) {
+    await dbPool.query(
+      'update "supportThread" set "adminReadAt" = now() where id = $1',
+      [threadId],
+    );
+  }
   const messages = await loadMessages(threadId);
   return detailFromRow(row, messages, true);
 }
