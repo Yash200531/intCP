@@ -47,6 +47,7 @@ export default function PlaygroundExpired419() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/yours"
+                style={{ backgroundColor: '#f5f4f1', color: '#141310' }}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#f5f4f1] px-6 py-3 text-sm font-semibold text-[#141310] ring-1 ring-black/10 no-underline transition-opacity hover:opacity-85"
               >
                 Go to Yours
