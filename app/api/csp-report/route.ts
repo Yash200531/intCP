@@ -1,4 +1,4 @@
-import { extractClientIp } from '@/lib/client-ip';
+import { extractClientIp, rateLimitClientIp } from '@/lib/client-ip';
 
 /**
  * POST /api/csp-report — Content-Security-Policy violation sink.
@@ -153,7 +153,7 @@ export async function POST(request: Request) {
   // Every report in the batch spends IP budget, so one 8 KiB array
   // cannot smuggle hundreds of counted reports past the limit.
   const reports = Array.isArray(payload) ? payload : [payload];
-  const allowed = takeReportSlots(extractClientIp(request) ?? 'unknown', reports.length);
+  const allowed = takeReportSlots(rateLimitClientIp(extractClientIp(request)) ?? 'unknown', reports.length);
   for (const report of reports.slice(0, allowed)) {
     recordDirective(directiveFromReport(report));
   }

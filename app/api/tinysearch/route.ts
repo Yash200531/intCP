@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getProblemBySlug } from '@/lib/problems';
-import { extractClientIp } from '@/lib/client-ip';
+import { extractClientIp, rateLimitClientIp } from '@/lib/client-ip';
 import {
   buildTinySearchQuery,
   normalizeTinySearchResults,
@@ -180,7 +180,7 @@ export async function GET(request: NextRequest) {
   // Throttle only now: slug validated, problem known, cache missed, key
   // configured and upstream host allowlisted - i.e. this request is about
   // to cost upstream quota. Cached answers above never reach here.
-  const slot = takeUpstreamSlot(extractClientIp(request) ?? 'unknown');
+  const slot = takeUpstreamSlot(rateLimitClientIp(extractClientIp(request)) ?? 'unknown');
   if (!slot.allowed) {
     return jsonResponse({ status: 'rate_limited', results: [] }, 429, {
       'Retry-After': String(slot.retryAfterSeconds),

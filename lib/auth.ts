@@ -183,10 +183,23 @@ export const auth = betterAuth({
   },
   advanced: {
     ipAddress: {
-      // Cloudflare sets cf-connecting-ip to the real visitor IP; prefer it
-      // over x-forwarded-for, whose last entry here is the Cloudflare edge
-      // IP Caddy appended. trustedProxies stays loopback for the fallback.
-      ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
+      // Cloudflare sets cf-connecting-ip to the real visitor IP. It is
+      // the ONLY trusted header (aligned with lib/client-ip.ts): no
+      // x-forwarded-for fallback - behind Cloudflare its last entry is
+      // an edge IP, and direct callers can spoof both XFF and X-Real-IP.
+      // Absent/invalid cf-connecting-ip stores a null IP, matching the
+      // custom guards' shared "unknown" bucket. ipv6Subnet 64 is pinned
+      // explicitly: the built-in limiter and session ipAddress use the
+      // IPv6 /64 network identity, aligned with hashRateLimitIp() in
+      // lib/client-ip.ts (audit attribution there keeps the full
+      // canonical address). NOTE (privacy): Better Auth stores this
+      // normalized IP RAW in session.ipAddress - the only raw-IP table;
+      // every custom guard table stores salted hashes only.
+      // trustedProxies stays
+      // loopback for the local proxy hop. See lib/client-ip.ts for the
+      // peer-boundary precondition (tunnel/CF-only origin entry).
+      ipAddressHeaders: ["cf-connecting-ip"],
+      ipv6Subnet: 64,
       trustedProxies: ["127.0.0.1", "::1"],
     },
     defaultCookieAttributes: {

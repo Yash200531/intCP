@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import nodemailer from "nodemailer";
 import { dbPool } from "./db";
-import { extractClientIp, hashIp } from "./client-ip";
+import {
+  extractClientIp,
+  hashRateLimitIp,
+  legacyExtractClientIp,
+  legacyHashIp,
+} from "./client-ip";
 
 /**
  * Server-only auth mail (Phase 4 of the login/signup roadmap).
@@ -112,7 +117,15 @@ function sanitizeMailSubject(value: string): string {
  * The caller releases this id on definite transport failure (see
  * releaseMailSlot) and keeps it on a successful hand-off.
  */
-async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: string) {
+async function reserveMailSlot(
+  email: string,
+  purpose: MailPurpose,
+  ipHash: string,
+  // Dual-read transition: pre-R2 authMailSend rows stored the legacy
+  // single-domain hash. The per-IP cap counts either hash; the
+  // advisory lock key and every new write stay on the new rate hash.
+  legacyIpHash?: string,
+) {
   const client = await dbPool.connect();
   try {
     await client.query("begin");
@@ -153,8 +166,8 @@ async function reserveMailSlot(email: string, purpose: MailPurpose, ipHash: stri
     }
 
     const ipRecent = await client.query(
-      "select count(*)::int as count from \"authMailSend\" where \"ipHash\" = $1 and \"createdAt\" > now() - interval '1 hour'",
-      [ipHash],
+      "select count(*)::int as count from \"authMailSend\" where \"ipHash\" = ANY($1::text[]) and \"createdAt\" > now() - interval '1 hour'",
+      [[ipHash, legacyIpHash ?? ipHash]],
     );
     const ipCount = Number(ipRecent.rows[0]?.count ?? 0);
     if (ipCount >= HOURLY_MAX_PER_IP) {
@@ -335,8 +348,9 @@ async function sendGuardedMail(mail: OutgoingMail) {
     console.error("[intcp-mail] invalid recipient for " + mail.purpose + " mail");
     return false;
   }
-  const ipHash = hashIp(extractClientIp(mail.request));
-  const reservationId = await reserveMailSlot(email, mail.purpose, ipHash);
+  const ipHash = hashRateLimitIp(extractClientIp(mail.request));
+  const legacyIpHash = legacyHashIp(legacyExtractClientIp(mail.request));
+  const reservationId = await reserveMailSlot(email, mail.purpose, ipHash, legacyIpHash);
   if (!reservationId) return false;
 
   const transporter = createTransporter();

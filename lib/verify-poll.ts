@@ -1,6 +1,11 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { dbPool } from "./db";
-import { extractClientIp, hashIp } from "./client-ip";
+import {
+  extractClientIp,
+  hashRateLimitIp,
+  legacyExtractClientIp,
+  legacyHashIp,
+} from "./client-ip";
 
 /**
  * Cross-browser "verification finished" detection (server-only).
@@ -139,6 +144,9 @@ async function recordAndCheck(
   purpose: string,
   identifier: string,
   ipHash: string,
+  // Dual-read transition: pre-R2 rows stored the legacy hash; the
+  // per-IP count matches either, writes stay on the new rate hash.
+  legacyIpHash: string,
   windowSeconds: number,
   maxPerIdentifier: number,
   maxPerIp: number,
@@ -150,8 +158,8 @@ async function recordAndCheck(
       [purpose, identifier, windowSeconds],
     );
     const byIp = await dbPool.query(
-      "select count(*)::int as count from \"authRateAttempt\" where purpose = $1 and \"ipHash\" = $2 and \"createdAt\" > now() - make_interval(secs => $3)",
-      [purpose, ipHash, windowSeconds],
+      "select count(*)::int as count from \"authRateAttempt\" where purpose = $1 and \"ipHash\" = ANY($2::text[]) and \"createdAt\" > now() - make_interval(secs => $3)",
+      [purpose, [ipHash, legacyIpHash], windowSeconds],
     );
     const allowed =
       Number(byId.rows[0]?.count ?? 0) < maxPerIdentifier &&
@@ -179,11 +187,13 @@ async function recordAndCheck(
  */
 export async function issueVerifyPollToken(request: Request, emailInput: unknown): Promise<string | null> {
   const email = normalizeEmail(emailInput);
-  const ipHash = hashIp(extractClientIp(request));
+  const ipHash = hashRateLimitIp(extractClientIp(request));
+  const legacyIpHash = legacyHashIp(legacyExtractClientIp(request));
   const allowed = await recordAndCheck(
     "verify-poll-issue",
     email || "invalid",
     ipHash,
+    legacyIpHash,
     60 * 60,
     3,
     10,
@@ -220,7 +230,8 @@ export async function issueVerifyPollToken(request: Request, emailInput: unknown
 export async function verifyPollStatus(request: Request, tokenInput: unknown): Promise<boolean> {
   const token = typeof tokenInput === "string" ? tokenInput.trim() : "";
   if (!token || token.length > 2000) return false;
-  const ipHash = hashIp(extractClientIp(request));
+  const ipHash = hashRateLimitIp(extractClientIp(request));
+  const legacyIpHash = legacyHashIp(legacyExtractClientIp(request));
   const tokenHash = createHash("sha256").update("verify-poll-status:" + token).digest("hex");
   // Polling runs every 4s in a legit tab, so this ceiling is generous
   // (10 min per token identifier) while still bounding DB probes.
@@ -228,6 +239,7 @@ export async function verifyPollStatus(request: Request, tokenInput: unknown): P
     "verify-poll-status",
     tokenHash,
     ipHash,
+    legacyIpHash,
     60 * 10,
     600,
     2000,

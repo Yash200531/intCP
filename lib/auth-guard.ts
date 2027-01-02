@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { dbPool } from "./db";
-import { extractClientIp, hashIp } from "./client-ip";
+import {
+  extractClientIp,
+  hashIp,
+  hashRateLimitIp,
+  legacyExtractClientIp,
+  legacyHashIp,
+} from "./client-ip";
 import { ensureAdminTables, isAdminEmail } from "./admin";
 import {
   canonicalEmail,
@@ -121,6 +127,11 @@ export type AuthRequestInfo = {
   email: string | null;
   username: string | null;
   ipHash: string;
+  auditIpHash: string;
+  // Pre-R2 single-domain hash of the raw cf-connecting-ip spelling.
+  // Read-only transition match key (see lib/client-ip.ts); never
+  // written to any table.
+  legacyIpHash: string;
   body: Record<string, unknown>;
 };
 
@@ -156,7 +167,9 @@ export async function inspectAuthRequest(
     identifier,
     email,
     username,
-    ipHash: hashIp(extractClientIp(request)),
+    ipHash: hashRateLimitIp(extractClientIp(request)),
+    auditIpHash: hashIp(extractClientIp(request)),
+    legacyIpHash: legacyHashIp(legacyExtractClientIp(request)),
     body,
   };
 }
@@ -213,15 +226,22 @@ async function countAttempts(
   client: any,
   purpose: GuardPurpose,
   column: "identifier" | "ipHash",
-  value: string,
+  // Dual-read: ipHash counts pass [newRateHash, legacyHash] and match
+  // ANY of them so pre-R2 rows still count; identifier counts pass a
+  // single string and keep exact equality.
+  value: string | string[],
   windowSeconds: number,
 ): Promise<CountRow> {
-  const result = await client.query(
-    "select count(*)::int as count, min(\"createdAt\") as oldest from \"authRateAttempt\" where purpose = $1 and " +
-      '"' + column + '"' +
-      " = $2 and \"createdAt\" > now() - make_interval(secs => $3)",
-    [purpose, value, windowSeconds],
-  );
+  const result =
+    column === "ipHash"
+      ? await client.query(
+          'select count(*)::int as count, min("createdAt") as oldest from "authRateAttempt" where purpose = $1 and "ipHash" = ANY($2::text[]) and "createdAt" > now() - make_interval(secs => $3)',
+          [purpose, value, windowSeconds],
+        )
+      : await client.query(
+          'select count(*)::int as count, min("createdAt") as oldest from "authRateAttempt" where purpose = $1 and "identifier" = $2 and "createdAt" > now() - make_interval(secs => $3)',
+          [purpose, value, windowSeconds],
+        );
   return {
     count: Number(result.rows[0]?.count ?? 0),
     oldest: result.rows[0]?.oldest ?? null,
@@ -234,12 +254,12 @@ async function countAttemptsForIpIdentifier(
   client: any,
   purpose: GuardPurpose,
   identifier: string,
-  ipHash: string,
+  ipHashes: string[],
   windowSeconds: number,
 ): Promise<CountRow> {
   const result = await client.query(
-    'select count(*)::int as count, min("createdAt") as oldest from "authRateAttempt" where purpose = $1 and identifier = $2 and "ipHash" = $3 and "createdAt" > now() - make_interval(secs => $4)',
-    [purpose, identifier, ipHash, windowSeconds],
+    'select count(*)::int as count, min("createdAt") as oldest from "authRateAttempt" where purpose = $1 and identifier = $2 and "ipHash" = ANY($3::text[]) and "createdAt" > now() - make_interval(secs => $4)',
+    [purpose, identifier, ipHashes, windowSeconds],
   );
   return {
     count: Number(result.rows[0]?.count ?? 0),
@@ -396,8 +416,8 @@ export async function guardBeforeAuth(
         );
       }
       const blockingFlag = await client.query(
-        "select id from \"authFlag\" where \"ipHash\" = $1 and \"status\" = 'pending' and score >= 90 and \"createdAt\" > now() - interval '24 hours' limit 1",
-        [info.ipHash],
+        "select id from \"authFlag\" where \"ipHash\" = ANY($1::text[]) and \"status\" = 'pending' and score >= 90 and \"createdAt\" > now() - interval '24 hours' limit 1",
+        [[info.ipHash, info.legacyIpHash]],
       );
       if (blockingFlag.rows.length > 0) {
         return commitBlock(
@@ -414,8 +434,8 @@ export async function guardBeforeAuth(
     let signInPerIdentifierBlocked = false;
     let signInPerIpBlocked = false;
     if (purpose === "sign-in") {
-      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 15 * 60);
-      const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 15 * 60);
+      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, [info.ipHash, info.legacyIpHash], 15 * 60);
+      const perIp = await countAttempts(client, purpose, "ipHash", [info.ipHash, info.legacyIpHash], 15 * 60);
       if (perIdentifier.count >= 5) {
         blockedRetry = retryAfterFrom(perIdentifier.oldest, 15 * 60);
         signInPerIdentifierBlocked = true;
@@ -424,16 +444,16 @@ export async function guardBeforeAuth(
         signInPerIpBlocked = true;
       }
     } else if (purpose === "sign-up") {
-      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 60 * 60);
-      const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 60 * 60);
+      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, [info.ipHash, info.legacyIpHash], 60 * 60);
+      const perIp = await countAttempts(client, purpose, "ipHash", [info.ipHash, info.legacyIpHash], 60 * 60);
       if (perIdentifier.count >= 3) blockedRetry = retryAfterFrom(perIdentifier.oldest, 60 * 60);
       else if (perIp.count >= 3) blockedRetry = retryAfterFrom(perIp.oldest, 60 * 60);
     } else if (purpose === "reset-request" || purpose === "verify-resend") {
-      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, info.ipHash, 60 * 60);
+      const perIdentifier = await countAttemptsForIpIdentifier(client, purpose, info.identifier, [info.ipHash, info.legacyIpHash], 60 * 60);
       if (perIdentifier.count >= 3) genericMailSuccess = true;
     } else {
       // reset-complete / change-password: 5 per 15 min per IP.
-      const perIp = await countAttempts(client, purpose, "ipHash", info.ipHash, 15 * 60);
+      const perIp = await countAttempts(client, purpose, "ipHash", [info.ipHash, info.legacyIpHash], 15 * 60);
       if (perIp.count >= 5) blockedRetry = retryAfterFrom(perIp.oldest, 15 * 60);
     }
 
@@ -499,7 +519,7 @@ export async function guardBeforeAuth(
     if (purpose === "sign-up" && info.email) {
       const reasons: string[] = [];
       let score = 0;
-      const ipHour = await countAttempts(client, purpose, "ipHash", info.ipHash, 60 * 60);
+      const ipHour = await countAttempts(client, purpose, "ipHash", [info.ipHash, info.legacyIpHash], 60 * 60);
       if (ipHour.count >= 2) {
         score += 45;
         reasons.push("ip_signup_velocity_1h");
@@ -507,12 +527,12 @@ export async function guardBeforeAuth(
         score += 25;
         reasons.push("ip_signup_velocity_1h");
       }
-      const ipDay = await countAttempts(client, purpose, "ipHash", info.ipHash, 24 * 60 * 60);
+      const ipDay = await countAttempts(client, purpose, "ipHash", [info.ipHash, info.legacyIpHash], 24 * 60 * 60);
       if (ipDay.count >= 5) {
         score += 30;
         reasons.push("ip_signup_velocity_24h");
       }
-      const ipBurst = await countAttempts(client, purpose, "ipHash", info.ipHash, 10 * 60);
+      const ipBurst = await countAttempts(client, purpose, "ipHash", [info.ipHash, info.legacyIpHash], 10 * 60);
       if (ipBurst.count >= 2) {
         score += 20;
         reasons.push("signup_burst_10m");
@@ -545,9 +565,13 @@ export async function guardBeforeAuth(
           reasons.push("username_taken_probe");
         }
       }
+      // authAuditLog rows store the AUDIT hash (auditAuthEvent below
+      // writes info.auditIpHash) - never the rate hash. Pre-R2 rows
+      // stored the legacy single-domain hash, so match either the
+      // audit identity or the legacy identity, never ipHash/rate.
       const verifyFailures = await client.query(
-        "select count(*)::int as count from \"authAuditLog\" where event = 'email_verify_failed' and \"ipHash\" = $1 and \"createdAt\" > now() - interval '24 hours'",
-        [info.ipHash],
+        "select count(*)::int as count from \"authAuditLog\" where event = 'email_verify_failed' and \"ipHash\" = ANY($1::text[]) and \"createdAt\" > now() - interval '24 hours'",
+        [[info.auditIpHash, info.legacyIpHash]],
       );
       if (Number(verifyFailures.rows[0]?.count ?? 0) >= 3) {
         score += 30;
@@ -733,7 +757,7 @@ export async function recordSignInOutcome(
         accountEmail,
         accountUsername,
         `${LOGIN_FAILURE_LOCK_THRESHOLD} incorrect login attempts`,
-        info.ipHash,
+        info.auditIpHash,
       ],
     );
     await client.query("commit");
@@ -807,7 +831,7 @@ export async function auditAuthEvent(
         event,
         info.identifier,
         info.email,
-        info.ipHash,
+        info.auditIpHash,
         userId ?? null,
         status,
       ],
