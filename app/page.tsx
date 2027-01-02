@@ -22,7 +22,7 @@ const geist = Geist({
 });
 
 const LEETCODE_USERNAME = 'yash3100';
-const LEETCODE_SOLVED_FALLBACK = 319;
+const LEETCODE_SOLVED_FALLBACK = 325;
 
 async function getLeetCodeSolvedCount(): Promise<number> {
   try {
