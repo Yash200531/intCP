@@ -1,7 +1,17 @@
-# intCP daily maintenance (Phase 7) — install on the VM as the ROOT crontab only:
+# intCP daily maintenance — install on the VM as the ROOT crontab only:
 #   (sudo crontab -l 2>/dev/null; cat deploy/intcp-crontab.example) | sudo crontab -
-# Root is required: only root/www-data can read /opt/intcp/.env (chmod 600)
-# and talk to Docker. Times are VM local time. Verify after installing
-# with: sudo crontab -l
-15 3 * * * cd /opt/intcp && sudo -u www-data HOME=/var/www /usr/bin/npm run auth:purge-unverified >> /var/log/intcp-purge.log 2>&1
-30 3 * * * cd /opt/intcp && /bin/bash deploy/backup-db.sh >> /var/log/intcp-backup.log 2>&1
+# Times are VM local time. Verify after installing with: sudo crontab -l
+#
+# Privilege rules (D1):
+# - The purge job drops to www-data and runs app code from the immutable
+#   active release. Root's shell only cds and sudo -u's; it never
+#   executes release files as root.
+# - The backup job MUST call the root-owned installed copy at
+#   /usr/local/lib/intcp/backup-db.sh (mode 0755, owner root). Never point
+#   root cron at $BASE_DIR/current/deploy/backup-db.sh: root must never
+#   execute a script from the app release tree. Install/refresh the
+#   protected copy with:
+#     sudo install -D -o root -g root -m 0755 deploy/backup-db.sh /usr/local/lib/intcp/backup-db.sh
+#   (run that install step from a trusted checkout, as its own reviewed step)
+15 3 * * * cd /opt/intcp/current && sudo -u www-data HOME=/var/www /usr/bin/npm run auth:purge-unverified >> /var/log/intcp-purge.log 2>&1
+30 3 * * * /usr/local/lib/intcp/backup-db.sh >> /var/log/intcp-backup.log 2>&1

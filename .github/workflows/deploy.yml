@@ -1,5 +1,21 @@
 name: Deploy to Oracle Cloud
 
+# One production deploy at a time. GitHub concurrency semantics: one run
+# executes and at most one run waits pending; a newer pending run replaces
+# (cancels while queued) an older pending one, so a superseded queued deploy
+# never starts. The VM-side flock in deploy/vm-release.sh serializes actual
+# execution, the latest-main guards below stop a stale run that already
+# started, and the VM script refuses older-commit activation and honors a
+# root-owned deployment-freeze file during the initial migration.
+# The freeze file stops THIS workflow (early VM guard below + the VM
+# script). The legacy tar-overwrite workflow ignored the freeze file,
+# so during the initial migration the workflow must also be disabled
+# on GitHub and verified to have no active/queued runs before any
+# migration step - see deploy/DEPLOY.md (migration race prevention).
+concurrency:
+  group: intcp-production-deploy
+  cancel-in-progress: false
+
 on:
   push:
     branches: [main]
@@ -24,6 +40,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Guard against superseded SHA (early)
+        run: |
+          head_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "${{ github.sha }}" != "$head_sha" ]; then
+            echo "::error::This run (${{ github.sha }}) is superseded by current main ($head_sha). Stopping; the newer run deploys instead."
+            exit 1
+          fi
+
       - name: Setup Node 22
         uses: actions/setup-node@v4
         with:
@@ -34,10 +58,13 @@ jobs:
         run: npm ci
 
       - name: Build
+        env:
+          NEXT_DEPLOYMENT_ID: ${{ github.sha }}
         run: npm run build
 
       - name: Pack source (no node_modules / .next / env files)
         run: |
+          git log -1 --format='sha=%H%ncommit_unix=%ct' ${{ github.sha }} > .intcp-release-commit
           tar -czf /tmp/intcp-release.tar.gz \
             --exclude='.git' \
             --exclude='node_modules' \
@@ -57,50 +84,41 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H 130.210.6.130 >> ~/.ssh/known_hosts
 
+      - name: Refuse while deployment freeze is active (VM)
+        run: |
+          if ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "test -f /opt/intcp/.deploy-freeze"; then
+            echo "::error::Deployment freeze file present on VM (/opt/intcp/.deploy-freeze). Refusing to deploy. See deploy/DEPLOY.md migration race prevention."
+            exit 1
+          fi
+          echo "No deployment freeze on VM; continuing."
+
       - name: Upload release to server
         run: |
           scp -i ~/.ssh/deploy_key /tmp/intcp-release.tar.gz ubuntu@130.210.6.130:~/intcp-release.tar.gz
+          scp -i ~/.ssh/deploy_key ${{ github.workspace }}/deploy/vm-release.sh ubuntu@130.210.6.130:~/vm-release.sh.new
 
-      - name: Install, build and restart on server
+      - name: Install deployer to root-owned location
         run: |
-          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 bash << 'REMOTE'
-          set -e
-          sudo rm -rf /opt/intcp/node_modules /opt/intcp/.next
-          # Manim media is no longer in the repo (animations render client-side);
-          # clear the stale folder, which tar-overwrite would otherwise leave behind.
-          sudo rm -rf /opt/intcp/public/manim
-          # Archived subject pages (OS/CN/DBMS/Python, removed from the repo)
-          # would otherwise survive tar-overwrite on the server and Next would
-          # rebuild their routes, so clear those folders/files explicitly.
-          sudo rm -rf /opt/intcp/app/collections/operating-system /opt/intcp/app/collections/computer-network /opt/intcp/app/collections/dbms /opt/intcp/app/collections/python /opt/intcp/components/subjects
-          # Cancelled /problems1 pilot: tar-overwrite would leave its folders on the server and Next would rebuild the route.
-          sudo rm -rf /opt/intcp/app/problems1 /opt/intcp/components/problems1
-          sudo rm -f /opt/intcp/lib/subjects.ts
-          # Preserve the server-only /opt/intcp/.env across the tar
-          # overwrite. The tarball excludes env files, and this copy is
-          # belt-and-braces: the server copy always wins.
-          sudo rm -rf /tmp/intcp-preserve-env
-          sudo mkdir -p /tmp/intcp-preserve-env
-          if [ -f /opt/intcp/.env ]; then sudo cp -a /opt/intcp/.env /tmp/intcp-preserve-env/.env; fi
-          sudo tar -xzf ~/intcp-release.tar.gz -C /opt/intcp
-          if [ -f /tmp/intcp-preserve-env/.env ]; then sudo cp -a /tmp/intcp-preserve-env/.env /opt/intcp/.env; fi
-          sudo rm -rf /tmp/intcp-preserve-env
-          sudo chown -R www-data:www-data /opt/intcp
-          if [ -f /opt/intcp/.env ]; then sudo chmod 600 /opt/intcp/.env; fi
-          sudo -u www-data HOME=/var/www npm ci --prefix /opt/intcp
-          sudo -u www-data HOME=/var/www npm run --prefix /opt/intcp build
-          sudo systemctl restart intcp
-          sleep 2
-          curl -sf http://localhost:3000/ > /dev/null && echo "LIVE OK"
-          curl -sf http://localhost:3000/login > /dev/null && echo "LOGIN OK"
-          REMOTE
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "sudo install -D -o root -g root -m 0755 ~/vm-release.sh.new /usr/local/lib/intcp/vm-release.sh && rm -f ~/vm-release.sh.new && ls -l /usr/local/lib/intcp/vm-release.sh"
+
+      - name: Guard against superseded SHA (before activation)
+        run: |
+          head_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "${{ github.sha }}" != "$head_sha" ]; then
+            echo "::error::This run (${{ github.sha }}) was superseded by current main ($head_sha) during build. Stopping before activation; the newer run deploys instead."
+            exit 1
+          fi
+
+      - name: Stage, validate and switch release on server
+        run: |
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "sudo env INTCP_RELEASE_SHA='${{ github.sha }}' /usr/local/lib/intcp/vm-release.sh ~/intcp-release.tar.gz"
 
       - name: One-off revised welcome resend (manual dispatch only)
         if: ${{ inputs.resend_welcome == 'dry' || inputs.resend_welcome == 'send' }}
         run: |
-          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && sudo -u www-data env HOME=/var/www RESEND_WELCOME_MODE='${{ inputs.resend_welcome }}' node scripts/resend-revised-welcome.mjs"
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp/current && sudo -u www-data env HOME=/var/www RESEND_WELCOME_MODE='${{ inputs.resend_welcome }}' node scripts/resend-revised-welcome.mjs"
 
       - name: Welcome mail logs (manual dispatch only, read-only)
         if: ${{ inputs.welcome_logs == 'check' }}
         run: |
-          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp && sudo -u www-data env HOME=/var/www node scripts/welcome-logs.mjs; echo '---VM JOURNAL today welcome---'; sudo journalctl --since today --no-pager 2>/dev/null | grep -i welcome || true; echo '---VM JOURNAL Dec25-now welcome/EENVELOPE---'; sudo journalctl --since '2026-12-25 00:00:00 UTC' --no-pager 2>/dev/null | grep -iE 'welcome|EENVELOPE' || true; echo '---VM JOURNAL first entry since Dec25---'; sudo journalctl --since '2026-12-25 00:00:00 UTC' --no-pager -o short-iso 2>/dev/null | head -n 1 || true"
+          ssh -i ~/.ssh/deploy_key ubuntu@130.210.6.130 "cd /opt/intcp/current && sudo -u www-data env HOME=/var/www node scripts/welcome-logs.mjs; echo '---VM JOURNAL today welcome---'; sudo journalctl --since today --no-pager 2>/dev/null | grep -i welcome || true; echo '---VM JOURNAL Dec25-now welcome/EENVELOPE---'; sudo journalctl --since '2026-12-25 00:00:00 UTC' --no-pager 2>/dev/null | grep -iE 'welcome|EENVELOPE' || true; echo '---VM JOURNAL first entry since Dec25---'; sudo journalctl --since '2026-12-25 00:00:00 UTC' --no-pager -o short-iso 2>/dev/null | head -n 1 || true"

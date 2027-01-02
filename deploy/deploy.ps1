@@ -2,6 +2,9 @@
 # The canonical deploy is GitHub Actions: every push to main runs
 # .github/workflows/deploy.yml, which builds and ships to the server.
 # Use this script only when you cannot use that flow.
+# DEPRECATED after the D1 staged-release migration: this script overwrites
+# /opt/intcp in place, which fights the releases/<sha> + current-symlink
+# layout. Prefer the GitHub Actions deploy (deploy/vm-release.sh on the VM).
 #
 # Before running, set these environment variables (no paths/IPs are
 # hard-coded in this repo):

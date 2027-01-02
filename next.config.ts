@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   // Serverless functions are auto-configured by Vercel — no custom runtime config needed
   // Default function timeout on Hobby is 10s, max bundle size 250KB compressed
   poweredByHeader: false,
+  // D1 staged releases: the VM build sets NEXT_DEPLOYMENT_ID to the full
+  // commit SHA (see deploy/vm-release.sh), so each release's client assets
+  // carry ?dpl=<sha> and stale tabs can be told apart from the active build.
+  // Unset in local dev/CI previews, which keeps today's behavior there.
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
   // Canonical home is / only: /home redirects there (no duplicate page).
   // Profile lives at /@username: the rewrite serves the existing
   // /profile page (with its server session gate) at that URL while the

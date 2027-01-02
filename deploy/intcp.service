@@ -4,16 +4,34 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/intcp
+# D1 staged releases: the active release lives behind this symlink
+# (/opt/intcp/current -> /opt/intcp/releases/<sha>). Deploy flips the
+# symlink atomically and restarts; rollback flips it back. The running
+# process is unaffected by a flip until the restart.
+WorkingDirectory=/opt/intcp/current
 ExecStart=/usr/bin/npm run start
 Environment=NODE_ENV=production
-# Server-only secrets (Phase 7). Optional (-) so a fresh VM without
-# /opt/intcp/.env yet still boots the public site; auth needs real values.
-EnvironmentFile=-/opt/intcp/.env
+Environment=HOME=/var/www
+# Server-only secrets in the shared, release-independent file. Optional
+# (-) only so a fresh VM without /opt/intcp/shared/.env yet still boots
+# the public site; auth needs real values. Set at migration time.
+# Ownership contract: root:www-data mode 0640 (systemd reads it as root;
+# the app/scripts read it via the www-data group; www-data cannot write
+# it, and /opt/intcp itself is root-owned so www-data cannot replace it).
+# Rev2: the dedicated candidate user (intcp-cand, deploy-time candidate
+# build/validation only) is deliberately NOT in the www-data group, so
+# it cannot read this file; its unit also lists it under
+# InaccessiblePaths. Production keeps running as www-data unchanged.
+EnvironmentFile=-/opt/intcp/shared/.env
 Restart=always
 RestartSec=5
 User=www-data
 Group=www-data
+# The service must never gain privileges from setuid binaries in the
+# release tree. (No other sandboxing is enabled here: the release is
+# already root-owned read-only, and the writable cache lives behind
+# the .next/cache symlink in /opt/intcp/shared/cache/<sha>.)
+NoNewPrivileges=true
 
 [Install]
 WantedBy=multi-user.target

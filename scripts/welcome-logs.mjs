@@ -22,7 +22,7 @@ function readEnvFile(path) {
 
 function envValue(key) {
   if (process.env[key]) return process.env[key];
-  for (const c of [".env.local", ".env", "/opt/intcp/.env"]) {
+  for (const c of [".env.local", ".env", "/opt/intcp/shared/.env", "/opt/intcp/.env"]) {
     if (existsSync(c)) {
       const v = readEnvFile(c)[key];
       if (v) return v;

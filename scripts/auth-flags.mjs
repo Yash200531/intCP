@@ -32,7 +32,7 @@ function readEnvFile(path) {
 
 function resolveDatabaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  for (const candidate of [".env.local", ".env", "/opt/intcp/.env"]) {
+  for (const candidate of [".env.local", ".env", "/opt/intcp/shared/.env", "/opt/intcp/.env"]) {
     if (existsSync(candidate)) {
       const fromFile = readEnvFile(candidate).DATABASE_URL;
       if (fromFile) return fromFile;

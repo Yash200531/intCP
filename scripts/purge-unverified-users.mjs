@@ -5,7 +5,8 @@
 // cron in Phase 7 (not installed by this script):
 //   npm run auth:purge-unverified
 // DATABASE_URL is read from the process env, else from a local env file
-// (.env.local, .env, or /opt/intcp/.env on the VM). Values are never
+// (.env.local, .env, /opt/intcp/shared/.env, or legacy /opt/intcp/.env
+// on the VM). Values are never
 // printed. Deleting a user cascades to their sessions/accounts via the
 // schema foreign keys. Only counts are logged - never emails or tokens.
 
@@ -31,7 +32,7 @@ function readEnvFile(path) {
 
 function resolveDatabaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  for (const candidate of [".env.local", ".env", "/opt/intcp/.env"]) {
+  for (const candidate of [".env.local", ".env", "/opt/intcp/shared/.env", "/opt/intcp/.env"]) {
     if (existsSync(candidate)) {
       const fromFile = readEnvFile(candidate).DATABASE_URL;
       if (fromFile) return fromFile;
