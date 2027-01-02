@@ -102,6 +102,11 @@ export const animationMap: Record<string, () => Promise<{ default: AnimationEntr
   'when-product-meets-lcm': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
   'zigzag-every-other-skipped': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
   'around-the-circle-biggest-jump': () => import('@/components/animations/Jan1AcceptedPoolAnimation'),
+  'each-window-looks-back': () => import('@/components/animations/Jan2AcceptedPoolAnimation'),
+  'even-total-every-split-counts': () => import('@/components/animations/Jan2AcceptedPoolAnimation'),
+  'adjacent-digits-honest-counts': () => import('@/components/animations/Jan2AcceptedPoolAnimation'),
+  'tallest-odd-smallest-even': () => import('@/components/animations/Jan2AcceptedPoolAnimation'),
+  'bigger-than-distance-k-neighbours': () => import('@/components/animations/Jan2AcceptedPoolAnimation'),
 };
 
 /**

@@ -78,6 +78,11 @@ export const manimAnimationMap: Record<string, () => Promise<{ default: SceneEnt
   'when-product-meets-lcm': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.WhenProductMeetsLcmScene })),
   'zigzag-every-other-skipped': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.ZigzagEveryOtherSkippedScene })),
   'around-the-circle-biggest-jump': () => import('@/components/manim/scenes/Jan1AcceptedPoolScenes').then((m) => ({ default: m.AroundTheCircleBiggestJumpScene })),
+  'each-window-looks-back': () => import('@/components/manim/scenes/Jan2AcceptedPoolScenes').then((m) => ({ default: m.EachWindowLooksBackScene })),
+  'even-total-every-split-counts': () => import('@/components/manim/scenes/Jan2AcceptedPoolScenes').then((m) => ({ default: m.EvenTotalEverySplitCountsScene })),
+  'adjacent-digits-honest-counts': () => import('@/components/manim/scenes/Jan2AcceptedPoolScenes').then((m) => ({ default: m.AdjacentDigitsHonestCountsScene })),
+  'tallest-odd-smallest-even': () => import('@/components/manim/scenes/Jan2AcceptedPoolScenes').then((m) => ({ default: m.TallestOddSmallestEvenScene })),
+  'bigger-than-distance-k-neighbours': () => import('@/components/manim/scenes/Jan2AcceptedPoolScenes').then((m) => ({ default: m.BiggerThanDistanceKScene })),
 };
 
 export function hasManimScene(slug: string): boolean {

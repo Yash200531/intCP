@@ -103,6 +103,11 @@ const POSTER_TIMES: Record<string, number> = {
   'when-product-meets-lcm': 8.0,
   'zigzag-every-other-skipped': 8.0,
   'around-the-circle-biggest-jump': 8.0,
+  'each-window-looks-back': 8.0,
+  'even-total-every-split-counts': 8.0,
+  'adjacent-digits-honest-counts': 8.0,
+  'tallest-odd-smallest-even': 8.0,
+  'bigger-than-distance-k-neighbours': 8.0,
 };
 
 interface ManimPlayerProps {
