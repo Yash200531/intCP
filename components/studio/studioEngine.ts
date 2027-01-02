@@ -101,6 +101,7 @@ function iterableToArray(v: Value, line: number): Value[] {
   if (v instanceof Vec) return [v.x, v.y, v.z];
   if (typeof v === 'string') return [...v];
   if (v instanceof Map) return [...v.keys()];
+  if (isMob(v) && v.spec.kind === 'group') return [...(v.children ?? [])];
   failAt(line, 'this value cannot be looped over — expected a list or range.');
 }
 function deepEq(a: Value, b: Value): boolean {
@@ -708,7 +709,15 @@ class Interpreter {
       default: return failAt(line, `unsupported operation "${op}".`);
     }
   }
+  resolveAxis(v: Value, line: number): Value {
+    if (typeof v === 'object' && v !== null && '__axisMob' in v) {
+      const a = v as unknown as { __axisMob: Mob; __axisName: string };
+      return this.applyMobMethod(a.__axisMob, a.__axisName, [], new Map(), line);
+    }
+    return v;
+  }
   evalAttr(obj: Value, name: string, line: number): Value {
+    obj = this.resolveAxis(obj, line);
     if (isMob(obj)) {
       if (name === 'points') return obj.spec.points.map((pt) => new Vec(pt[0], pt[1], 0)) as Value[];
       if (name === 'children') return [...(obj.children ?? [])] as Value[];
@@ -716,7 +725,12 @@ class Interpreter {
         return { __animate: true, target: obj, state: cloneMob(obj) } as AnimateBuilder;
       }
       if (MOB_METHODS.has(name)) {
-        return nat(name, (args, kwargs) => this.applyMobMethod(obj, name, args, kwargs, line));
+        const fn = nat(name, (args, kwargs) => this.applyMobMethod(obj, name, args, kwargs, line));
+        if (name === 'x_axis' || name === 'y_axis') {
+          const rec = fn as unknown as Record<string, unknown>;
+          rec.__axisMob = obj; rec.__axisName = name;
+        }
+        return fn;
       }
       if (name in obj) return (obj as unknown as Record<string, Value>)[name] as Value;
       if (name in obj.spec) return (obj.spec as unknown as Record<string, Value>)[name] as Value;
@@ -1032,7 +1046,7 @@ class Interpreter {
         applyToCorner(mob, dir, bx, by); return mob;
       }
       case 'next_to': {
-        const target = args[0];
+        const target = this.resolveAxis(args[0], line);
         const tb: BBox = isMob(target) ? bboxOf(target) : (() => {
           const p = toVec(target, line);
           return { minX: p.x, minY: p.y, maxX: p.x, maxY: p.y };
@@ -1043,6 +1057,22 @@ class Interpreter {
         applyNextTo(mob, tb, dir, buff); return mob;
       }
       case 'get_center': case 'center': return centerOf(mob);
+      case 'get_start': case 'get_end': {
+        const pk = mob.spec.kind === 'path' || mob.spec.kind === 'line' || mob.spec.kind === 'arrow';
+        if (pk && mob.spec.points.length) {
+          const gp = name === 'get_start' ? mob.spec.points[0] : mob.spec.points[mob.spec.points.length - 1];
+          let px = mob.x + gp[0] * mob.scale; let py = mob.y + gp[1] * mob.scale;
+          const ga = mob.rot ?? 0;
+          if (ga) {
+            const gc = Math.cos(ga); const gs = Math.sin(ga);
+            const dx = px - mob.x; const dy = py - mob.y;
+            px = mob.x + dx * gc - dy * gs; py = mob.y + dx * gs + dy * gc;
+          }
+          return new Vec(px, py, 0);
+        }
+        const gb = bboxOf(mob); const gy = (gb.minY + gb.maxY) / 2;
+        return name === 'get_start' ? new Vec(gb.minX, gy, 0) : new Vec(gb.maxX, gy, 0);
+      }
       case 'get_width': { const b = bboxOf(mob); return b.maxX - b.minX; }
       case 'get_height': { const b = bboxOf(mob); return b.maxY - b.minY; }
       case 'copy': {
@@ -1152,7 +1182,7 @@ class Interpreter {
         return mob;
       }
       case 'align_to': {
-        const target = args[0];
+        const target = this.resolveAxis(args[0], line);
         const tb: BBox = isMob(target) ? bboxOf(target as Mob) : (() => {
           const pt = toVec(target, line);
           return { minX: pt.x, minY: pt.y, maxX: pt.x, maxY: pt.y };
@@ -1251,6 +1281,29 @@ class Interpreter {
       case 'c2p': case 'p2c': {
         if (args.length === 1) return toVec(args[0], line);
         return new Vec(toNum(args[0], line, 'a number'), toNum(args[1] ?? 0, line, 'a number'), toNum(args[2] ?? 0, line, 'a number'));
+      }
+      case 'coords_to_point': {
+        const cSpec = mob.spec as unknown as Record<string, unknown>;
+        const cxr = cSpec.xRange as [number, number, number] | undefined;
+        const cyr = cSpec.yRange as [number, number, number] | undefined;
+        const cxl = typeof cSpec.xLength === 'number' ? (cSpec.xLength as number) : undefined;
+        const cyl = typeof cSpec.yLength === 'number' ? (cSpec.yLength as number) : undefined;
+        const cv = args.length === 1
+          ? toVec(args[0], line)
+          : new Vec(toNum(args[0], line, 'a number'), toNum(args[1] ?? 0, line, 'a number'), toNum(args[2] ?? 0, line, 'a number'));
+        if (cxr && cyr && cxr[1] > cxr[0] && cyr[1] > cyr[0]) {
+          if (cxl !== undefined && cyl !== undefined) {
+            const cc = centerOf(mob);
+            return new Vec(
+              cc.x - cxl / 2 + ((cv.x - cxr[0]) / (cxr[1] - cxr[0])) * cxl,
+              cc.y - cyl / 2 + ((cv.y - cyr[0]) / (cyr[1] - cyr[0])) * cyl, 0);
+          }
+          const cb = bboxOf(mob);
+          return new Vec(
+            cb.minX + ((cv.x - cxr[0]) / (cxr[1] - cxr[0])) * (cb.maxX - cb.minX),
+            cb.minY + ((cv.y - cyr[0]) / (cyr[1] - cyr[0])) * (cb.maxY - cb.minY), 0);
+        }
+        return cv;
       }
       case 'add_coordinates': return mob;
       case 'set_z_index': return mob;
@@ -1454,7 +1507,7 @@ class Interpreter {
         }
         case 'fadeout': {
           const uids = this.collectFadeUids(t);
-          if (!uids.length) failAt(line, 'FadeOut target is not on stage yet.');
+          if (!uids.length) break; // not on stage: nothing to fade (Manim warns and continues)
           for (const uid of uids) {
             this.scene.delete(uid);
             actions.push({ kind: 'fadeout', name: uid, shiftX: anim.shiftX, shiftY: anim.shiftY });
@@ -1861,6 +1914,14 @@ class Interpreter {
         for (const ch of group.children ?? []) { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
         return styled;
       }
+      case 'Surface': {
+        const surf = this.makeMob('polygon');
+        surf.spec.sides = 4;
+        surf.spec.radius = kwNum('radius', 1.6);
+        const styledSurf = style(surf, colorVal());
+        if (kw('fill_opacity') === undefined && kw('opacity') === undefined) styledSurf.spec.fillOpacity = 0.5;
+        return styledSurf;
+      }
       case 'NumberPlane': {
         const rangeOf = (keyName: string, dflt: [number, number, number]): [number, number, number] => {
           const v = kw(keyName);
@@ -1893,6 +1954,8 @@ class Interpreter {
         for (let x = xr[0]; x <= xr[1] + 1e-9 && guard++ < 100; x += xs) (group.children ??= []).push(mkLine(x, yr[0], x, yr[1]));
         guard = 0;
         for (let y = yr[0]; y <= yr[1] + 1e-9 && guard++ < 100; y += ys) (group.children ??= []).push(mkLine(xr[0], y, xr[1], y));
+        (group.spec as unknown as Record<string, unknown>).xRange = xr;
+        (group.spec as unknown as Record<string, unknown>).yRange = yr;
         const styled = style(group, colorVal());
         if (kw('color') !== undefined) {
           for (const ch of group.children ?? []) { ch.spec.color = styled.spec.color; ch.spec.fillColor = styled.spec.fillColor; }
@@ -2377,12 +2440,13 @@ class Interpreter {
       if (Array.isArray(v) || typeof v === 'string') return v.length;
       if (v instanceof Vec) return 3;
       if (v instanceof Map) return v.size;
+      if (isMob(v) && v.spec.kind === 'group') return (v.children ?? []).length;
       return failAt(ln, 'len() needs a list or text.');
     }));
     const fold = (label: string, f: (a: number, b: number) => number): NativeFn =>
       nat(label, (args, _k, ln) => {
         if (!args.length) failAt(ln, `${label}() needs at least one number.`);
-        return args.map((a) => toNum(a, ln, 'a number')).reduce(f);
+        return args.map((a) => toNum(a, ln, 'a number')).reduce((a, b) => f(a, b));
       });
     set('min', fold('min', Math.min));
     set('max', fold('max', Math.max));
@@ -2422,7 +2486,7 @@ class Interpreter {
       'Star', 'Cross', 'Vector', 'DoubleArrow', 'CurvedArrow', 'DashedVMobject',
       'VMobjectFromPoints', 'OpenVMobject', 'ClosedVMobject', 'Axes', 'ThreeDAxes',
       'NumberPlane', 'ParametricFunction', 'FunctionGraph', 'DecimalNumber', 'Integer',
-      'SurroundingRectangle', 'BackgroundRectangle', 'NumberLine',
+      'SurroundingRectangle', 'BackgroundRectangle', 'NumberLine', 'Surface',
     ];
     for (const name of shapes) {
       set(name, nat(name, (args, kwargs, ln) => this.constructShape(name, args, kwargs, ln)));
@@ -2497,6 +2561,7 @@ const MOB_METHODS = new Set([
   'apply_function', 'become', 'fade', 'set_sheen', 'plot', 'c2p', 'p2c', 'add_coordinates',
   'center', 'add_updater', 'clear_updaters', 'x_axis', 'y_axis', 'get_axis_labels',
   'get_x_axis_label', 'get_y_axis_label', 'add_background_rectangle',
+  'get_start', 'get_end', 'coords_to_point',
 ]);
 
 function prettify(name: string): string {
