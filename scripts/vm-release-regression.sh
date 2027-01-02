@@ -755,7 +755,34 @@ mkdir -p "$TESTDIR/fakebin" "$TESTDIR/protected" "$TESTDIR/backups"
 cat > "$TESTDIR/fakebin/docker" <<'EOFD'
 #!/usr/bin/env bash
 if [[ "${1:-}" == "inspect" ]]; then exit 0; fi
-if [[ "${1:-}" == "exec" ]]; then printf 'FAKEDUMPBYTES\n'; exit 0; fi
+if [[ "${1:-}" == "exec" ]]; then
+  shift
+  while [[ $# -gt 0 ]]; do
+    tok="$1"
+    case "$tok" in
+      --) shift; break;;
+      --detach|--interactive|--privileged|--tty) shift;;
+      --detach-keys=*|--env=*|--env-file=*|--user=*|--workdir=*|--detach=*|--interactive=*|--privileged=*|--tty=*) shift;;
+      --detach-keys|--env|--env-file|--user|--workdir) shift 2;;
+      --*) echo "unknown flag: ${tok%%=*}" >&2; exit 125;;
+      -*)
+        chars="${tok#-}"; consumed_next=0; i=0
+        while [[ $i -lt ${#chars} ]]; do
+          c="${chars:i:1}"
+          case "$c" in
+            d|i|t) i=$((i+1));;
+            e|u|w)
+              if [[ $((i+1)) -lt ${#chars} ]]; then i=${#chars}; else consumed_next=1; i=$((i+1)); fi;;
+            *) echo "unknown shorthand flag: '$c' in $tok" >&2; exit 125;;
+          esac
+        done
+        shift
+        if [[ "$consumed_next" == "1" && $# -gt 0 ]]; then shift; fi;;
+      *) break;;
+    esac
+  done
+  printf 'FAKEDUMPBYTES\n'; exit 0
+fi
 exit 1
 EOFD
 chmod +x "$TESTDIR/fakebin/docker"
@@ -772,6 +799,22 @@ if [[ -f "$1" ]]; then pass "backup: dump file written"; else fail "backup: dump
 assert_eq "backup: dump mode 600" "600" "$(stat -c %a "$1" 2>/dev/null)"
 check "backup: dump content from container exec" grep -Fq 'FAKEDUMPBYTES' "$1"
 assert_not_contains "backup: no docker compose command used" "$REPO_ROOT/deploy/backup-db.sh" "docker compose"
+# Real `docker exec` has no -T shorthand (that flag exists only on
+# `docker compose exec`); the fake docker above validates exec flags
+# against the real supported set so this cannot silently pass again.
+if "$TESTDIR/fakebin/docker" exec -T intcp-postgres true >"$TESTDIR/docker-t-reject.log" 2>&1; then
+  fail "backup: fake docker rejects unsupported exec -T flag"
+else
+  pass "backup: fake docker rejects unsupported exec -T flag"
+fi
+check "backup: fake docker -T rejection names the flag" grep -Fq "unknown shorthand flag: 'T'" "$TESTDIR/docker-t-reject.log"
+if "$TESTDIR/fakebin/docker" exec -i -e FOO=bar intcp-postgres true >/dev/null 2>&1; then
+  pass "backup: fake docker accepts supported -i/-e exec flags"
+else
+  fail "backup: fake docker accepts supported -i/-e exec flags"
+fi
+assert_not_contains "backup: no unsupported docker exec -T in backup script" "$REPO_ROOT/deploy/backup-db.sh" "docker exec -T"
+assert_not_contains "backup: no unsupported docker exec -T in vm-release" "$REPO_ROOT/deploy/vm-release.sh" "docker exec -T"
 assert_contains "crontab: backup via root-owned installed path" "$REPO_ROOT/deploy/intcp-crontab.example" "/usr/local/lib/intcp/backup-db.sh"
 assert_not_contains "crontab: backup not run from release tree" "$REPO_ROOT/deploy/intcp-crontab.example" "current && /bin/bash deploy/backup-db.sh"
 

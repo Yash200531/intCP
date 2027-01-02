@@ -65,7 +65,7 @@ file="$BACKUP_DIR/intcp-$stamp.dump"
 tmp_file="$file.tmp.$$"
 trap 'rm -f "$tmp_file"' EXIT
 
-docker exec -T "$CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$tmp_file"
+docker exec "$CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$tmp_file"
 size="$(stat -c%s "$tmp_file")"
 [[ "$size" -gt 0 ]] || { echo "backup dump is empty; refusing to keep it" >&2; exit 1; }
 chmod 600 "$tmp_file"
